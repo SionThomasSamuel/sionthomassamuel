@@ -34,15 +34,21 @@ export const showcaseProjects: ShowcaseProject[] = [
     id: "clauseguard",
     tabLabel: "ClauseGuard",
     title: "ClauseGuard",
-    subtitle: "hridhAI Hackathon 2026 — 1st Place",
+    subtitle: "hridhAI Hackathon 2026 · 1st Place",
     badge: "1st Place · Microsoft & The Garage",
     summary:
       "AI fine-print, lease, and cyber scam shield built with a FastAPI + SQLite RAG backend; ₹50,000 winning team prize",
     tone: "green",
     embedUrl: "https://tncscan.pages.dev/",
+    image: {
+      url: "/clauseguard-preview.svg",
+      alt: aboutShowcase.alt,
+      width: 1200,
+      height: 720,
+    },
     links: validShowcaseLinks([
       { label: "Launch Live App", href: "https://tncscan.pages.dev/", variant: "primary" },
-      { label: "View GitHub", href: "https://github.com/IceyVibes/clauseguard", variant: "secondary" },
+      { label: "View GitHub", href: "https://github.com/SionThomasSamuel/hackathon-2026", variant: "secondary" },
     ]),
   },
   {
@@ -78,13 +84,10 @@ export const showcaseProjects: ShowcaseProject[] = [
 export const profile = {
   name: "Sion Thomas Samuel",
   firstName: "Sion",
-  // Editable: update each year, or set to null to hide.
-  age: 13 as number | null,
-  school: "The Gaudium School",
   city: "Hyderabad, India",
   statement: "Building with technology. Thinking through strategy. Leading communities.",
   description:
-    "A student, developer and competitive chess enthusiast exploring artificial intelligence, software engineering, strategic competition and community building.",
+    "Developer and FIDE Arena Candidate Master (ACM) working on AI software, competitive chess, and community projects.",
   identities: [
     "AI & Software Development",
     "Competitive Chess",
@@ -164,12 +167,14 @@ export const identitySpotlights: Record<string, IdentitySpotlight> = {
   "Competitive Chess": {
     target: "chess",
     chapterLabel: "05 · Chess",
-    summary: "11,700+ online games, 60+ Chess.com tournament podiums, ACM tier, and 5 yrs on school team.",
+    summary:
+      "Official FIDE Arena Candidate Master (ACM), 11,700+ online games, 60+ Chess.com tournament podiums, and over-the-board wins.",
   },
   "Community Leadership": {
     target: "leadership",
     chapterLabel: "06 · Leadership",
-    summary: "Co-founded FTJL (60+ clubs), led 19 Chess.com clubs, scaled to 208 members, and placed 9th/72 at TGS MUN.",
+    summary:
+      "Co-founded FTJL (60+ clubs), led 19 Chess.com clubs, scaled to 208 members, and placed 9th/72 at Model UN.",
   },
   "Academic Competitions": {
     target: "olympiads",
@@ -203,7 +208,8 @@ export const aboutPillars: AboutPillar[] = [
     label: "Strategy",
     detail: "Chess & olympiads",
     tone: "purple",
-    evidence: "11,700+ competitive chess games paired with Top 0.12% national LogiQuids and ISOCSEA Silver finishes.",
+    evidence:
+      "FIDE Arena Candidate Master (ACM), 11,700+ competitive chess games paired with Top 0.12% national LogiQuids and ISOCSEA Silver finishes.",
     target: "chess",
     targetLabel: "05 · Chess",
   },
@@ -212,7 +218,7 @@ export const aboutPillars: AboutPillar[] = [
     label: "Leadership",
     detail: "Clubs & leagues",
     tone: "cyan",
-    evidence: "Co-founded FTJL across 60+ clubs, coordinated 19 Chess.com clubs, and led a TGS Model UN WHO bloc.",
+    evidence: "Co-founded FTJL across 60+ clubs, coordinated 19 Chess.com clubs, and led a Model UN WHO bloc.",
     target: "leadership",
     targetLabel: "06 · Leadership",
   },
@@ -226,7 +232,7 @@ export const featured = [
 ];
 
 export const aboutBio = {
-  lead: "My work sits where three interests meet: orchestrating AI engineering workflows, playing competitive chess, and building communities. Rather than hand-typing every line of boilerplate, I architect and ship software by coordinating multiple AI coding agents—spanning Bolt, Lovable, Kilo Code, and Google AI Studio—through a single GitHub repository, enforcing production-grade speed and clean architecture on every commit.",
+  lead: "My work sits where three interests meet: building software with AI coding tools, playing competitive chess, and running communities. Instead of writing boilerplate by hand, I coordinate multiple coding agents (Bolt, Lovable, Kilo Code, and Google AI Studio) in a single GitHub repository to ship fast while keeping the codebase clean.",
 };
 
 export type PipelineStage = {
@@ -279,10 +285,10 @@ export const multiAgentPipeline: PipelineStage[] = [
     id: "production-flagship",
     step: "04",
     title: "Production Flagship",
-    summary: "Verified 95/100 Lighthouse performance & live deployment.",
-    tools: ["95/100 Lighthouse", "Live Deployment"],
+    summary: "Live deployment with verified builds and fast load times.",
+    tools: ["Verified Builds", "Live Deployment"],
     detail:
-      "Lazy-loaded WebGL, zero-jank compositor motion, and strict Lighthouse verification ship cleanly to live production.",
+      "Lazy-loaded 3D scenes, smooth compositor motion, and automated test checks ship cleanly to live production.",
   },
 ];
 
@@ -296,7 +302,6 @@ export const techStack = [
     items: [
       "Multi-Agent Workflows (Bolt, Lovable, Kilo Code, Google AI Studio)",
       "GitHub Repo Coordination & Diff Review",
-      "99/100 Lighthouse Performance Engineering",
     ],
   },
 ];
@@ -310,12 +315,12 @@ export const stackProofs: Record<string, StackProof> = {
   Python: {
     project: "ClauseGuard · hridhAI Hackathon 2026",
     outcome:
-      "Engineered the core contract-parsing backend and RAG retrieval logic powering ClauseGuard — 1st Place, hridhAI Hackathon 2026.",
+      "Engineered the core contract-parsing backend and RAG retrieval logic powering ClauseGuard (1st Place, hridhAI Hackathon 2026).",
   },
   FastAPI: {
     project: "ClauseGuard · hridhAI Hackathon 2026",
     outcome:
-      "Built the async REST API powering ClauseGuard's legal clause scanner — 1st Place, hridhAI Hackathon 2026.",
+      "Built the async REST API powering ClauseGuard's legal clause scanner (1st Place, hridhAI Hackathon 2026).",
   },
   SQLite: {
     project: "ClauseGuard · hridhAI Hackathon 2026",
@@ -367,11 +372,6 @@ export const stackProofs: Record<string, StackProof> = {
     outcome:
       "Enforced branch isolation, pull request inspection, automated unit tests, and clean TypeScript/AST verification across every commit.",
   },
-  "99/100 Lighthouse Performance Engineering": {
-    project: "This Portfolio",
-    outcome:
-      "Sustained 99/100 mobile and 100/100 desktop Lighthouse scores via route chunking, metric-matched font fallbacks, and GPU-only motion.",
-  },
 };
 
 export type Achievement = {
@@ -387,7 +387,7 @@ export type Achievement = {
 export const achievements: Achievement[] = [
   {
     category: "Technology", tone: "green", title: "HridhAi Hackathon 2026", org: "Partnered with Microsoft and The Garage", when: "2026",
-    result: "1st Place — AI Makes Life Better",
+    result: "1st Place, AI Makes Life Better",
     points: ["Led a four-member team", "Engineered the complete website backend", "Built a RAG-SQLite knowledge base", "₹50,000 prize awarded to the winning team"],
   },
   {
@@ -395,15 +395,38 @@ export const achievements: Achievement[] = [
     result: "18 club clients in 48 hours",
     points: ["Custom club management and decoration software", "Received substantial non-cash benefits", "Paused to prioritise academics"],
   },
-  { category: "Academic", tone: "cyan", title: "LogiQuids 2024", org: "LogiQuids", when: "2024", result: "89th of 75,467", points: ["Advanced from a first-round pool of 240,724 students", "Ranked 89th among 75,467 in the final round"] },
-  { category: "Academic", tone: "purple", title: "ISOCSEA", org: "International Science Olympiad of Southeast Asia", when: "2024 · 2025", result: "Bronze → Silver", points: ["Bronze Medal in 2024", "Silver Medal in 2025"] },
+  {
+    category: "Leadership",
+    tone: "gold",
+    title: "The Codex",
+    org: "Chess.com Community Club",
+    result: "0 → 208 members in < 3 months",
+    points: [
+      "Founded and scaled the club from scratch",
+      "Organised recruitment, tournaments, and community events",
+      "Built an active competitive chess community on Chess.com",
+    ],
+  },
+  {
+    category: "Academic",
+    tone: "purple",
+    title: "ISOCSEA & LogiQuids",
+    org: "International Science & National Logic Olympiads",
+    when: "2024 · 2025",
+    result: "Silver Medal · 89th Nationally",
+    points: [
+      "ISOCSEA Bronze Medal (2024) & Silver Medal (2025)",
+      "LogiQuids 2024: 89th of 75,467 in the final round (Top 0.12%)",
+      "Advanced from 240,724 first-round participants",
+    ],
+  },
   { category: "Chess", tone: "orange", title: "Brilliant Trophy Junior", org: "Over-the-board tournament", result: "2× Winner, 1× Runner-up", points: ["Won the tournament twice", "Finished runner-up once"] },
 ];
 
 export const olympiadTimeline = [
   {
     when: "Grades 5–7", title: "SOF Olympiads", tone: "gold" as Tone, medal: "Class Topper",
-    body: "Class Topper and Medal of Excellence at school level in each of three olympiads.",
+    body: "Class Topper and Medal of Excellence in each of three olympiads.",
     chips: ["NSO · Science", "IEO · English", "ICSO · Cyber Science"],
   },
   {
@@ -434,11 +457,25 @@ export const olympiadGrades = [
     ] },
 ];
 
-export const chessStats = [
+export type ChessStat = {
+  value: number;
+  suffix: string;
+  display?: string;
+  label: string;
+  note: string;
+};
+
+export const chessStats: ChessStat[] = [
   { value: 11700, suffix: "+", label: "Online games played", note: "Chess.com & Lichess combined" },
   { value: 60, suffix: "+", label: "Tournament podiums", note: "Online, on Chess.com" },
   { value: 2450, suffix: "+", label: "Lichess Arena points", note: "Accumulated online" },
-  { value: 5, suffix: " yrs", label: "School team", note: "Grades 4 through 8" },
+  {
+    value: 1305,
+    display: "ACM",
+    suffix: "",
+    label: "FIDE Arena Title",
+    note: "Arena Candidate Master · World Chess",
+  },
 ];
 
 export type ChessRating = {
@@ -470,11 +507,16 @@ export const chessRatings: ChessRating[] = [
 ];
 
 export const chessResults = [
+  { title: "FOA Rapid 15+10 Preliminary Round", result: "1st Place", count: "×1" },
+  { title: "1st & 4th Sportopia Tournaments", result: "1st Place", count: "×2" },
   { title: "Brilliant Trophy Junior", result: "Winner", count: "×2" },
   { title: "Brilliant Trophy Junior", result: "Runner-up", count: "×1" },
   { title: "Inter-house Chess", result: "Runner-up", count: "×1" },
-  { title: "LWS Championship", result: "3rd Place", count: "×1" },
+  { title: "LWS Championship Nov", result: "3rd Place", count: "×1" },
+  { title: "3rd Sportopia Tournament", result: "3rd Place", count: "×1" },
 ];
+
+export const chessComAwardsUrl = "https://www.chess.com/member/codex-ss/awards";
 
 export const leadership = [
   {
@@ -493,7 +535,7 @@ export const leadership = [
     body: "Built a chess community from scratch, handling recruitment, organisation, tournaments and community activities.",
   },
   {
-    no: "04", role: "Bloc Leader", name: "TGS MUN", tone: "cyan" as Tone,
+    no: "04", role: "Bloc Leader", name: "Model United Nations", tone: "cyan" as Tone,
     metric: "9th", metricLabel: "of 72 delegates",
     body: "Represented South Africa in the WHO committee, leading a bloc through negotiation, resolution drafting and debate.",
   },
@@ -513,8 +555,8 @@ export const beyondActivities: BeyondActivity[] = [
   {
     id: "diplomathon",
     title: "Diplomathon",
-    subtitle: "2 multi-school conferences",
-    body: "Took part in two multi-school Diplomathon conferences, building experience in negotiation and diplomacy.",
+    subtitle: "2 inter-delegation conferences",
+    body: "Took part in two Diplomathon conferences, building experience in negotiation and diplomacy.",
     tone: "purple",
     icon: "users",
     tags: ["Negotiation", "Diplomacy", "Discussion", "Collaborative problem-solving"],
@@ -530,24 +572,24 @@ export const beyondActivities: BeyondActivity[] = [
   {
     id: "graphic-design",
     title: "Graphic Design Contest",
-    subtitle: "The Gaudium School · 2nd Place",
-    body: "Part of the team that won second place in The Gaudium School's graphic design contest.",
+    subtitle: "2nd Place · Team Award",
+    body: "Part of the team that won second place in a competitive graphic design contest.",
     tone: "gold",
     icon: "palette",
   },
   {
-    id: "tgs-kautuka",
-    title: "TGS Kautuka",
+    id: "kautuka",
+    title: "Kautuka",
     subtitle: "Science Exhibition",
-    body: "Participated in TGS Kautuka, a science exhibition, and explained the principle of capillary action.",
+    body: "Participated in Kautuka, a science exhibition, and explained the principle of capillary action.",
     tone: "cyan",
     icon: "flask",
   },
   {
     id: "youth-parliament",
     title: "Youth Parliament",
-    subtitle: "School Competition · Selected via Teacher Interviews",
-    body: "Selected through interviews by teachers and participated in the school's Youth Parliament competition.",
+    subtitle: "Debate Competition · Selected via Interviews",
+    body: "Selected through competitive interviews and participated in the Youth Parliament competition.",
     tone: "green",
     icon: "landmark",
   },
@@ -558,10 +600,10 @@ export type FutureProject = {
   status: string;
   title: string;
   description?: string;
+  latestUpdate?: string;
   metrics?: { label: string; value: string }[];
   milestone?: string;
   prologueCta?: string;
-  usesAcmTelemetry?: boolean;
   tone: Tone;
 };
 
@@ -571,16 +613,9 @@ export const futureProjects: FutureProject[] = [
     status: "IN WRITING",
     title: "Original Thriller Novel",
     description:
-      "Drafting a full-length suspense thriller—developing multi-layered plot architecture, pacing, and character arcs.",
+      "Drafting a full-length suspense thriller focused on tight pacing, layered plotlines, and character arcs.",
+    latestUpdate: "Update · 13 Dec 2026: Chapter 4 in writing",
     prologueCta: "Read Prologue · ~4 min read",
-    tone: "gold",
-  },
-  {
-    id: "fide-online-arena-acm",
-    status: chessTelemetry.fideOnlineArena.tierBadge,
-    title: "FIDE Online Arena — Arena Candidate Master (ACM)",
-    milestone: "Milestone: Reached ACM tier; currently working toward the 50-game rated streak requirement.",
-    usesAcmTelemetry: true,
     tone: "gold",
   },
 ];

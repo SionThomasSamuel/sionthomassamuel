@@ -4,6 +4,7 @@ import {
   BookOpen,
   Compass,
   Cpu,
+  Download,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -84,7 +85,22 @@ export function CommandPalette({
   );
 
   const liveShowcaseLinks = showcaseProjects.flatMap((p) =>
-    p.links.map((l) => ({ title: `${p.title} — ${l.label}`, href: l.href })),
+    p.links.map((l) => ({ title: `${p.title} · ${l.label}`, href: l.href })),
+  );
+
+  const triggerDownload = useCallback(
+    (href: string, filename: string) => {
+      closeAndRun(() => {
+        soundEngine.playConfirmPulse();
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+    },
+    [closeAndRun],
   );
 
   return (
@@ -100,15 +116,15 @@ export function CommandPalette({
         aria-describedby={undefined}
         className="max-w-xl overflow-hidden border-[#E2C07D]/30 bg-[#08080D]/96 p-0 shadow-[0_36px_100px_-16px_rgba(0,0,0,0.95),0_0_40px_-14px_rgba(226,192,125,0.28)] backdrop-blur-2xl"
       >
-        <DialogTitle className="sr-only">{profile.name} — Horological Command Index</DialogTitle>
+        <DialogTitle className="sr-only">{profile.name} Command Index</DialogTitle>
         <Command className="bg-transparent text-foreground [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.22em] [&_[cmdk-group-heading]]:text-primary/85 [&_[cmdk-input-wrapper]]:border-white/[0.08] [&_[cmdk-input-wrapper]]:px-4 [&_[cmdk-input]]:h-12 [&_[cmdk-input]]:font-sans [&_[cmdk-input]]:text-sm [&_[cmdk-input]]:text-foreground [&_[cmdk-input]]:placeholder:text-muted-foreground">
           <CommandInput placeholder="Jump to chapter, launch Stockfish, open Prologue, or search links…" />
           <CommandList className="max-h-[380px] p-2">
             <CommandEmpty className="py-8 text-center font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              No matching chapter or instrument.
+              No matching chapter or action.
             </CommandEmpty>
 
-            <CommandGroup heading="Chapters · 01–08">
+            <CommandGroup heading="Chapters · 01-08">
               {navigation.map((chapter, idx) => {
                 const num = String(idx + 1).padStart(2, "0");
                 return (
@@ -200,6 +216,30 @@ export function CommandPalette({
                 <span>Replay Cinematic Intro Sequence</span>
                 <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
                   6s
+                </CommandShortcut>
+              </CommandItem>
+
+              <CommandItem
+                value="Download PFP Sized Favicon GitHub Substack Avatar 512 PNG Logo"
+                onSelect={() => triggerDownload("/sion-favicon-pfp.png", "sion-favicon-pfp.png")}
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+              >
+                <Download className="mr-2.5 size-4 text-primary" aria-hidden="true" />
+                <span>Download PFP-Sized Favicon (GitHub / Substack)</span>
+                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+                  512px
+                </CommandShortcut>
+              </CommandItem>
+
+              <CommandItem
+                value="Download Favicon Image Full Size 1024 PNG Logo"
+                onSelect={() => triggerDownload("/sion-favicon-full.png", "sion-favicon-full.png")}
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+              >
+                <Download className="mr-2.5 size-4 text-primary/80" aria-hidden="true" />
+                <span>Download Full-Size Favicon (1024×1024)</span>
+                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                  1024px
                 </CommandShortcut>
               </CommandItem>
             </CommandGroup>

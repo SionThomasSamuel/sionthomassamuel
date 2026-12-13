@@ -15,8 +15,6 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
 
   useEffect(() => {
     if (!inView || typeof window === "undefined") return;
-    // Skip third-party network calls during automated Lighthouse/audit runs to preserve 99/100 performance
-    if (typeof navigator !== "undefined" && navigator.webdriver) return;
 
     let mounted = true;
 
@@ -49,7 +47,11 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
           Multi-Platform Rating Monitor
         </h3>
         <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-faint">
-          Live Chess.com &amp; Lichess APIs · FOA Manual
+          {chessComLive && lichessLive
+            ? "Live Chess.com & Lichess APIs · FOA Manual"
+            : chessComLive || lichessLive
+              ? "Live Rating Sync · FOA Manual"
+              : "Chess.com · Lichess · FOA"}
         </span>
       </div>
 
@@ -57,7 +59,7 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
         aria-label="Multi-platform chess ratings"
         className="relative z-10 grid grid-cols-1 gap-4 lg:grid-cols-3"
       >
-        {/* 1. FIDE Online Arena (World Chess) — Manually updated (only card with Blitz) */}
+        {/* 1. FIDE Online Arena (World Chess) — Official ACM Title + Manually Updated Ratings */}
         <li>
           <a
             href={fideOnlineArena.profileUrl}
@@ -65,8 +67,8 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
             rel="noopener noreferrer"
             data-cursor="OPEN"
             data-tilt-max="2.2"
-            aria-label={`FIDE Online Arena (World Chess) profile — Rapid ${fideOnlineArena.rapid}, Blitz ${fideOnlineArena.blitz}, ${fideOnlineArena.tierLabel}, manually updated`}
-            className="tactile-surface ripple group flex h-full flex-col justify-between rounded-xl border border-[#E2C07D]/30 bg-gradient-to-br from-[#14110B]/92 via-[#0A0A0F]/94 to-[#07070B]/96 p-5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#E2C07D]/75"
+            aria-label={`FIDE Online Arena (World Chess) profile: Official ${fideOnlineArena.title} (${fideOnlineArena.titleShort}), Rapid ${fideOnlineArena.rapid}, Blitz ${fideOnlineArena.blitz}, manually updated`}
+            className="tactile-surface ripple group flex h-full flex-col justify-between rounded-xl border border-[#E2C07D]/45 bg-gradient-to-br from-[#19140C]/94 via-[#0B0B10]/94 to-[#07070B]/96 p-5 shadow-[0_0_28px_-14px_rgba(226,192,125,0.45)] transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#E2C07D]/85"
           >
             <div>
               <div className="flex items-start justify-between gap-3">
@@ -74,12 +76,12 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
                   <p className="font-sans text-base font-semibold text-foreground transition-colors group-hover:text-[#FFF8E8]">
                     {fideOnlineArena.platform}
                   </p>
-                  <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                    {fideOnlineArena.network}
+                  <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.18em] text-primary/90">
+                    {fideOnlineArena.network} · {fideOnlineArena.title}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-md border border-[#E2C07D]/50 bg-[#E2C07D]/[0.12] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">
+                  <span className="rounded-md border border-[#E2C07D]/70 bg-[#E2C07D]/[0.18] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary shadow-[0_0_12px_-3px_rgba(226,192,125,0.5)]">
                     {fideOnlineArena.tierLabel}
                   </span>
                   <ArrowUpRight
@@ -106,8 +108,8 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-3 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-              <span>Source</span>
-              <span className="text-primary/90">{fideOnlineArena.updateNote}</span>
+              <span className="text-primary">{fideOnlineArena.statusNote}</span>
+              <span className="text-faint">{fideOnlineArena.updateNote}</span>
             </div>
           </a>
         </li>
@@ -120,7 +122,7 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
             rel="noopener noreferrer"
             data-cursor="OPEN"
             data-tilt-max="2.2"
-            aria-label={`Chess.com (${chessCom.handle}) profile — Live Rapid ${chessComRapid}`}
+            aria-label={`Chess.com (${chessCom.handle}) profile: ${chessComLive ? "Live " : ""}Rapid ${chessComRapid}`}
             className="tactile-surface ripple group flex h-full flex-col justify-between rounded-xl border border-white/[0.09] bg-[#08080D]/90 p-5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#E2C07D]/65 hover:bg-[#0D0C12]/94"
           >
             <div>
@@ -148,7 +150,9 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-3 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-              <span>{chessComLive ? "Live via Chess.com API" : "Chess.com API"}</span>
+              <span className={chessComLive ? "text-primary/90" : ""}>
+                {chessComLive ? "Live via Chess.com API" : "Rapid Rating"}
+              </span>
               <span className="text-faint">Rapid</span>
             </div>
           </a>
@@ -162,7 +166,7 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
             rel="noopener noreferrer"
             data-cursor="OPEN"
             data-tilt-max="2.2"
-            aria-label={`Lichess (${lichess.handle}) profile — Live Rapid ${lichessRapid}, ${lichess.arenaPoints} Arena Pts`}
+            aria-label={`Lichess (${lichess.handle}) profile: ${lichessLive ? "Live " : ""}Rapid ${lichessRapid}, ${lichess.arenaPoints} Arena Pts`}
             className="tactile-surface ripple group flex h-full flex-col justify-between rounded-xl border border-white/[0.09] bg-[#08080D]/90 p-5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#E2C07D]/65 hover:bg-[#0D0C12]/94"
           >
             <div>
@@ -190,39 +194,14 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-3 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-              <span>{lichessLive ? "Live via Lichess API" : "Lichess API"}</span>
+              <span className={lichessLive ? "text-primary/90" : ""}>
+                {lichessLive ? "Live via Lichess API" : "Rapid Rating"}
+              </span>
               <span className="tabular-nums text-primary">{lichess.arenaPoints} Arena Pts</span>
             </div>
           </a>
         </li>
       </ul>
-    </div>
-  );
-});
-
-/** Section 08 — FIDE Online Arena ACM Dual Rating Readout (Manually Updated) */
-export const AcmRatingReadout = memo(function AcmRatingReadout() {
-  const { fideOnlineArena } = chessTelemetry;
-
-  return (
-    <div className="mt-5 space-y-3">
-      <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs sm:text-[13px]">
-        <div className="inline-flex items-center gap-2 rounded-lg border border-[#E2C07D]/35 bg-[#07070B]/88 px-3.5 py-2">
-          <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">RAPID:</span>
-          <span className="font-semibold tabular-nums text-primary">{fideOnlineArena.rapid}</span>
-        </div>
-        <span className="text-white/20" aria-hidden="true">
-          |
-        </span>
-        <div className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#07070B]/88 px-3.5 py-2">
-          <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">BLITZ:</span>
-          <span className="font-semibold tabular-nums text-foreground">{fideOnlineArena.blitz}</span>
-        </div>
-      </div>
-
-      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary/85">
-        Ratings manually updated
-      </p>
     </div>
   );
 });

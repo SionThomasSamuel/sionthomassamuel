@@ -59,6 +59,7 @@ describe("SOTD interactive upgrades", () => {
     fireEvent.click(screen.getByRole("button", { name: "Competitive Chess" }));
 
     const spotlight = screen.getByRole("region", { name: "Competitive Chess focus summary" });
+    expect(spotlight).toHaveTextContent(/FIDE Arena Candidate Master \(ACM\)/i);
     expect(spotlight).toHaveTextContent(/11,700\+ online games/i);
     expect(within(spotlight).getByRole("link", { name: /05 · Chess/i })).toHaveAttribute("href", "#chess");
   });
@@ -69,24 +70,23 @@ describe("SOTD interactive upgrades", () => {
     expect(screen.getByText(/ClauseGuard \(1st Place, Microsoft & The Garage\)/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /02 Strategy/i }));
-    expect(screen.getByText(/11,700\+ competitive chess games paired with Top 0\.12%/i)).toBeInTheDocument();
+    expect(screen.getByText(/FIDE Arena Candidate Master \(ACM\), 11,700\+ competitive chess games/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /03 Leadership/i }));
     expect(screen.getByText(/Co-founded FTJL across 60\+ clubs/i)).toBeInTheDocument();
   });
 
-  it("provides a resilient ClauseGuard iframe loader with Live / Capture preview toggle", () => {
+  it("provides a resilient ClauseGuard preview defaulting to Capture with a Live toggle", () => {
     render(<ProjectShowcase />);
 
-    expect(screen.getByText(/Connecting to live workspace/i)).toBeInTheDocument();
     const captureBtn = screen.getByRole("button", { name: "Capture" });
-    fireEvent.click(captureBtn);
-
     expect(captureBtn).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByAltText(/ClauseGuard website showing its contract/i)).toBeInTheDocument();
 
     const liveBtn = screen.getByRole("button", { name: "Live" });
     fireEvent.click(liveBtn);
+    expect(liveBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/Connecting to live workspace/i)).toBeInTheDocument();
     expect(screen.getByTitle("ClauseGuard live preview")).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe("SOTD interactive upgrades", () => {
     expect(screen.getByRole("tab", { name: "Diplomathon" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("opens the Horological Command Palette via button and Cmd/Ctrl+K and filters chapters", async () => {
+  it("opens the Command Palette via Cmd/Ctrl+K, exposes PFP-sized favicon download, and filters chapters", async () => {
     render(<Navigation />);
 
     expect(screen.queryByPlaceholderText(/Jump to chapter/i)).not.toBeInTheDocument();
@@ -113,6 +113,9 @@ describe("SOTD interactive upgrades", () => {
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = await screen.findByPlaceholderText(/Jump to chapter/i);
     expect(input).toBeInTheDocument();
+
+    expect(screen.getByText(/Download PFP-Sized Favicon/i)).toBeInTheDocument();
+    expect(screen.getByText(/Download Full-Size Favicon/i)).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "Stockfish" } });
     expect(screen.getByText("Play Chess vs Stockfish Engine")).toBeInTheDocument();
@@ -144,18 +147,23 @@ describe("SOTD interactive upgrades", () => {
       document.elementFromPoint = origElementFromPoint;
     }
 
-    expect(screen.getByText(/1\. Qb8\+! — Black must capture/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\. Qb8\+! Black must capture/i)).toBeInTheDocument();
     expect(evalMeter).toHaveAttribute("aria-valuetext", "White M1");
   });
 
-  it("renders the Editorial Colophon Finale in Footer with Hyderabad clock, Index, Replay Intro, and wordmark", () => {
+  it("renders a clean Footer with city, Index, Replay Intro, PFP favicon download, and no AI boilerplate", () => {
     const replaySpy = vi.fn();
     window.addEventListener("sts:replay-intro", replaySpy);
 
     render(<Footer />);
-    expect(screen.getByText(/Hyderabad ·/i)).toBeInTheDocument();
-    expect(screen.getByText(/TanStack Start · React · Three\.js · Stockfish WASM/i)).toBeInTheDocument();
+    expect(screen.getByText("Hyderabad, India")).toBeInTheDocument();
+    expect(screen.queryByText(/TanStack Start/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/M Sound/i)).not.toBeInTheDocument();
     expect(screen.getByText("SION THOMAS SAMUEL")).toBeInTheDocument();
+
+    const pfpDownload = screen.getByRole("link", { name: /Download Favicon PFP/i });
+    expect(pfpDownload).toHaveAttribute("href", "/sion-favicon-pfp.png");
+    expect(pfpDownload).toHaveAttribute("download", "sion-favicon-pfp.png");
 
     fireEvent.click(screen.getByRole("button", { name: /Replay Intro/i }));
     expect(replaySpy).toHaveBeenCalledOnce();

@@ -15,13 +15,19 @@ import {
   LazyChessSection,
   LazyLeadershipSection,
 } from "@/components/portfolio/LazySections";
+import {
+  buildPortfolioJsonLd,
+  getScrapeableAchievementsGroups,
+} from "@/data/structuredMetadata";
 import { scheduleAfterIdle, scheduleIdlePrefetch } from "@/lib/idlePrefetch";
 
-const title = "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher";
+const title = "Sion Thomas Samuel | Developer, ACM Chess Player & Builder";
 const siteUrl = "https://sionthomassamuel.vercel.app/";
 const ogImageUrl = "https://sionthomassamuel.vercel.app/og-image.png";
 const description =
-  "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.";
+  "Portfolio of Sion Thomas Samuel: developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and FIDE Arena Candidate Master (ACM) based in Hyderabad, India.";
+const portfolioJsonLd = buildPortfolioJsonLd({ siteUrl, ogImageUrl, title, description });
+const scrapeableGroups = getScrapeableAchievementsGroups();
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,63 +52,22 @@ export const Route = createFileRoute("/")({
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { property: "og:image:type", content: "image/png" },
-      { property: "og:image:alt", content: "Sion Thomas Samuel — Build · Compete · Lead" },
+      { property: "og:image:alt", content: "Sion Thomas Samuel: Build, Compete, Lead" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:url", content: siteUrl },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: ogImageUrl },
-      { name: "twitter:image:alt", content: "Sion Thomas Samuel — Build · Compete · Lead" },
+      { name: "twitter:image:alt", content: "Sion Thomas Samuel: Build, Compete, Lead" },
     ],
-    links: [{ rel: "canonical", href: siteUrl }],
+    links: [
+      { rel: "canonical", href: siteUrl },
+      { rel: "alternate", type: "text/plain", title: "Portfolio Summary", href: `${siteUrl}llms.txt` },
+    ],
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@graph": [
-            {
-              "@type": "WebSite",
-              "@id": `${siteUrl}#website`,
-              url: siteUrl,
-              name: "Sion Thomas Samuel",
-              description,
-              inLanguage: "en",
-            },
-            {
-              "@type": "ProfilePage",
-              "@id": `${siteUrl}#profile`,
-              url: siteUrl,
-              name: title,
-              isPartOf: { "@id": `${siteUrl}#website` },
-              mainEntity: { "@id": `${siteUrl}#person` },
-            },
-            {
-              "@type": "Person",
-              "@id": `${siteUrl}#person`,
-              name: "Sion Thomas Samuel",
-              url: siteUrl,
-              image: ogImageUrl,
-              jobTitle: "Student Developer & Competitive Chess Player",
-              affiliation: {
-                "@type": "Organization",
-                name: "The Gaudium School, Hyderabad",
-              },
-              address: {
-                "@type": "PostalAddress",
-                addressLocality: "Hyderabad",
-                addressRegion: "Telangana",
-                addressCountry: "India",
-              },
-              sameAs: [
-                "https://github.com/Samuel-Thomas-Sion",
-                "https://www.chess.com/member/Codex-ss",
-                "https://lichess.org/@/Sion_Thomas",
-                "https://worldchess.com/@sionthomassamuel",
-              ],
-            },
-          ],
-        }),
+        children: JSON.stringify(portfolioJsonLd),
       },
     ],
   }),
@@ -228,6 +193,21 @@ function Index() {
             <LazyChessSection />
             <LazyLeadershipSection />
             <LazyBelowFoldBottom />
+            {/* Server-rendered semantic achievements index so AI scrapers and crawlers read all 3D & lazy-loaded credentials */}
+            <aside className="sr-only" aria-label="Complete achievements and credentials index">
+              {scrapeableGroups.map((group) => (
+                <div key={group.label}>
+                  <p>{group.label}</p>
+                  <ul>
+                    {group.items.map((entry) => (
+                      <li key={`${group.label}-${entry.name}`}>
+                        {entry.name}. {entry.summary}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </aside>
           </main>
         </MotionProvider>
       </div>

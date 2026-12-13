@@ -11,11 +11,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
-  ArrowUpRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   Command,
+  Download,
   FlaskConical,
   Landmark,
   Palette,
@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
-import { chessTelemetry } from "@/data/chessTelemetry";
 import { manuscriptAuthorNotes } from "@/data/manuscriptNotes";
 import { soundEngine } from "@/lib/sound";
 import {
@@ -40,7 +39,6 @@ import {
 } from "@/data/portfolio";
 import { loadPrologueReaderChunk } from "@/lib/idlePrefetch";
 import { inertialScrollTo } from "@/lib/scrollPhysics";
-import { AcmRatingReadout } from "./ChessTelemetryPanel";
 import { RedactedNote } from "./RedactedNote";
 import {
   Reveal,
@@ -57,13 +55,14 @@ export const Achievements = memo(function Achievements() {
   const topFive = achievements.slice(0, 5);
 
   return (
-    <Section id="achievements" className="below-fold-section">
+    <Section id="achievements" choreography="cascade-ltr" className="below-fold-section">
       <SectionHeading
         id="achievements"
         index="03"
         eyebrow="Achievements"
+        variant="cascade-ltr"
         title="Five flagship results across code, olympiads and chess."
-        intro="Selected headline honours only — no repeats from other sections."
+        intro="Selected headline honours only, with no repeats from other sections."
       />
 
       <div
@@ -81,7 +80,7 @@ export const Achievements = memo(function Achievements() {
               : "md:col-span-3 lg:col-span-2";
 
           return (
-            <Reveal key={item.title} variant={idx % 2 === 0 ? "pop" : "flip"} delay={idx * 85} className={colSpan}>
+            <Reveal key={item.title} variant="cascade-ltr" delay={idx * 70} className={colSpan}>
               <article
                 data-tilt-max="3.2"
                 data-cursor="VIEW"
@@ -184,10 +183,17 @@ export const Olympiads = memo(function Olympiads() {
   const showLogiQuids = Boolean(lq?.rounds) && (activeFilter === "all" || activeFilter === "6");
 
   return (
-    <Section id="olympiads" className="below-fold-section">
-      <SectionHeading id="olympiads" index="04" eyebrow="Olympiads" tone="cyan" title="Grade by grade, medal by medal." />
+    <Section id="olympiads" choreography="shutter-unfold" className="below-fold-section">
+      <SectionHeading
+        id="olympiads"
+        index="04"
+        eyebrow="Olympiads"
+        tone="cyan"
+        variant="shutter-unfold"
+        title="Grade by grade, medal by medal."
+      />
 
-      <Reveal variant="pop">
+      <Reveal variant="shutter-unfold" delay={35}>
         {/* Sliding Champagne-Gold Grade Filter Tabs */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div
@@ -249,6 +255,7 @@ export const Olympiads = memo(function Olympiads() {
             {visibleAwards.length + (showLogiQuids ? 1 : 0) === 1 ? "result" : "results"}
           </p>
         </div>
+      </Reveal>
 
         <div
           id="olympiad-cards-panel"
@@ -258,10 +265,11 @@ export const Olympiads = memo(function Olympiads() {
         >
           {/* Flagship LogiQuids 2024 Card with Top 0.12% Nationally Percentile Bar */}
           {showLogiQuids && lq?.rounds && (
-            <article
-              data-tilt-max="2.5"
-              className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular grade-pop relative overflow-hidden rounded-2xl border border-[#E2C07D]/32 bg-gradient-to-br from-[#17130C]/92 via-[#0D0D12]/94 to-[#08080C]/96 p-6 sm:p-8"
-            >
+            <Reveal variant="shutter-unfold" delay={75}>
+              <article
+                data-tilt-max="2.5"
+                className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular relative overflow-hidden rounded-2xl border border-[#E2C07D]/32 bg-gradient-to-br from-[#17130C]/92 via-[#0D0D12]/94 to-[#08080C]/96 p-6 sm:p-8"
+              >
               <span className="flash-sweep" aria-hidden="true" />
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -269,7 +277,7 @@ export const Olympiads = memo(function Olympiads() {
                     Grade 6 · {lq.when} · National Logic Olympiad
                   </p>
                   <h3 className="mt-2 font-serif text-2xl font-semibold tabular-nums text-foreground sm:text-3xl">
-                    {lq.title} {lq.when} — 89th of 75,467
+                    {lq.title} {lq.when}: 89th of 75,467
                   </h3>
                   <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground sm:text-base">
                     {lq.body}
@@ -327,7 +335,7 @@ export const Olympiads = memo(function Olympiads() {
                 </div>
                 <div
                   role="progressbar"
-                  aria-label="LogiQuids 2024 national percentile standing — Top 0.12% Nationally"
+                  aria-label="LogiQuids 2024 national percentile standing: Top 0.12% Nationally"
                   aria-valuenow={99.88}
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -343,7 +351,8 @@ export const Olympiads = memo(function Olympiads() {
                   <span className="text-primary">Rank #89</span>
                 </div>
               </div>
-            </article>
+              </article>
+            </Reveal>
           )}
 
           {/* Filtered Olympiad Medal Cards (NSO, IEO, ICSO, ISOCSEA) */}
@@ -356,43 +365,49 @@ export const Olympiads = memo(function Olympiads() {
             {visibleAwards.map((a, i) => {
               const c = toneVar(a.tone);
               return (
-                <li
+                <Reveal
                   key={`${a.grade}-${a.name}-${a.medal}`}
-                  style={{ ...toneStyle(a.tone), animationDelay: `${50 + i * 55}ms` }}
-                  className="grade-pop glass-card bento-spotlight luxury-frame tilt-specular tactile-surface ripple group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10]/82 p-6 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#E2C07D]/55 hover:bg-[#111017]/90"
+                  as="li"
+                  variant="shutter-unfold"
+                  delay={60 + (i % 3) * 80 + Math.floor(i / 3) * 55}
+                  className="h-full"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
-                        Grade {a.grade} · {a.headline}
-                      </span>
-                      <span
-                        className="grade-medal grid size-10 shrink-0 place-items-center rounded-xl border bg-[#0A0A0F] font-serif text-base font-semibold tracking-wider transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
-                        style={{ borderColor: c, color: c }}
-                        aria-hidden="true"
-                      >
-                        {a.medal.includes("Silver") ? "II" : a.medal.includes("Bronze") ? "III" : "★"}
-                      </span>
+                  <article
+                    style={toneStyle(a.tone)}
+                    className="glass-card bento-spotlight luxury-frame tilt-specular tactile-surface ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10]/82 p-6 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#E2C07D]/55 hover:bg-[#111017]/90"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
+                          Grade {a.grade} · {a.headline}
+                        </span>
+                        <span
+                          className="grade-medal grid size-10 shrink-0 place-items-center rounded-xl border bg-[#0A0A0F] font-serif text-base font-semibold tracking-wider transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
+                          style={{ borderColor: c, color: c }}
+                          aria-hidden="true"
+                        >
+                          {a.medal.includes("Silver") ? "II" : a.medal.includes("Bronze") ? "III" : "★"}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-4 font-serif text-2xl font-semibold text-foreground transition-colors group-hover:text-[#FFF8E8]">
+                        {a.name}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-faint">{a.full}</p>
                     </div>
 
-                    <h3 className="mt-4 font-serif text-2xl font-semibold text-foreground transition-colors group-hover:text-[#FFF8E8]">
-                      {a.name}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-faint">{a.full}</p>
-                  </div>
-
-                  <p
-                    className="mt-5 border-t border-white/[0.08] pt-3.5 font-mono text-xs uppercase tracking-[0.18em]"
-                    style={{ color: c }}
-                  >
-                    {a.medal}
-                  </p>
-                </li>
+                    <p
+                      className="mt-5 border-t border-white/[0.08] pt-3.5 font-mono text-xs uppercase tracking-[0.18em]"
+                      style={{ color: c }}
+                    >
+                      {a.medal}
+                    </p>
+                  </article>
+                </Reveal>
               );
             })}
           </ul>
         </div>
-      </Reveal>
     </Section>
   );
 });
@@ -424,149 +439,175 @@ export const Projects = memo(function Projects() {
   }, []);
 
   return (
-    <Section id="projects" className="below-fold-section">
+    <Section id="projects" choreography="curtain-redline" className="below-fold-section">
       <SectionHeading
         id="projects"
         index="08"
         eyebrow="Future Projects"
+        variant="curtain-drop"
+        wipeAccent="redline"
         title="What's next is still being built."
         intro="Active Builds & Milestones · In Progress"
       />
       <div
         role="region"
         aria-label="Active builds and milestones in progress"
-        className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-7"
+        className={`grid grid-cols-1 gap-6 lg:gap-7 ${futureProjects.length > 1 ? "md:grid-cols-2" : ""}`}
       >
-        {futureProjects.map((project, idx) => (
-          <Reveal key={project.id} variant={idx === 0 ? "slide-left" : "slide-right"} delay={idx * 95}>
-            <article
-              data-tilt-max="3.5"
-              data-cursor="VIEW"
-              style={toneStyle(project.tone)}
-              className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#14120D]/92 via-[#0B0B10]/94 to-[#07070B]/96 p-6 transition-[transform,border-color] duration-300 hover:-translate-y-1.5 hover:border-[#E2C07D]/65 active:scale-[0.99] sm:p-8"
-            >
-              <span className="flash-sweep" aria-hidden="true" />
-              <div
-                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                style={{
-                  background: "radial-gradient(520px circle at 20% 0%, rgba(226, 192, 125, 0.14), transparent 68%)",
-                }}
-                aria-hidden="true"
-              />
+        {futureProjects.map((project, idx) => {
+          const isSingleFeature = futureProjects.length === 1;
+          const marginNotes = project.prologueCta
+            ? manuscriptAuthorNotes.filter((n) => n.placement === "card-and-modal")
+            : [];
 
-              <div className="relative z-10">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="edition-badge inline-flex items-center rounded-md border border-[#E2C07D]/45 bg-[#E2C07D]/[0.08] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-primary transition-colors duration-200 group-hover:border-primary/80 group-hover:bg-primary/[0.14]">
-                    {project.status}
-                  </span>
-                  <Scramble
-                    text={`0${idx + 1} / 0${futureProjects.length}`}
-                    className="shrink-0 font-mono text-[11px] tabular-nums tracking-[0.2em] text-faint"
-                  />
-                </div>
+          return (
+            <Reveal key={project.id} variant="rise-below" delay={80 + idx * 90} className="h-full">
+              <article
+                data-tilt-max="2.8"
+                data-cursor="VIEW"
+                style={toneStyle(project.tone)}
+                className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#14120D]/92 via-[#0B0B10]/94 to-[#07070B]/96 p-6 transition-[transform,border-color] duration-300 hover:-translate-y-1.5 hover:border-[#E2C07D]/65 active:scale-[0.99] sm:p-8 lg:p-10"
+              >
+                <span className="flash-sweep" aria-hidden="true" />
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                  style={{
+                    background: "radial-gradient(520px circle at 20% 0%, rgba(226, 192, 125, 0.14), transparent 68%)",
+                  }}
+                  aria-hidden="true"
+                />
 
-                <h3
-                  className="stagger-child mt-6 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] sm:text-[1.85rem] [text-wrap:balance]"
-                  style={{ "--i": 0 } as CSSProperties}
+                <div
+                  className={`relative z-10 ${
+                    isSingleFeature && marginNotes.length > 0
+                      ? "grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10"
+                      : ""
+                  }`}
                 >
-                  {project.title}
-                </h3>
-
-                {project.description && (
-                  <p
-                    className="stagger-child mt-4 text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
-                    style={{ "--i": 1 } as CSSProperties}
-                  >
-                    {project.description}
-                  </p>
-                )}
-
-                {project.usesAcmTelemetry && <AcmRatingReadout />}
-
-                {!project.usesAcmTelemetry && project.metrics && project.metrics.length > 0 && (
-                  <div
-                    className="stagger-child mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/[0.08] bg-[#07070B]/80 px-4 py-3 font-mono text-xs sm:text-[13px]"
-                    style={{ "--i": 1 } as CSSProperties}
-                  >
-                    {project.metrics.map((metric, mIdx) => (
-                      <span key={metric.label} className="inline-flex items-center gap-4">
-                        {mIdx > 0 && (
-                          <span className="text-white/25" aria-hidden="true">
-                            |
-                          </span>
-                        )}
-                        <span className="text-muted-foreground">
-                          {metric.label}:{" "}
-                          <span className="font-semibold tabular-nums text-primary">{metric.value}</span>
-                        </span>
+                  <div className={isSingleFeature && marginNotes.length > 0 ? "lg:col-span-7" : ""}>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="edition-badge inline-flex items-center rounded-md border border-[#E2C07D]/45 bg-[#E2C07D]/[0.08] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-primary transition-colors duration-200 group-hover:border-primary/80 group-hover:bg-primary/[0.14]">
+                        {project.status}
                       </span>
-                    ))}
-                  </div>
-                )}
+                      <Scramble
+                        text={`0${idx + 1} / 0${futureProjects.length}`}
+                        className="shrink-0 font-mono text-[11px] tabular-nums tracking-[0.2em] text-faint"
+                      />
+                    </div>
 
-                {project.milestone && (
-                  <p
-                    className="stagger-child mt-4 text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
-                    style={{ "--i": 2 } as CSSProperties}
-                  >
-                    {project.milestone}
-                  </p>
-                )}
-                {project.prologueCta && (
-                  <div className="mt-5 space-y-2.5" aria-label="Classified author margin notes">
-                    {manuscriptAuthorNotes
-                      .filter((n) => n.placement === "card-and-modal")
-                      .map((note) => (
+                    <h3
+                      className="stagger-child mt-6 font-serif text-3xl font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] sm:text-4xl [text-wrap:balance]"
+                      style={{ "--i": 0 } as CSSProperties}
+                    >
+                      {project.title}
+                    </h3>
+
+                    {project.description && (
+                      <p
+                        className="stagger-child mt-4 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
+                        style={{ "--i": 1 } as CSSProperties}
+                      >
+                        {project.description}
+                      </p>
+                    )}
+
+                    {project.latestUpdate && (
+                      <div
+                        className="stagger-child mt-5 inline-flex items-center gap-2.5 rounded-lg border border-[#E2C07D]/35 bg-[#E2C07D]/[0.07] px-3.5 py-2 font-mono text-xs tracking-[0.12em] text-primary"
+                        style={{ "--i": 1 } as CSSProperties}
+                      >
+                        <span
+                          className="size-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_8px_#e2c07d]"
+                          aria-hidden="true"
+                        />
+                        <span>{project.latestUpdate}</span>
+                      </div>
+                    )}
+
+                    {project.metrics && project.metrics.length > 0 && (
+                      <div
+                        className="stagger-child mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/[0.08] bg-[#07070B]/80 px-4 py-3 font-mono text-xs sm:text-[13px]"
+                        style={{ "--i": 1 } as CSSProperties}
+                      >
+                        {project.metrics.map((metric, mIdx) => (
+                          <span key={metric.label} className="inline-flex items-center gap-4">
+                            {mIdx > 0 && (
+                              <span className="text-white/25" aria-hidden="true">
+                                |
+                              </span>
+                            )}
+                            <span className="text-muted-foreground">
+                              {metric.label}:{" "}
+                              <span className="font-semibold tabular-nums text-primary">{metric.value}</span>
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {project.milestone && (
+                      <p
+                        className="stagger-child mt-4 text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
+                        style={{ "--i": 2 } as CSSProperties}
+                      >
+                        {project.milestone}
+                      </p>
+                    )}
+
+                    {project.prologueCta && (
+                      <div className="mt-7 flex flex-wrap items-center gap-3">
+                        <button
+                          ref={prologueTriggerRef}
+                          type="button"
+                          onClick={handleOpenPrologue}
+                          data-cursor="READ"
+                          data-sound-own="true"
+                          aria-haspopup="dialog"
+                          aria-expanded={prologueOpen}
+                          className="btn-gold-primary ripple magnetic group/read relative inline-flex min-h-11 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-6 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E0B3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B10]"
+                        >
+                          <span className="btn-shine" aria-hidden="true" />
+                          <BookOpen
+                            className="size-4 shrink-0 transition-transform duration-200 group-hover/read:-rotate-6"
+                            aria-hidden="true"
+                          />
+                          <span>{project.prologueCta}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {marginNotes.length > 0 && (
+                    <div
+                      className={`space-y-2.5 ${
+                        isSingleFeature
+                          ? "rounded-xl border border-white/[0.08] bg-[#07070B]/75 p-4 sm:p-5 lg:col-span-5"
+                          : "mt-5"
+                      }`}
+                      aria-label="Classified author margin notes"
+                    >
+                      {isSingleFeature && (
+                        <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
+                          Manuscript Dossier · Author Margin Notes
+                        </p>
+                      )}
+                      {marginNotes.map((note) => (
                         <RedactedNote key={note.id} note={note} compact />
                       ))}
-                  </div>
-                )}
-              </div>
+                    </div>
+                  )}
+                </div>
 
-              <div className="relative z-10 mt-6 pt-4">
-                {project.prologueCta && (
-                  <div className="mb-5 flex flex-wrap items-center gap-3">
-                    <button
-                      ref={prologueTriggerRef}
-                      type="button"
-                      onClick={handleOpenPrologue}
-                      data-cursor="READ"
-                      data-sound-own="true"
-                      aria-haspopup="dialog"
-                      aria-expanded={prologueOpen}
-                      className="btn-gold-primary ripple magnetic group/read relative inline-flex min-h-11 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E0B3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B10]"
-                    >
-                      <span className="btn-shine" aria-hidden="true" />
-                      <BookOpen
-                        className="size-4 shrink-0 transition-transform duration-200 group-hover/read:-rotate-6"
-                        aria-hidden="true"
-                      />
-                      <span>{project.prologueCta}</span>
-                    </button>
-                  </div>
-                )}
-                {project.usesAcmTelemetry && (
-                  <div className="mb-5 flex flex-wrap items-center">
-                    <a
-                      href={chessTelemetry.fideOnlineArena.profileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-cursor="OPEN"
-                      className="btn-gold-glass ripple magnetic group/foa inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
-                    >
-                      <span>View World Chess Profile</span>
-                      <ArrowUpRight
-                        className="size-4 shrink-0 text-primary transition-transform duration-200 group-hover/foa:translate-x-0.5 group-hover/foa:-translate-y-0.5"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  </div>
-                )}
-                <div className="gold-hairline h-px w-full opacity-60 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-              </div>
-            </article>
-          </Reveal>
-        ))}
+                <div className="relative z-10 mt-8 pt-2">
+                  <div
+                    className="gold-hairline h-px w-full opacity-60 transition-opacity duration-300 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                </div>
+              </article>
+            </Reveal>
+          );
+        })}
       </div>
 
       {prologueOpen && (
@@ -701,7 +742,7 @@ export const Beyond = memo(function Beyond() {
   );
 
   return (
-    <Section id="beyond" className="below-fold-section overflow-x-clip">
+    <Section id="beyond" choreography="mosaic-diagonal" className="below-fold-section overflow-x-clip">
       <div ref={sectionHostRef}>
         <SectionHeading
           id="beyond"
@@ -711,13 +752,13 @@ export const Beyond = memo(function Beyond() {
           title="Debate tables and basketball courts."
         />
 
-        <Reveal variant="pop">
+        <Reveal variant="mosaic-stage" className="choreo-mosaic-stage">
           <div
             role="region"
             aria-label="Beyond Academics 3D card deck"
             tabIndex={0}
             onKeyDown={handleDeckKeyDown}
-            className="overflow-x-clip py-2 focus-visible:outline-none"
+            className="py-2 focus-visible:outline-none"
           >
             <div
               data-cursor="EXPLORE"
@@ -755,13 +796,18 @@ export const Beyond = memo(function Beyond() {
                     }
                     className="deck-slot absolute w-[clamp(272px,82vw,520px)] cursor-pointer"
                   >
-                    <article
-                      style={toneStyle(item.tone)}
-                      data-tilt-max={isFront ? "5" : "0"}
-                      className={`glass-card luxury-frame relative overflow-hidden rounded-2xl p-7 sm:p-9 ${
-                        isFront ? "tilt-specular card-spotlight-active luxury-pulse-border" : "hover:border-primary/40"
-                      }`}
+                    <div
+                      className="choreo-mosaic-tile"
+                      data-mosaic-side={idx % 2 === 0 ? "left" : "right"}
+                      style={{ "--mosaic-delay": `${idx * 55}ms` } as CSSProperties}
                     >
+                      <article
+                        style={toneStyle(item.tone)}
+                        data-tilt-max={isFront ? "5" : "0"}
+                        className={`glass-card luxury-frame relative overflow-hidden rounded-2xl p-7 sm:p-9 ${
+                          isFront ? "tilt-specular card-spotlight-active luxury-pulse-border" : "hover:border-primary/40"
+                        }`}
+                      >
                       {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
                       {item.id === "basketball" && (
                         <svg
@@ -828,7 +874,8 @@ export const Beyond = memo(function Beyond() {
                           ))}
                         </ul>
                       )}
-                    </article>
+                      </article>
+                    </div>
                   </div>
                 );
               })}
@@ -891,36 +938,6 @@ export const Beyond = memo(function Beyond() {
   );
 });
 
-function HyderabadClock() {
-  const [timeStr, setTimeStr] = useState<string | null>(null);
-
-  useEffect(() => {
-    const formatIst = () => {
-      try {
-        return new Intl.DateTimeFormat("en-IN", {
-          timeZone: "Asia/Kolkata",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }).format(new Date());
-      } catch {
-        return null;
-      }
-    };
-    setTimeStr(formatIst());
-    const id = window.setInterval(() => setTimeStr(formatIst()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  return (
-    <span className="inline-flex items-center gap-2 font-mono text-[11px] tabular-nums uppercase tracking-[0.18em] text-muted-foreground">
-      <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#e2c07d]" aria-hidden="true" />
-      <span>Hyderabad · {timeStr ? `${timeStr} IST` : "IST · UTC+5:30"}</span>
-    </span>
-  );
-}
-
 export const Footer = memo(function Footer() {
   return (
     <footer className="below-fold-section relative overflow-hidden border-t border-white/[0.08] bg-[#040406]/90 px-[var(--gutter-x)] pb-8 pt-[clamp(3rem,6vw,5.5rem)]">
@@ -928,9 +945,11 @@ export const Footer = memo(function Footer() {
 
       <Reveal variant="pop">
         <div className="mx-auto w-full max-w-[var(--container-max)]">
-          {/* Top Colophon Telemetry & Interactive Actions Bar */}
+          {/* Clean Utility Actions Bar */}
           <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
-            <HyderabadClock />
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              {profile.city}
+            </span>
 
             <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
               <button
@@ -954,9 +973,15 @@ export const Footer = memo(function Footer() {
                 <span>Replay Intro</span>
               </button>
 
-              <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.07] bg-[#08080C]/80 px-3 py-1.5 text-faint sm:inline-flex">
-                <kbd className="text-primary">M</kbd> Sound · <kbd className="text-primary">←/→</kbd> Stages
-              </span>
+              <a
+                href="/sion-favicon-pfp.png"
+                download="sion-favicon-pfp.png"
+                data-cursor="OPEN"
+                className="btn-champagne inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-[#0B0B10]/90 px-3 py-1.5 text-primary/90 transition-colors hover:border-primary/65 hover:text-primary"
+              >
+                <Download className="size-3 text-primary" aria-hidden="true" />
+                <span>Download Favicon PFP</span>
+              </a>
             </div>
           </div>
 
@@ -1014,13 +1039,6 @@ export const Footer = memo(function Footer() {
                 className="stagger-child flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono uppercase tracking-[0.2em] text-faint"
                 style={{ "--i": socialLinks.length + 1 } as CSSProperties}
               >
-                <span>{profile.city}</span>
-                <span className="hidden text-white/15 sm:inline" aria-hidden="true">
-                  ·
-                </span>
-                <span className="text-[10px] tracking-[0.16em] text-faint">
-                  TanStack Start · React · Three.js · Stockfish WASM
-                </span>
                 <a
                   href="#home"
                   aria-label="Scroll back to top"

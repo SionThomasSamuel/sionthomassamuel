@@ -8,7 +8,7 @@ import { CountUp, Scramble, Typewriter } from "./shared";
 export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean }) {
   const [first, ...rest] = profile.name.split(" ");
   const words = [first ?? "", rest[0] ?? "", rest.slice(1).join(" ")];
-  const heroEyebrow = `Student · ${profile.school} · ${profile.city}`;
+  const heroEyebrow = profile.city;
   const [activeStat, setActiveStat] = useState<number | null>(null);
   const [activeIdentity, setActiveIdentity] = useState<string | null>(null);
 
@@ -230,7 +230,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                   onBlur={() => setActiveStat(null)}
                   data-cursor="EXPLORE"
                   data-sound-own="true"
-                  aria-label={`${s.prefix ?? ""}${s.value}${s.suffix ?? ""} ${s.label} — jump to ${s.chapterLabel}`}
+                  aria-label={`${s.prefix ?? ""}${s.value}${s.suffix ?? ""} ${s.label}, jump to ${s.chapterLabel}`}
                   style={{ "--i": i, "--stagger-base": "420ms", "--stagger-step": "80ms" } as CSSProperties}
                   className={`stagger-child stat-cell tactile-surface ripple group relative block cursor-pointer p-[clamp(1.15rem,2vw,2rem)] transition-[transform,background-color] duration-200 hover:bg-[#E2C07D]/[0.05] active:scale-[0.985] ${
                     isSelected ? "bg-[#E2C07D]/[0.07]" : ""

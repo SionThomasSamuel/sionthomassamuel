@@ -1,14 +1,17 @@
-import { lazy, memo, Suspense, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
-import { chessResults, chessStats, profile } from "@/data/portfolio";
+import { ArrowUpRight } from "lucide-react";
+import { chessComAwardsUrl, chessResults, chessStats } from "@/data/portfolio";
 import {
+  isLowEndOrAuditEnvironment,
   loadAchievementDrumChunk,
   loadBelowFoldSectionsChunk,
   loadChessBoardChunk,
   loadLeadershipCubeChunk,
 } from "@/lib/idlePrefetch";
+import { soundEngine } from "@/lib/sound";
 import { ChessTelemetryBar } from "./ChessTelemetryPanel";
-import { CountUp, Reveal, Section, SectionCrosshairs, SectionHeading } from "./shared";
+import { CountUp, Reveal, Section, SectionCrosshairs, SectionHeading, useInView } from "./shared";
 
 const LazyAchievementDrum = lazy(loadAchievementDrumChunk);
 const LazyChessBoard = lazy(loadChessBoardChunk);
@@ -36,7 +39,7 @@ function AchievementDrumSkeleton() {
               index="03"
               eyebrow="Achievements"
               title="Results across code, competition and community."
-              intro="Scroll through every milestone — each card rolls into view in sequence."
+              intro="Scroll through every milestone as each card rolls into view."
             />
           </div>
           <div className="mx-auto w-full max-w-[min(100%,900px)]">
@@ -165,7 +168,7 @@ function LeadershipCubeSkeleton() {
               eyebrow="Leadership"
               tone="gold"
               title="Bringing people together, at scale."
-              intro="Rotate the 3D cube or select any card in the leadership dossier — both stay locked in sync."
+              intro="Rotate the 3D cube or select any card in the leadership dossier; both stay in sync."
             />
           </div>
           <div className="leadership-split grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
@@ -234,7 +237,7 @@ export const LazyChessSection = memo(function LazyChessSection() {
   const boardFallback = <ChessBoardSkeleton />;
 
   return (
-    <Section id="chess" className="below-fold-section overflow-hidden">
+    <Section id="chess" choreography="split-horizon" className="below-fold-section overflow-x-clip">
       <SectionHeading
         id="chess"
         index="05"
@@ -245,89 +248,115 @@ export const LazyChessSection = memo(function LazyChessSection() {
             Sixty-four squares, <span className="italic text-primary">thousands of games.</span>
           </>
         }
-        intro="Over-the-board results, a long online record and the communities built around the game."
+        intro="Official FIDE Arena Candidate Master (ACM), over-the-board results, and the communities built around the game."
       />
 
-      <div
-        data-tilt-max="3"
-        className="glass-card luxury-frame tilt-specular grid divide-y divide-white/[0.08] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
-      >
-        {chessStats.map((s, i) => (
-          <Reveal key={s.label} delay={i * 75} className="stat-cell group p-6 md:p-8">
-            <p className="font-serif text-[clamp(2.25rem,3.6vw,3.1rem)] font-semibold leading-none tabular-nums text-primary transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
-              <CountUp value={s.value} suffix={s.suffix} />
-            </p>
-            <p className="mt-3 text-sm font-medium text-foreground">{s.label}</p>
-            <p className="mt-1 text-xs text-faint">{s.note}</p>
-          </Reveal>
-        ))}
-      </div>
+      <Reveal variant="split-left" delay={0}>
+        <div
+          data-tilt-max="3"
+          className="glass-card luxury-frame tilt-specular grid divide-y divide-white/[0.08] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+        >
+          {chessStats.map((s) => (
+            <div key={s.label} className="stat-cell group p-6 md:p-8">
+              <p className="font-serif text-[clamp(2.25rem,3.6vw,3.1rem)] font-semibold leading-none tabular-nums text-primary transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
+                {s.display ? <span>{s.display}</span> : <CountUp value={s.value} suffix={s.suffix} />}
+              </p>
+              <p className="mt-3 text-sm font-medium text-foreground">{s.label}</p>
+              <p className="mt-1 text-xs text-faint">{s.note}</p>
+            </div>
+          ))}
+        </div>
+      </Reveal>
 
-      <Reveal delay={90} className="mt-6">
+      <Reveal variant="split-left" delay={60} className="mt-6">
         <ChessTelemetryBar />
       </Reveal>
 
       <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
-        <Reveal className="w-full min-w-0 lg:col-span-7">
+        <Reveal variant="split-right" delay={0} className="w-full min-w-0 lg:col-span-7">
           <ClientOnly fallback={boardFallback}>
             <Suspense fallback={boardFallback}>
               <LazyChessBoard />
             </Suspense>
           </ClientOnly>
         </Reveal>
-        <Reveal delay={120} className="lg:col-span-5">
-          <div
-            data-tilt-max="3"
-            className="glass-card bento-spotlight luxury-frame tilt-specular flex h-full flex-col justify-between rounded-2xl p-6 sm:p-8"
-          >
-            <div className="relative z-10">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Tournament results</h3>
-                <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
-                  0{activeTournament + 1} / 0{chessResults.length}
-                </span>
-              </div>
-              <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
-                {chessResults.map((r, idx) => {
-                  const isSelected = activeTournament === idx;
-                  return (
-                    <li
-                      key={r.title + r.result}
-                      onMouseEnter={() => setActiveTournament(idx)}
-                      onClick={() => setActiveTournament(idx)}
-                      className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-3 py-4 transition-colors duration-150 ${
-                        isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-white/[0.025]"
-                      }`}
-                    >
-                      <div
-                        className={`min-w-0 transition-transform duration-150 ${
-                          isSelected ? "translate-x-1" : "group-hover:translate-x-0.5"
+        <Reveal variant="split-right" delay={70} className="lg:relative lg:col-span-5">
+          <div className="h-full lg:absolute lg:inset-0">
+            <div
+              data-tilt-max="3"
+              className="glass-card bento-spotlight luxury-frame tilt-specular flex h-full flex-col overflow-hidden rounded-2xl p-6 sm:p-7"
+            >
+              <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+                <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
+                  <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Tournament results</h3>
+                  <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
+                    0{activeTournament + 1} / 0{chessResults.length} · Scroll
+                  </span>
+                </div>
+                <ul
+                  aria-label="Tournament results list"
+                  tabIndex={0}
+                  className="tournament-scroll min-h-0 max-h-[340px] flex-1 divide-y divide-white/[0.08] overflow-y-auto overscroll-contain border-y border-white/[0.08] pr-1.5 lg:max-h-none"
+                >
+                  {chessResults.map((r, idx) => {
+                    const isSelected = activeTournament === idx;
+                    return (
+                      <li
+                        key={r.title + r.result}
+                        onMouseEnter={() => setActiveTournament(idx)}
+                        onClick={() => setActiveTournament(idx)}
+                        className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-3 py-4 transition-colors duration-150 ${
+                          isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-white/[0.025]"
                         }`}
                       >
-                        <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
-                        <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
-                      </div>
-                      <span
-                        className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-150 ${
-                          isSelected ? "scale-105" : "group-hover:scale-105"
-                        }`}
-                      >
-                        {r.count}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+                        <div
+                          className={`min-w-0 transition-transform duration-150 ${
+                            isSelected ? "translate-x-1" : "group-hover:translate-x-0.5"
+                          }`}
+                        >
+                          <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
+                          <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
+                        </div>
+                        <span
+                          className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-150 ${
+                            isSelected ? "scale-105" : "group-hover:scale-105"
+                          }`}
+                        >
+                          {r.count}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
 
-            <div className="relative z-10 mt-7">
-              <blockquote className="rounded-xl border border-white/[0.08] bg-[#070709]/65 px-5 py-4 text-base font-light leading-relaxed text-muted-foreground">
-                Represented <span className="font-medium text-foreground">{profile.school}</span> on its chess team for
-                five consecutive years, from Grade 4 through Grade 8.
-              </blockquote>
-              <p className="mt-4 text-xs text-faint">
-                Online podium finishes are from Chess.com tournaments, not official over-the-board titles.
-              </p>
+                <div className="mt-4 shrink-0">
+                  <a
+                    href={chessComAwardsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-cursor="OPEN"
+                    className="btn-gold-glass ripple group/awards inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/65 hover:text-primary"
+                  >
+                    <span>See more online tournament results from Chess.com</span>
+                    <ArrowUpRight
+                      className="size-4 shrink-0 text-primary transition-transform duration-200 group-hover/awards:translate-x-0.5 group-hover/awards:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </div>
+              </div>
+
+              <div className="relative z-10 mt-4 shrink-0">
+                <blockquote className="rounded-xl border border-[#E2C07D]/30 bg-gradient-to-br from-[#16120B]/88 to-[#070709]/80 px-4 py-3.5 text-sm font-light leading-relaxed text-muted-foreground">
+                  Awarded the official{" "}
+                  <span className="font-medium text-primary">FIDE Arena Candidate Master (ACM)</span> title on World
+                  Chess, backed by 11,700+ online games and over-the-board tournament wins.
+                </blockquote>
+                <p className="mt-3 text-xs text-faint">
+                  Arena Candidate Master (ACM) is an official FIDE Online Arena title via World Chess; Chess.com
+                  tournament podiums are online events.
+                </p>
+              </div>
             </div>
           </div>
         </Reveal>
@@ -337,14 +366,28 @@ export const LazyChessSection = memo(function LazyChessSection() {
 });
 
 export const LazyLeadershipSection = memo(function LazyLeadershipSection() {
+  const { ref, inView } = useInView<HTMLElement>();
+  const tickedRef = useRef(false);
   const fallback = <LeadershipCubeSkeleton />;
+
+  useEffect(() => {
+    if (!inView || tickedRef.current) return;
+    tickedRef.current = true;
+    if (isLowEndOrAuditEnvironment()) return;
+    soundEngine.playHoverTick();
+  }, [inView]);
+
   return (
     <section
+      ref={ref}
       id="leadership"
+      data-choreography="iris-aperture"
       aria-labelledby="leadership-h"
-      className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
+      className={`relative scroll-mt-0 border-t border-white/[0.06] ${
+        inView ? "section-in-view" : ""
+      }`}
     >
-      <SectionCrosshairs />
+      <SectionCrosshairs active={inView} />
       <ClientOnly fallback={fallback}>
         <Suspense fallback={fallback}>
           <LazyLeadershipCube />

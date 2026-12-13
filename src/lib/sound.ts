@@ -44,6 +44,7 @@ const engine = {
   lastConfirmAt: 0,
   lastSwitchAt: 0,
   lastChessAt: 0,
+  lastChapterTickAt: 0,
 };
 
 function readStoredFlag(key: string, fallback: boolean): boolean {
@@ -591,9 +592,29 @@ export const soundEngine = {
     };
   },
 
-  /** Intentionally silent — hover SFX disabled per user preference. */
-  playHoverTick(_pan = 0) {
-    // Silent: SFX plays only on clicks/actions, never on hover.
+  /**
+   * Subtle chapter-entrance tactile tick (pure filtered pink-noise impulse,
+   * zero oscillators, zero buffer allocations, 220ms cooldown).
+   * Never invoked on mouse hover — triggered only when major chapters enter view.
+   */
+  playHoverTick(pan = 0) {
+    const rig = getReadyRig(false);
+    if (!rig) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    const now = performance.now();
+    if (now - engine.lastChapterTickAt < 220) return;
+    engine.lastChapterTickAt = now;
+
+    const out = connectVoiceOutput(rig, pan);
+    triggerNoiseBurst(rig, out, {
+      kind: "pink",
+      duration: 0.022,
+      peak: jitterGain(0.042),
+      filterType: "bandpass",
+      frequency: jitterPitch(2350),
+      q: 2.6,
+      attack: 0.002,
+    });
   },
 
   /** 1. Rotary / Tab Mechanical Switch. */
@@ -746,6 +767,7 @@ export const soundEngine = {
     engine.lastConfirmAt = 0;
     engine.lastSwitchAt = 0;
     engine.lastChessAt = 0;
+    engine.lastChapterTickAt = 0;
   },
 };
 

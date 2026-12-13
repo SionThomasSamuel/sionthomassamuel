@@ -1,6 +1,9 @@
 let prefetched = false;
 
 export const loadWorldChunk = () => import("@/components/experience/World");
+export const loadTerrainMapChunk = () => import("@/components/experience/TerrainMapLayer");
+export const loadWarpTunnelChunk = () => import("@/components/experience/WarpTunnelLayer");
+export const loadAtmosphereEngineChunk = () => import("@/components/experience/AtmosphereEngineLayer");
 export const loadChessBoardChunk = () => import("@/components/portfolio/ChessBoard");
 export const loadAchievementDrumChunk = () => import("@/components/portfolio/AchievementDrum");
 export const loadLeadershipCubeChunk = () => import("@/components/portfolio/LeadershipCube");

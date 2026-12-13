@@ -14,7 +14,7 @@ import { leadership } from "@/data/portfolio";
 import { registerRafTask, type RafTaskHandle } from "@/lib/rafTicker";
 import { inertialScrollTo } from "@/lib/scrollPhysics";
 import { soundEngine } from "@/lib/sound";
-import { SectionHeading, Typewriter, toneStyle, toneVar } from "./shared";
+import { Reveal, SectionHeading, Typewriter, toneStyle, toneVar } from "./shared";
 
 /**
  * Section 06 — Centered 4-Faced Solid 3D Obsidian Architectural Cube with Active-Theory-style
@@ -419,11 +419,12 @@ export const LeadershipCube = memo(function LeadershipCube() {
               eyebrow="Leadership"
               tone="gold"
               title="Bringing people together, at scale."
-              intro="Rotate the 3D cube or select any card in the leadership dossier — both stay locked in sync."
+              intro="Rotate the 3D cube or select any card in the leadership dossier; both stay in sync."
             />
           </div>
 
-          <div className="leadership-split grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <Reveal variant="iris-aperture">
+            <div className="leadership-split grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Left Column (7 cols): Interactive 4-Faced Solid 3D Obsidian Architectural Cube */}
             <div className="flex flex-col items-center lg:col-span-7">
               <div
@@ -597,7 +598,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                       type="button"
                       role="tab"
                       aria-selected={selected}
-                      aria-label={`${item.no} ${item.name} — ${item.metric} ${item.metricLabel}`}
+                      aria-label={`${item.no} ${item.name}: ${item.metric} ${item.metricLabel}`}
                       data-cursor="INSPECT"
                       data-sound-own="true"
                       onClick={() => goToFace(idx, true)}
@@ -660,6 +661,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
               </div>
             </div>
           </div>
+          </Reveal>
         </div>
       </div>
     </div>

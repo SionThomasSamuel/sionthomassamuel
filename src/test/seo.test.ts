@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildPortfolioJsonLd } from "@/data/structuredMetadata";
 import server from "@/server";
 
 const CANONICAL_ORIGIN = "https://sionthomassamuel.vercel.app";
@@ -24,7 +25,7 @@ describe("Search Console & crawler readiness", () => {
     expect(robots).toContain(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
   });
 
-  it("serves /sitemap.xml, /robots.txt, and trailing-slash redirect from the Worker entry", async () => {
+  it("serves /sitemap.xml, /robots.txt, /llms.txt, and trailing-slash redirect from the Worker entry", async () => {
     const sitemapRes = await server.fetch(
       new Request(`${CANONICAL_ORIGIN}/sitemap.xml`, { method: "GET" }),
       {},
@@ -58,7 +59,50 @@ describe("Search Console & crawler readiness", () => {
     );
     expect(robotsRes.status).toBe(200);
     expect(robotsRes.headers.get("content-type")).toBe("text/plain; charset=utf-8");
-    expect(await robotsRes.text()).toContain(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
+    expect(robotsText).toContain(`${CANONICAL_ORIGIN}/llms.txt`);
+
+    const llmsRes = await server.fetch(
+      new Request(`${CANONICAL_ORIGIN}/llms.txt`, { method: "GET" }),
+      {},
+      {},
+    );
+    expect(llmsRes.status).toBe(200);
+    expect(llmsRes.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    const llmsText = await llmsRes.text();
+    expect(llmsText).toContain("HridhAi Hackathon 2026");
+    expect(llmsText).toContain("ISOCSEA");
+    expect(llmsText).toContain("LogiQuids");
+    expect(llmsText).toContain("Four Trials of June League");
+    expect(llmsText).toContain("The Codex");
+    expect(llmsText).toContain("Model United Nations");
+    expect(llmsText).toContain("Diplomathon");
+    expect(llmsText).toContain("Graphic Design Contest");
+    expect(llmsText).toContain("FOA Rapid 15+10 Preliminary Round");
+    expect(llmsText).toContain("Original Thriller Novel");
+    expect(llmsText).not.toContain("—");
+  });
+
+  it("includes every achievement, olympiad, chess result, 3D leadership role, and Beyond Academics item in Schema.org JSON-LD", () => {
+    const jsonLd = buildPortfolioJsonLd({
+      siteUrl: `${CANONICAL_ORIGIN}/`,
+      ogImageUrl: `${CANONICAL_ORIGIN}/og-image.png`,
+      title: "Sion Thomas Samuel | Developer, ACM Chess Player & Builder",
+      description: "Portfolio of Sion Thomas Samuel.",
+    });
+    const serialized = JSON.stringify(jsonLd);
+    expect(serialized).toContain("HridhAi Hackathon 2026");
+    expect(serialized).toContain("Four Trials of June League");
+    expect(serialized).toContain("The Codex");
+    expect(serialized).toContain("ISOCSEA");
+    expect(serialized).toContain("LogiQuids");
+    expect(serialized).toContain("FOA Rapid 15+10 Preliminary Round");
+    expect(serialized).toContain("Diplomathon");
+    expect(serialized).toContain("Kautuka");
+    expect(serialized).toContain("ClauseGuard");
+    expect(serialized).toContain('"@type":"ItemList"');
+    expect(serialized).not.toContain("—");
   });
 
   it("sets Vercel as single canonical URL in route metadata while keeping both Search Console verification tags and no noindex", () => {
@@ -72,6 +116,7 @@ describe("Search Console & crawler readiness", () => {
     expect(indexSrc).not.toMatch(/lovable\.app|noindex/i);
 
     expect(rootSrc).toContain(`${CANONICAL_ORIGIN}/sitemap.xml`);
+    expect(rootSrc).toContain(`${CANONICAL_ORIGIN}/llms.txt`);
     expect(indexSrc).toContain(`const siteUrl = "${CANONICAL_ORIGIN}/";`);
     expect(indexSrc).toContain('{ name: "twitter:url", content: siteUrl }');
   });

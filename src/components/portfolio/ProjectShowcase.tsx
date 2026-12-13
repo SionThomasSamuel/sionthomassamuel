@@ -69,7 +69,7 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
 
 export function ProjectShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [previewMode, setPreviewMode] = useState<"live" | "capture">("live");
+  const [previewMode, setPreviewMode] = useState<"live" | "capture">("capture");
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeSlow, setIframeSlow] = useState(false);
   const activeProject = showcaseProjects[activeIndex] ?? showcaseProjects[0];
@@ -78,10 +78,10 @@ export function ProjectShowcase() {
   const fallbackCapture = activeProject?.image ?? (activeProject?.id === "clauseguard" ? aboutShowcase.image : undefined);
 
   useEffect(() => {
-    setPreviewMode("live");
+    setPreviewMode(fallbackCapture ? "capture" : "live");
     setIframeLoaded(false);
     setIframeSlow(false);
-  }, [activeProject?.id]);
+  }, [activeProject?.id, fallbackCapture]);
 
   useEffect(() => {
     if (!hasEmbed || previewMode !== "live" || iframeLoaded) {

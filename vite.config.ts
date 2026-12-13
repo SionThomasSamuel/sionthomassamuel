@@ -43,8 +43,20 @@ export default defineConfig({
                   { name: "vendor-r3f", test: /[\\/]node_modules[\\/]@react-three[\\/]/ },
                   { name: "vendor-icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
                   {
+                    name: "world-map",
+                    test: /[\\/]src[\\/]components[\\/]experience[\\/]TerrainMapLayer\.tsx$/,
+                  },
+                  {
+                    name: "world-warp",
+                    test: /[\\/]src[\\/]components[\\/]experience[\\/]WarpTunnelLayer\.tsx$/,
+                  },
+                  {
+                    name: "world-atmosphere",
+                    test: /[\\/]src[\\/]components[\\/]experience[\\/]AtmosphereEngineLayer\.tsx$/,
+                  },
+                  {
                     name: "chess-engine",
-                    test: /[\\/](src[\\/]lib[\\/] (chess|stockfish)|node_modules[\\/]chess\.js)/,
+                    test: /[\\/](src[\\/]lib[\\/](chess|stockfish)|node_modules[\\/]chess\.js)/,
                   },
                 ],
               },

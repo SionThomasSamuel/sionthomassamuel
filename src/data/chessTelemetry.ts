@@ -12,8 +12,11 @@ export const chessTelemetry = {
     rapid: 1305,
     /** Manually updated — World Chess / FOA has no public API */
     blitz: 1184,
-    tierLabel: "ACM Tier",
-    tierBadge: "ACM TIER UNLOCKED",
+    title: "Arena Candidate Master",
+    titleShort: "ACM",
+    tierLabel: "FIDE ACM",
+    tierBadge: "ARENA CANDIDATE MASTER (ACM)",
+    statusNote: "Official FIDE Online Title",
     updateNote: "Manually updated",
     profileUrl: "https://worldchess.com/@sionthomassamuel",
   },
@@ -83,17 +86,49 @@ export async function fetchLiveLichessRapid(signal?: AbortSignal): Promise<numbe
   }
 }
 
+async function fetchFromServerProxy(signal?: AbortSignal): Promise<LiveChessRatings | null> {
+  try {
+    const response = await fetch("/api/chess-ratings", {
+      signal: signal ?? null,
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) return null;
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.includes("application/json")) return null;
+    const data = (await response.json()) as {
+      chessComRapid?: unknown;
+      lichessRapid?: unknown;
+    };
+    return {
+      chessComRapid: parsePositiveRating(data?.chessComRapid),
+      lichessRapid: parsePositiveRating(data?.lichessRapid),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function fetchLivePlatformRatings(): Promise<LiveChessRatings> {
   if (!cachedRatingsPromise) {
-    cachedRatingsPromise = Promise.all([
-      fetchLiveChessComRapid(),
-      fetchLiveLichessRapid(),
-    ]).then(([chessComRapid, lichessRapid]) => {
+    cachedRatingsPromise = (async () => {
+      const proxied = await fetchFromServerProxy();
+      let chessComRapid = proxied?.chessComRapid ?? null;
+      let lichessRapid = proxied?.lichessRapid ?? null;
+
+      // Fall back to direct public endpoints for any platform not returned by the server proxy
+      const [directChessCom, directLichess] = await Promise.all([
+        chessComRapid === null ? fetchLiveChessComRapid() : Promise.resolve(chessComRapid),
+        lichessRapid === null ? fetchLiveLichessRapid() : Promise.resolve(lichessRapid),
+      ]);
+
+      chessComRapid = directChessCom;
+      lichessRapid = directLichess;
+
       if (chessComRapid === null && lichessRapid === null) {
         cachedRatingsPromise = null;
       }
       return { chessComRapid, lichessRapid };
-    });
+    })();
   }
   return cachedRatingsPromise;
 }

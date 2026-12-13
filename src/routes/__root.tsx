@@ -17,11 +17,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#050507" },
       { name: "color-scheme", content: "dark" },
       { name: "format-detection", content: "telephone=no" },
-      { title: "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher" },
+      { title: "Sion Thomas Samuel | Developer, ACM Chess Player & Builder" },
       {
         name: "description",
         content:
-          "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.",
+          "Portfolio of Sion Thomas Samuel: developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and FIDE Arena Candidate Master (ACM) based in Hyderabad, India.",
       },
       { name: "author", content: "Sion Thomas Samuel" },
       {
@@ -46,6 +46,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: "application/xml",
         title: "Sitemap",
         href: "https://sionthomassamuel.vercel.app/sitemap.xml",
+      },
+      {
+        rel: "alternate",
+        type: "text/plain",
+        title: "Portfolio Summary for AI and Crawlers",
+        href: "https://sionthomassamuel.vercel.app/llms.txt",
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

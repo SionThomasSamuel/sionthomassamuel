@@ -38,7 +38,7 @@ export const SIGNATURE_PUZZLE: ChessPuzzle = {
   id: "opera-game-mate-in-2",
   title: "The Opera Game Finish",
   source: "Morphy · Paris 1858",
-  prompt: "White to move — find the winning tactic (Mate in 2)",
+  prompt: "White to move. Find the winning tactic (Mate in 2).",
   fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4",
   turn: "w",
   steps: [
@@ -50,14 +50,14 @@ export const SIGNATURE_PUZZLE: ChessPuzzle = {
       replyTo: "b8",
       replySan: "1... Nxb8",
       hintText: "Look for a bold queen sacrifice on the 8th rank to deflect the knight off d7.",
-      successText: "Brilliant! 1. Qb8+! Nxb8 — the d-file is now wide open. Deliver checkmate.",
+      successText: "Brilliant! 1. Qb8+! Nxb8 opens the d-file. Deliver checkmate.",
     },
     {
       playerFrom: "d1",
       playerTo: "d8",
       playerSan: "2. Rd8#",
-      hintText: "Use your rook on d1 — your g5 bishop defends the mating square.",
-      successText: "Checkmate! 2. Rd8# — a textbook deflection and back-rank finish.",
+      hintText: "Use your rook on d1; your g5 bishop defends the mating square.",
+      successText: "Checkmate! 2. Rd8#, a classic back-rank deflection finish.",
     },
   ],
 };

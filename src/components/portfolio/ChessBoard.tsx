@@ -40,6 +40,8 @@ type DragState = {
   y: number;
   active: boolean;
   hoverSq: Square | null;
+  wasAlreadySelected: boolean;
+  pointerId: number;
 };
 
 /** Maps centipawn/mate evaluation to White's visual share [0.04 .. 0.96] and concise label. */
@@ -168,23 +170,23 @@ function describeSandboxState(
     const playerWon = winner === playerColor;
     return {
       text: playerWon
-        ? `Checkmate — You win as ${playerLabel}!`
-        : `Checkmate — Stockfish (${preset.label}) wins.`,
+        ? `Checkmate. You win as ${playerLabel}!`
+        : `Checkmate. Stockfish (${preset.label}) wins.`,
       tone: playerWon ? "success" : "error",
       gameOver: true,
     };
   }
   if (chess.isStalemate()) {
-    return { text: "Stalemate — Draw. Start a new game to play again.", tone: "hint", gameOver: true };
+    return { text: "Stalemate (draw). Start a new game to play again.", tone: "hint", gameOver: true };
   }
   if (chess.isThreefoldRepetition()) {
     return { text: "Draw by threefold repetition.", tone: "hint", gameOver: true };
   }
   if (chess.isInsufficientMaterial()) {
-    return { text: "Draw — insufficient checkmating material.", tone: "hint", gameOver: true };
+    return { text: "Draw by insufficient checkmating material.", tone: "hint", gameOver: true };
   }
   if (chess.isDraw()) {
-    return { text: "Draw — 50-move rule reached.", tone: "hint", gameOver: true };
+    return { text: "Draw by 50-move rule.", tone: "hint", gameOver: true };
   }
 
   const isPlayerTurn = turn === playerColor;
@@ -193,13 +195,13 @@ function describeSandboxState(
   if (isPlayerTurn) {
     if (lastSan) {
       return {
-        text: `Stockfish played ${lastSan} — Your move as ${playerLabel}${checkNote}.`,
+        text: `Stockfish played ${lastSan}. Your move as ${playerLabel}${checkNote}.`,
         tone: chess.inCheck() ? "hint" : "neutral",
         gameOver: false,
       };
     }
     return {
-      text: `Free Play vs Stockfish (${preset.label} · ${preset.elo}) — Your move as ${playerLabel}${checkNote}.`,
+      text: `Free Play vs Stockfish (${preset.label} · ${preset.elo}). Your move as ${playerLabel}${checkNote}.`,
       tone: chess.inCheck() ? "hint" : "neutral",
       gameOver: false,
     };
@@ -244,7 +246,22 @@ export const ChessBoard = memo(function ChessBoard() {
   const timersRef = useRef<number[]>([]);
   const gameEpochRef = useRef(0);
   const dragRef = useRef<DragState | null>(null);
-  const justDraggedRef = useRef(false);
+  const pointerConsumedClickRef = useRef<Square | null>(null);
+  const pointerClickClearTimerRef = useRef<number | null>(null);
+
+  const markPointerConsumedClick = useCallback((sq: Square | null) => {
+    pointerConsumedClickRef.current = sq;
+    if (pointerClickClearTimerRef.current !== null) {
+      window.clearTimeout(pointerClickClearTimerRef.current);
+      pointerClickClearTimerRef.current = null;
+    }
+    if (sq !== null) {
+      pointerClickClearTimerRef.current = window.setTimeout(() => {
+        pointerConsumedClickRef.current = null;
+        pointerClickClearTimerRef.current = null;
+      }, 320);
+    }
+  }, []);
 
   const getEngine = useCallback(() => {
     if (!engineRef.current) {
@@ -261,6 +278,9 @@ export const ChessBoard = memo(function ChessBoard() {
   useEffect(() => {
     return () => {
       clearPendingTimers();
+      if (pointerClickClearTimerRef.current !== null) {
+        window.clearTimeout(pointerClickClearTimerRef.current);
+      }
       engineRef.current?.terminate();
       engineRef.current = null;
     };
@@ -373,6 +393,8 @@ export const ChessBoard = memo(function ChessBoard() {
       const fresh = new Chess();
       chessRef.current = fresh;
 
+      dragRef.current = null;
+      setDragState(null);
       setMode("sandbox");
       setPlayerColor(nextColor);
       setDifficulty(nextDifficulty);
@@ -408,6 +430,8 @@ export const ChessBoard = memo(function ChessBoard() {
       clearPendingTimers();
       gameEpochRef.current += 1;
       engineRef.current?.cancelSearch();
+      dragRef.current = null;
+      setDragState(null);
       setEngineThinking(false);
       setPendingPromotion(null);
       setCheckedKingSq(null);
@@ -446,7 +470,7 @@ export const ChessBoard = memo(function ChessBoard() {
     if (!engineThinking && !sandboxGameOver) {
       const preset = getDifficultyPreset(nextDifficulty);
       setFeedback({
-        text: `Stockfish set to ${preset.label} (${preset.elo}) — Your move as ${playerColor === "w" ? "White" : "Black"}.`,
+        text: `Stockfish set to ${preset.label} (${preset.elo}). Your move as ${playerColor === "w" ? "White" : "Black"}.`,
         tone: "neutral",
       });
     }
@@ -566,14 +590,14 @@ export const ChessBoard = memo(function ChessBoard() {
       setSolved(true);
       setTurn("b");
       setMoveLog([step0.playerSan, step0.replySan ?? "", step1.playerSan].filter(Boolean));
-      setFeedback({ text: "Solution: 1. Qb8+! Nxb8 2. Rd8# — Checkmate.", tone: "success" });
+      setFeedback({ text: "Solution: 1. Qb8+! Nxb8 2. Rd8# (Checkmate).", tone: "success" });
       return;
     }
 
     setBoard(afterWhite1);
     setLastMove({ from: step0.playerFrom, to: step0.playerTo });
     setMoveLog([step0.playerSan]);
-    setFeedback({ text: "Solution: 1. Qb8+! — deflecting the d7 knight.", tone: "hint" });
+    setFeedback({ text: "Solution: 1. Qb8+!, deflecting the d7 knight.", tone: "hint" });
 
     const t1 = window.setTimeout(() => {
       setBoard(afterBlack1);
@@ -581,7 +605,7 @@ export const ChessBoard = memo(function ChessBoard() {
         setLastMove({ from: step0.replyFrom, to: step0.replyTo });
       }
       setMoveLog([step0.playerSan, step0.replySan ?? ""].filter(Boolean));
-      setFeedback({ text: "1... Nxb8 — Black's only legal reply.", tone: "hint" });
+      setFeedback({ text: "1... Nxb8, Black's only legal reply.", tone: "hint" });
     }, 550);
 
     const t2 = window.setTimeout(() => {
@@ -592,7 +616,7 @@ export const ChessBoard = memo(function ChessBoard() {
       setTurn("b");
       setEvaluation({ type: "mate", value: 0 });
       setMoveLog([step0.playerSan, step0.replySan ?? "", step1.playerSan].filter(Boolean));
-      setFeedback({ text: "Solution: 1. Qb8+! Nxb8 2. Rd8# — Checkmate.", tone: "success" });
+      setFeedback({ text: "Solution: 1. Qb8+! Nxb8 2. Rd8# (Checkmate).", tone: "success" });
     }, 1150);
 
     timersRef.current.push(t1, t2);
@@ -640,7 +664,7 @@ export const ChessBoard = memo(function ChessBoard() {
           if (expected.replyFrom && expected.replyTo) {
             setTurn("b");
             setEvaluation({ type: "mate", value: 1 });
-            setFeedback({ text: `${expected.playerSan} — Black must capture...`, tone: "success" });
+            setFeedback({ text: `${expected.playerSan} Black must capture...`, tone: "success" });
             const replyFrom = expected.replyFrom;
             const replyTo = expected.replyTo;
             const replySan = expected.replySan;
@@ -674,8 +698,8 @@ export const ChessBoard = memo(function ChessBoard() {
           setFeedback({
             text:
               puzzleStep === 0
-                ? "Not the winning tactic — look for a forcing queen check on the 8th rank."
-                : "Not quite — the d-file is open for an immediate checkmate.",
+                ? "Not the winning tactic. Look for a forcing queen check on the 8th rank."
+                : "Not quite. The d-file is open for an immediate checkmate.",
             tone: "error",
           });
         }
@@ -696,9 +720,10 @@ export const ChessBoard = memo(function ChessBoard() {
   );
 
   const handleSquareClick = (sq: Square) => {
-    if (justDraggedRef.current) {
-      justDraggedRef.current = false;
-      return;
+    if (pointerConsumedClickRef.current !== null) {
+      const consumed = pointerConsumedClickRef.current;
+      markPointerConsumedClick(null);
+      if (consumed === sq) return;
     }
     if (mode === "puzzle" && solved) return;
     if (mode === "puzzle" && turn !== "w") return;
@@ -725,9 +750,9 @@ export const ChessBoard = memo(function ChessBoard() {
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
       const current = dragRef.current;
-      if (!current) return;
+      if (!current || e.pointerId !== current.pointerId) return;
       const dist = Math.hypot(e.clientX - current.startX, e.clientY - current.startY);
-      const active = current.active || dist > 6;
+      const active = current.active || dist > 5;
       let hoverSq: Square | null = current.hoverSq;
       if (active) {
         const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-square]");
@@ -748,19 +773,29 @@ export const ChessBoard = memo(function ChessBoard() {
 
     const onPointerUp = (e: PointerEvent) => {
       const current = dragRef.current;
-      if (!current) return;
+      if (!current || e.pointerId !== current.pointerId) return;
       dragRef.current = null;
       setDragState(null);
-      if (!current.active) return;
 
-      justDraggedRef.current = true;
-      window.setTimeout(() => {
-        justDraggedRef.current = false;
-      }, 60);
+      // Pure click/tap without dragging: toggle off only if piece was already selected before press;
+      // otherwise preserve the selection created on pointerdown so the follow-up click doesn't undo it.
+      if (!current.active) {
+        markPointerConsumedClick(current.from);
+        if (current.wasAlreadySelected) {
+          setSelected(null);
+        }
+        return;
+      }
 
       const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-square]");
-      const dropSq = (hit?.dataset["square"] as Square | undefined) ?? null;
-      if (!dropSq || dropSq === current.from) return;
+      const dropSq = ((hit?.dataset["square"] as Square | undefined) ?? current.hoverSq) ?? null;
+      markPointerConsumedClick(dropSq ?? current.from);
+
+      if (!dropSq || dropSq === current.from) {
+        // Dropped back onto origin square — keep selected so user can click a destination next
+        setSelected(current.from);
+        return;
+      }
       const targets = getLegalTargetsFor(current.from);
       if (targets.includes(dropSq)) {
         attemptMove(current.from, dropSq);
@@ -769,26 +804,57 @@ export const ChessBoard = memo(function ChessBoard() {
       }
     };
 
+    const onPointerCancel = (e: PointerEvent) => {
+      const current = dragRef.current;
+      if (!current || e.pointerId !== current.pointerId) return;
+      dragRef.current = null;
+      setDragState(null);
+    };
+
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
     };
-  }, [attemptMove, getLegalTargetsFor]);
+  }, [attemptMove, getLegalTargetsFor, markPointerConsumedClick]);
 
   const handleSquarePointerDown = (sq: Square, event: ReactPointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
     if (mode === "puzzle" && (solved || turn !== "w")) return;
     if (mode === "sandbox" && (sandboxGameOver || engineThinking || turn !== playerColor)) return;
+    if (pendingPromotion) {
+      setPendingPromotion(null);
+      markPointerConsumedClick(sq);
+      return;
+    }
+
+    // If a piece is already selected and the user presses a legal destination square (empty or capture),
+    // commit the move immediately on press for crisp Chess.com / Lichess responsiveness.
+    if (selected && legalTargets.includes(sq)) {
+      markPointerConsumedClick(sq);
+      attemptMove(selected, sq);
+      return;
+    }
 
     const piece = board[sq];
     const selectableColor = mode === "sandbox" ? playerColor : turn;
-    if (!piece || piece.color !== selectableColor) return;
+    if (!piece || piece.color !== selectableColor) {
+      if (selected) {
+        markPointerConsumedClick(sq);
+        setSelected(null);
+      }
+      return;
+    }
 
+    const wasAlreadySelected = selected === sq;
+    if (!wasAlreadySelected) {
+      soundEngine.playChessSnap(false);
+    }
     setSelected(sq);
+
     const initial: DragState = {
       from: sq,
       piece,
@@ -798,6 +864,8 @@ export const ChessBoard = memo(function ChessBoard() {
       y: event.clientY,
       active: false,
       hoverSq: sq,
+      wasAlreadySelected,
+      pointerId: event.pointerId,
     };
     dragRef.current = initial;
   };
@@ -1069,7 +1137,7 @@ export const ChessBoard = memo(function ChessBoard() {
               <div
                 role="group"
                 aria-label="Interactive 8 by 8 chessboard"
-                className="grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[5px] select-none"
+                className="grid aspect-square w-full touch-none grid-cols-8 grid-rows-8 overflow-hidden rounded-[5px] select-none"
               >
                 {displayRanks.map((rank) =>
                   displayFiles.map((file) => {
@@ -1088,11 +1156,17 @@ export const ChessBoard = memo(function ChessBoard() {
                       dragState?.active &&
                       dragState.hoverSq === sq &&
                       getLegalTargetsFor(dragState.from).includes(sq);
+                    const selectableColor = mode === "sandbox" ? playerColor : turn;
+                    const canPickPiece =
+                      Boolean(piece && piece.color === selectableColor) &&
+                      !(mode === "puzzle" && (solved || turn !== "w")) &&
+                      !(mode === "sandbox" && (sandboxGameOver || engineThinking || turn !== playerColor));
 
                     return (
                       <button
                         key={sq}
                         type="button"
+                        draggable={false}
                         data-square={sq}
                         aria-label={
                           piece
@@ -1101,7 +1175,9 @@ export const ChessBoard = memo(function ChessBoard() {
                         }
                         onPointerDown={(e) => handleSquarePointerDown(sq, e)}
                         onClick={() => handleSquareClick(sq)}
-                        className={`chess-square relative flex aspect-square items-center justify-center p-0 transition-[transform,filter,background-color,box-shadow] duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
+                        className={`chess-square relative flex aspect-square touch-none select-none items-center justify-center p-0 transition-[transform,filter,background-color,box-shadow] duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
+                          canPickPiece ? "cursor-grab active:cursor-grabbing" : isTarget ? "cursor-pointer" : "cursor-default"
+                        } ${
                           isLight ? "chess-sq-light" : "chess-sq-dark"
                         } ${isLast ? "chess-sq-last" : ""} ${isSelected ? "chess-sq-selected" : ""} ${
                           isHint ? "chess-sq-hint" : ""
@@ -1259,7 +1335,7 @@ export const ChessBoard = memo(function ChessBoard() {
         createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed left-0 top-0 z-[95] size-14 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_12px_20px_rgba(0,0,0,0.75)]"
+            className="pointer-events-none fixed left-0 top-0 z-[95] flex size-14 items-center justify-center drop-shadow-[0_12px_20px_rgba(0,0,0,0.75)]"
             style={{ transform: `translate3d(${dragState.x}px, ${dragState.y}px, 0) translate(-50%, -50%) scale(1.12)` }}
           >
             <PieceSvg piece={dragState.piece} />

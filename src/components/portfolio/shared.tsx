@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Tone } from "@/data/portfolio";
 import { isLowEndOrAuditEnvironment } from "@/lib/idlePrefetch";
+import { soundEngine } from "@/lib/sound";
 
 export const toneVar = (t: Tone) => `var(--${t})`;
 export const toneStyle = (t: Tone) => ({ "--tone": toneVar(t) }) as CSSProperties;
@@ -8,29 +9,137 @@ export const toneStyle = (t: Tone) => ({ "--tone": toneVar(t) }) as CSSPropertie
 export function useInView<T extends Element>(once = true) {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+
+    if (typeof IntersectionObserver === "undefined" || prefersReduced || isLowEndOrAuditEnvironment()) {
       setInView(true);
       return;
     }
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) {
-          setInView(true);
-          if (once) io.disconnect();
+
+    let revealed = false;
+    let rafId = 0;
+    let io: IntersectionObserver | null = null;
+
+    const cleanupListeners = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      io?.disconnect();
+      io = null;
+      window.removeEventListener("scroll", checkRect);
+      window.removeEventListener("resize", checkRect);
+    };
+
+    const markVisible = () => {
+      if (revealed) return;
+      revealed = true;
+      setInView(true);
+      if (once) cleanupListeners();
+    };
+
+    const checkRect = () => {
+      if (revealed) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      // Reveal when element enters viewport (with 60px anticipation) or if the user scrolled past it
+      if (rect.top <= vh + 60) {
+        markVisible();
+      }
+    };
+
+    io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting || e.intersectionRatio > 0)) {
+          markVisible();
         }
       },
-      { threshold: 0.05, rootMargin: "0px 0px -24px 0px" },
+      { threshold: 0, rootMargin: "80px 0px 40px 0px" },
     );
     io.observe(el);
-    return () => io.disconnect();
+
+    // Immediate rAF rect check + passive scroll fallback guarantee elements never stay stuck invisible
+    rafId = window.requestAnimationFrame(checkRect);
+    window.addEventListener("scroll", checkRect, { passive: true });
+    window.addEventListener("resize", checkRect, { passive: true });
+
+    return cleanupListeners;
   }, [once]);
+
   return { ref, inView };
 }
 
-export type RevealVariant = "default" | "pop" | "slide-left" | "slide-right" | "zoom" | "flip";
+export type RevealVariant =
+  | "default"
+  | "pop"
+  | "slide-left"
+  | "slide-right"
+  | "zoom"
+  | "flip"
+  | "editorial-rtl"
+  | "cascade-ltr"
+  | "shutter-unfold"
+  | "split-left"
+  | "split-right"
+  | "iris-aperture"
+  | "mosaic-stage"
+  | "curtain-drop"
+  | "rise-below";
+
+const EXACT_DELAY_VARIANTS = new Set<RevealVariant>([
+  "editorial-rtl",
+  "cascade-ltr",
+  "shutter-unfold",
+  "split-left",
+  "split-right",
+  "iris-aperture",
+  "mosaic-stage",
+  "curtain-drop",
+  "rise-below",
+]);
+
+function getRevealClassName(variant: RevealVariant): string {
+  switch (variant) {
+    case "pop":
+      return "reveal reveal-pop";
+    case "slide-left":
+      return "reveal reveal-slide-left";
+    case "slide-right":
+      return "reveal reveal-slide-right";
+    case "zoom":
+      return "reveal reveal-zoom";
+    case "flip":
+      return "reveal reveal-flip";
+    case "editorial-rtl":
+      return "reveal reveal-editorial-rtl";
+    case "cascade-ltr":
+      return "reveal reveal-cascade-ltr";
+    case "shutter-unfold":
+      return "reveal reveal-shutter-unfold";
+    case "split-left":
+      return "reveal reveal-split-left";
+    case "split-right":
+      return "reveal reveal-split-right";
+    case "iris-aperture":
+      return "reveal reveal-iris-aperture";
+    case "mosaic-stage":
+      return "reveal-mosaic-stage";
+    case "curtain-drop":
+      return "reveal reveal-curtain-drop";
+    case "rise-below":
+      return "reveal reveal-rise-below";
+    default:
+      return "reveal";
+  }
+}
 
 export function Reveal({
   children,
@@ -38,31 +147,24 @@ export function Reveal({
   className = "",
   as: Tag = "div",
   variant = "default",
+  style,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
   as?: "div" | "li" | "article";
   variant?: RevealVariant;
+  style?: CSSProperties;
 }) {
   const { ref, inView } = useInView<HTMLDivElement>();
-  const variantClass =
-    variant === "pop"
-      ? "reveal reveal-pop"
-      : variant === "slide-left"
-        ? "reveal reveal-slide-left"
-        : variant === "slide-right"
-          ? "reveal reveal-slide-right"
-          : variant === "zoom"
-            ? "reveal reveal-zoom"
-            : variant === "flip"
-              ? "reveal reveal-flip"
-              : "reveal";
+  const variantClass = getRevealClassName(variant);
+  const resolvedDelay = EXACT_DELAY_VARIANTS.has(variant) ? delay : Math.round(delay * 0.65);
+
   return (
     <Tag
       ref={ref as never}
       className={`${variantClass} ${inView ? "is-in" : ""} ${className}`}
-      style={{ "--d": `${Math.round(delay * 0.65)}ms` } as CSSProperties}
+      style={{ ...style, "--d": `${resolvedDelay}ms` } as CSSProperties}
     >
       {children}
     </Tag>
@@ -170,6 +272,8 @@ export function SectionHeading({
   eyebrow,
   title,
   intro,
+  variant = "default",
+  wipeAccent,
 }: {
   id: string;
   index: string;
@@ -177,12 +281,24 @@ export function SectionHeading({
   title: ReactNode;
   intro?: string;
   tone?: Tone;
+  variant?: RevealVariant;
+  wipeAccent?: "gold" | "redline";
 }) {
   const { ref, inView } = useInView<HTMLDivElement>();
+  const variantClass = getRevealClassName(variant);
+  const wipeClass =
+    wipeAccent === "gold"
+      ? "heading-wipe-gold"
+      : wipeAccent === "redline"
+        ? "heading-wipe-redline"
+        : "";
 
   const titleText = typeof title === "string" ? title : null;
   return (
-    <div ref={ref} className={`reveal section-heading mb-[var(--heading-mb)] ${inView ? "is-in" : ""}`}>
+    <div
+      ref={ref}
+      className={`${variantClass} section-heading mb-[var(--heading-mb)] ${wipeClass} ${inView ? "is-in" : ""}`}
+    >
       <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.26em] text-muted-foreground">
         <Scramble text={index} active={inView} className="font-semibold tabular-nums text-primary" />
         <span className="heading-line h-px w-10 bg-primary/40" aria-hidden="true" />
@@ -208,6 +324,7 @@ export function SectionHeading({
           <Typewriter text={intro} active={inView} speed={18} delay={220} caret={true} />
         </p>
       )}
+      {wipeAccent && <span className="chapter-editorial-wipe mt-6 block h-px w-full" aria-hidden="true" />}
     </div>
   );
 }
@@ -259,18 +376,30 @@ export function Section({
   id,
   children,
   className = "",
+  choreography,
 }: {
   id: string;
   children: ReactNode;
   className?: string;
+  choreography?: string;
 }) {
   const { ref, inView } = useInView<HTMLElement>();
+  const tickedRef = useRef(false);
+
+  useEffect(() => {
+    if (!inView || tickedRef.current || id === "home") return;
+    tickedRef.current = true;
+    if (isLowEndOrAuditEnvironment()) return;
+    soundEngine.playHoverTick();
+  }, [inView, id]);
+
   return (
     <section
       ref={ref}
       id={id}
+      data-choreography={choreography}
       aria-labelledby={`${id}-h`}
-      className={`section-shell relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36 ${
+      className={`section-shell relative scroll-mt-24 overflow-x-clip border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36 ${
         inView ? "section-in-view" : ""
       } ${className}`}
     >

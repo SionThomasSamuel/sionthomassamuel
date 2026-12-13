@@ -26,6 +26,9 @@ describe("Section 02 — Interactive 2-Tab Project Showcase", () => {
       )
     ).toBeInTheDocument();
 
+    expect(within(panel).getByAltText(/ClauseGuard website showing its contract/i)).toBeInTheDocument();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Live" }));
     const iframe = within(panel).getByTitle("ClauseGuard live preview");
     expect(iframe.tagName).toBe("IFRAME");
     expect(iframe).toHaveAttribute("src", "https://tncscan.pages.dev/");
@@ -36,7 +39,7 @@ describe("Section 02 — Interactive 2-Tab Project Showcase", () => {
     expect(liveLink).toHaveAttribute("rel", "noopener noreferrer");
 
     const githubLink = within(panel).getByRole("link", { name: /View GitHub/i });
-    expect(githubLink).toHaveAttribute("href", "https://github.com/IceyVibes/clauseguard");
+    expect(githubLink).toHaveAttribute("href", "https://github.com/SionThomasSamuel/hackathon-2026");
     expect(githubLink).toHaveAttribute("target", "_blank");
     expect(githubLink).toHaveAttribute("rel", "noopener noreferrer");
   });
@@ -63,27 +66,18 @@ describe("Section 02 — Interactive 2-Tab Project Showcase", () => {
     expect(screen.getByRole("tab", { name: "ClauseGuard" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("renders the AI systems architect bio and the fourth AI Orchestration stack group", () => {
+  it("renders the bio copy and omits the removed Stack by real use card", () => {
     render(<About />);
 
     expect(
       screen.getByText(
-        /orchestrating AI engineering workflows, playing competitive chess, and building communities\. Rather than hand-typing every line of boilerplate, I architect and ship software by coordinating multiple AI coding agents—spanning Bolt, Lovable, Kilo Code, and Google AI Studio—through a single GitHub repository, enforcing production-grade speed and clean architecture on every commit\./i
-      )
+        /building software with AI coding tools, playing competitive chess, and running communities/i,
+      ),
     ).toBeInTheDocument();
 
-    expect(screen.getByRole("heading", { level: 3, name: "AI Orchestration" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Multi-Agent Workflows (Bolt, Lovable, Kilo Code, Google AI Studio)",
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "GitHub Repo Coordination & Diff Review" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "99/100 Lighthouse Performance Engineering" })
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Stack · by real use/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Click any tool to inspect where it shipped/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3, name: "AI Orchestration" })).not.toBeInTheDocument();
   });
 
   it("renders the interactive 4-stage Multi-Agent Engineering Pipeline and updates the technical readout on click and hover", () => {
@@ -104,7 +98,8 @@ describe("Section 02 — Interactive 2-Tab Project Showcase", () => {
     expect(node02).toHaveTextContent(/Mai Code 2 Flash/i);
     expect(node02).toHaveTextContent(/Google AI Studio/i);
     expect(node03).toHaveTextContent(/GitHub Copilot/i);
-    expect(node04).toHaveTextContent(/95\/100 Lighthouse/i);
+    expect(node04).toHaveTextContent(/Verified Builds/i);
+    expect(node04).not.toHaveTextContent(/Lighthouse/i);
 
     // Defaults to inspecting Node 02
     expect(node02).toHaveAttribute("aria-pressed", "true");
@@ -124,43 +119,8 @@ describe("Section 02 — Interactive 2-Tab Project Showcase", () => {
     fireEvent.click(node04);
     expect(node04).toHaveAttribute("aria-pressed", "true");
     expect(
-      within(pipeline).getByText(/Lazy-loaded WebGL, zero-jank compositor motion, and strict Lighthouse verification/i),
+      within(pipeline).getByText(/Lazy-loaded 3D scenes, smooth compositor motion, and automated test checks/i),
     ).toBeInTheDocument();
-  });
-
-  it("cross-highlights any technology pill in Stack · by real use with a live proof readout and dismisses cleanly", () => {
-    render(<About />);
-
-    expect(screen.getByText("Click any tool to inspect where it shipped.")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Selected technology proof" })).not.toBeInTheDocument();
-
-    const fastApiBtn = screen.getByRole("button", { name: "FastAPI" });
-    expect(fastApiBtn).toHaveAttribute("data-cursor", "INSPECT");
-    expect(fastApiBtn).toHaveAttribute("aria-pressed", "false");
-
-    fireEvent.click(fastApiBtn);
-    expect(fastApiBtn).toHaveAttribute("aria-pressed", "true");
-
-    const proof = screen.getByRole("region", { name: "Selected technology proof" });
-    expect(within(proof).getByText("FastAPI")).toBeInTheDocument();
-    expect(
-      within(proof).getByText(
-        "Built the async REST API powering ClauseGuard's legal clause scanner — 1st Place, hridhAI Hackathon 2026.",
-      ),
-    ).toBeInTheDocument();
-
-    // Clicking Clear dismisses the proof bar
-    fireEvent.click(within(proof).getByRole("button", { name: /Clear/i }));
-    expect(screen.queryByRole("region", { name: "Selected technology proof" })).not.toBeInTheDocument();
-    expect(fastApiBtn).toHaveAttribute("aria-pressed", "false");
-
-    // Clicking another tool opens its proof, and clicking the same pill again toggles it off
-    const threeBtn = screen.getByRole("button", { name: "Three.js" });
-    fireEvent.click(threeBtn);
-    expect(screen.getByRole("region", { name: "Selected technology proof" })).toHaveTextContent(/WebGL monogram/i);
-
-    fireEvent.click(threeBtn);
-    expect(screen.queryByRole("region", { name: "Selected technology proof" })).not.toBeInTheDocument();
   });
 });
 
@@ -247,12 +207,15 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     for (const expected of [
       "HridhAi Hackathon 2026",
       "Chess.com Club Software",
-      "LogiQuids 2024",
-      "ISOCSEA",
+      "The Codex",
+      "ISOCSEA & LogiQuids",
       "Brilliant Trophy Junior",
     ]) {
       expect(screen.getByRole("heading", { level: 3, name: expected })).toBeInTheDocument();
     }
+
+    expect(screen.getByText(/LogiQuids 2024: 89th of 75,467/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3, name: "LogiQuids 2024" })).not.toBeInTheDocument();
 
     for (const removed of [
       "SOF Olympiads",
@@ -311,7 +274,7 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(container.querySelector(".monolith-cube")).toHaveStyle({ "--cube-yaw": "-90deg" });
   });
 
-  it("renders Section 08 Future Projects with the two active In Progress cards and no empty placeholder", () => {
+  it("renders Section 08 Future Projects with the Original Thriller Novel editorial spread and no Road to ACM card", () => {
     render(<Projects />);
     expect(screen.getByRole("heading", { level: 2, name: /What's next is still being built/i })).toBeInTheDocument();
     expect(screen.getByText("Active Builds & Milestones · In Progress")).toBeInTheDocument();
@@ -319,35 +282,26 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(screen.queryByText(/Empty slot/i)).not.toBeInTheDocument();
 
     const region = screen.getByRole("region", { name: "Active builds and milestones in progress" });
-    expect(within(region).getAllByRole("article")).toHaveLength(2);
+    expect(within(region).getAllByRole("article")).toHaveLength(1);
 
     expect(within(region).getByText("IN WRITING")).toBeInTheDocument();
     expect(within(region).getByRole("heading", { level: 3, name: "Original Thriller Novel" })).toBeInTheDocument();
     expect(
       within(region).getByText(
-        "Drafting a full-length suspense thriller—developing multi-layered plot architecture, pacing, and character arcs."
+        "Drafting a full-length suspense thriller focused on tight pacing, layered plotlines, and character arcs."
       )
     ).toBeInTheDocument();
+    expect(within(region).getByText(/Update · 13 Dec 2026: Chapter 4 in writing/i)).toBeInTheDocument();
+    expect(within(region).getByText(/Manuscript Dossier · Author Margin Notes/i)).toBeInTheDocument();
 
-    expect(within(region).getByText("ACM TIER UNLOCKED")).toBeInTheDocument();
+    expect(within(region).queryByText("ACM TIER UNLOCKED")).not.toBeInTheDocument();
     expect(
-      within(region).getByRole("heading", {
+      within(region).queryByRole("heading", {
         level: 3,
-        name: "FIDE Online Arena — Arena Candidate Master (ACM)",
+        name: /FIDE Online Arena — Arena Candidate Master/i,
       }),
-    ).toBeInTheDocument();
-    expect(within(region).getByText("RAPID:")).toBeInTheDocument();
-    expect(within(region).getByText("1305")).toBeInTheDocument();
-    expect(within(region).getByText("BLITZ:")).toBeInTheDocument();
-    expect(within(region).getByText("1184")).toBeInTheDocument();
-    expect(within(region).getByText("Ratings manually updated")).toBeInTheDocument();
-    expect(within(region).queryByRole("progressbar")).not.toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(within(region).queryByText(/50 GAMES · ACM TITLE/i)).not.toBeInTheDocument();
-    expect(
-      within(region).getByText(
-        "Milestone: Reached ACM tier; currently working toward the 50-game rated streak requirement.",
-      ),
-    ).toBeInTheDocument();
 
     const readBtn = within(region).getByRole("button", { name: /Read Prologue · ~4 min read/i });
     expect(readBtn).toHaveAttribute("data-cursor", "READ");
@@ -384,7 +338,7 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(document.body.style.overflow).toBe("");
   });
 
-  it("renders all five Beyond Academics cards including graphic design, TGS Kautuka, and Youth Parliament", () => {
+  it("renders all five Beyond Academics cards with zero school or Gaudium references", () => {
     const { container } = render(<Beyond />);
     expect(container.querySelectorAll("article")).toHaveLength(5);
 
@@ -392,15 +346,14 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
       "Diplomathon",
       "Basketball",
       "Graphic Design Contest",
-      "TGS Kautuka",
+      "Kautuka",
       "Youth Parliament",
     ]) {
       expect(screen.getByRole("heading", { level: 3, name: heading })).toBeInTheDocument();
     }
 
-    expect(screen.getByText(/second place in The Gaudium School's graphic design contest/i)).toBeInTheDocument();
     expect(screen.getByText(/capillary action/i)).toBeInTheDocument();
-    expect(screen.getByText(/interviews by teachers/i)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/gaudium|\bschool\b|\btgs\b|interviews by teachers/i);
 
     expect(screen.queryByRole("button", { name: /^Grid$/i })).not.toBeInTheDocument();
     const deck = screen.getByRole("region", { name: "Beyond Academics 3D card deck" });
@@ -411,5 +364,53 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
 
     fireEvent.keyDown(deck, { key: "ArrowLeft" });
     expect(screen.getByRole("tab", { name: "Diplomathon" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("applies distinct directional chapter choreography and overflow-x-clip across Sections 02 through 08", () => {
+    const { container } = render(
+      <>
+        <About />
+        <Achievements />
+        <Olympiads />
+        <Beyond />
+        <Projects />
+      </>,
+    );
+
+    // Section 02: Right-to-Left Editorial Slide + Gold Hairline Wipe
+    const aboutSection = container.querySelector("section#about");
+    expect(aboutSection).toHaveAttribute("data-choreography", "editorial-rtl");
+    expect(aboutSection?.className).toContain("overflow-x-clip");
+    expect(aboutSection?.querySelector(".reveal-editorial-rtl")).toBeTruthy();
+    expect(aboutSection?.querySelector(".heading-wipe-gold .chapter-editorial-wipe")).toBeTruthy();
+
+    // Section 03: Left-to-Right Staggered Cascade (70ms card stagger)
+    const achSection = container.querySelector("section#achievements");
+    expect(achSection).toHaveAttribute("data-choreography", "cascade-ltr");
+    const achCards = achSection?.querySelectorAll("[role='region'] > .reveal-cascade-ltr");
+    expect(achCards?.length).toBe(5);
+    expect((achCards?.[1] as HTMLElement | undefined)?.style.getPropertyValue("--d")).toBe("70ms");
+    expect((achCards?.[2] as HTMLElement | undefined)?.style.getPropertyValue("--d")).toBe("140ms");
+
+    // Section 04: Vertical Architectural Shutter Unfold
+    const olySection = container.querySelector("section#olympiads");
+    expect(olySection).toHaveAttribute("data-choreography", "shutter-unfold");
+    expect(olySection?.querySelectorAll(".reveal-shutter-unfold").length).toBeGreaterThanOrEqual(4);
+
+    // Section 07: Diagonal Mosaic Assembly (55ms rapid stagger)
+    const beyondSection = container.querySelector("section#beyond");
+    expect(beyondSection).toHaveAttribute("data-choreography", "mosaic-diagonal");
+    const mosaicTiles = beyondSection?.querySelectorAll(".choreo-mosaic-tile");
+    expect(mosaicTiles?.length).toBe(5);
+    expect(mosaicTiles?.[0]).toHaveAttribute("data-mosaic-side", "left");
+    expect(mosaicTiles?.[1]).toHaveAttribute("data-mosaic-side", "right");
+    expect((mosaicTiles?.[1] as HTMLElement | undefined)?.style.getPropertyValue("--mosaic-delay")).toBe("55ms");
+
+    // Section 08: Curtain Drop & Redline Reveal + Rise Below
+    const projSection = container.querySelector("section#projects");
+    expect(projSection).toHaveAttribute("data-choreography", "curtain-redline");
+    expect(projSection?.querySelector(".reveal-curtain-drop")).toBeTruthy();
+    expect(projSection?.querySelector(".heading-wipe-redline .chapter-editorial-wipe")).toBeTruthy();
+    expect(projSection?.querySelectorAll(".reveal-rise-below").length).toBe(1);
   });
 });

@@ -268,7 +268,7 @@ export const AchievementDrum = memo(function AchievementDrum() {
               index="03"
               eyebrow="Achievements"
               title="Results across code, competition and community."
-              intro="Scroll through every milestone — each card rolls into view in sequence."
+              intro="Scroll through every milestone as each card rolls into view."
             />
           </div>
 

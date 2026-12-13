@@ -2456,39 +2456,17 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   animation-play-state: paused;
 }
 
-/* CSS Rendering Containment (content-visibility) for Non-Sticky Below-the-Fold Sections
+/* Layout & style containment for non-sticky sections (avoids content-visibility:auto skipping IO reveals).
    Note: Omitted intentionally on #leadership so position: sticky pins reliably. */
-.below-fold-section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 760px;
-}
-#about {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1080px;
-}
-#achievements {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 880px;
-}
-#olympiads {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1120px;
-}
-#chess {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1040px;
-}
-#beyond {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 760px;
-}
-#projects {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 560px;
-}
+.below-fold-section,
+#about,
+#achievements,
+#olympiads,
+#chess,
+#beyond,
+#projects,
 footer {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 240px;
+  contain: layout style;
 }
 
 /* Ref-driven Back-to-Top button visibility (zero React re-renders on scroll) */
@@ -3077,4 +3055,283 @@ button:hover > .chess-piece-svg {
   opacity: 1;
 }
 
+/* ============================================================================
+   Chapter-to-Chapter Bespoke Directional Choreography (Sections 02 -> 08)
+   Strictly GPU-composited (transform, opacity, clip-path) with expo easing
+   and automatic mobile (<768px) travel clamping (max 24px).
+   ============================================================================ */
+:root {
+  --choreo-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --choreo-rtl-x: 64px;
+  --choreo-ltr-x: -56px;
+  --choreo-split-x: 48px;
+  --choreo-mosaic-x: 32px;
+  --choreo-mosaic-y: 28px;
+  --choreo-drop-y: -36px;
+  --choreo-rise-y: 44px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --choreo-rtl-x: 24px;
+    --choreo-ltr-x: -24px;
+    --choreo-split-x: 20px;
+    --choreo-mosaic-x: 18px;
+    --choreo-mosaic-y: 18px;
+    --choreo-drop-y: -20px;
+    --choreo-rise-y: 24px;
+  }
+}
+
+/* Section 02: Right-to-Left Editorial Slide + Gold Hairline Wipe */
+.reveal-editorial-rtl {
+  opacity: 0;
+  transform: translate3d(var(--choreo-rtl-x), 0, 0);
+  transition:
+    opacity 540ms var(--choreo-ease),
+    transform 680ms var(--choreo-ease);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-editorial-rtl.is-in {
+  opacity: 1;
+  transform: none;
+}
+.heading-wipe-gold .chapter-editorial-wipe {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(229, 193, 123, 0.25) 18%,
+    rgba(245, 224, 179, 0.82) 72%,
+    rgba(229, 193, 123, 0.14) 100%
+  );
+  transform-origin: right center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 820ms var(--choreo-ease) 140ms,
+    opacity 420ms ease 120ms;
+}
+.heading-wipe-gold.is-in .chapter-editorial-wipe {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Section 03: Left-to-Right Staggered Cascade (70ms card stagger) */
+.reveal-cascade-ltr {
+  opacity: 0;
+  transform: translate3d(var(--choreo-ltr-x), 0, 0);
+  transition:
+    opacity 500ms var(--choreo-ease),
+    transform 640ms var(--choreo-ease);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-cascade-ltr.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Section 04: Vertical Architectural Shutter / Venetian Blinds Unfold
+   Uses keyframe animation on .is-in so clip-path & transform release to `none` after entrance,
+   preserving hover elevation, shadows, and 3D tilt without clipping. */
+@keyframes choreo-shutter-unfold {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0% 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+.reveal-shutter-unfold {
+  opacity: 0;
+  clip-path: inset(0 0 100% 0);
+  transform: translate3d(0, 12px, 0);
+  transition: none;
+}
+.reveal-shutter-unfold.is-in {
+  opacity: 1;
+  clip-path: none;
+  transform: none;
+  animation: choreo-shutter-unfold 720ms var(--choreo-ease) var(--d, 0ms) backwards;
+}
+
+/* Section 05: Split Opposing Horizon (Left telemetry -48px, Right board +48px) */
+.reveal-split-left {
+  opacity: 0;
+  transform: translate3d(calc(var(--choreo-split-x) * -1), 0, 0);
+  transition:
+    opacity 540ms var(--choreo-ease),
+    transform 680ms var(--choreo-ease);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-split-right {
+  opacity: 0;
+  transform: translate3d(var(--choreo-split-x), 0, 0);
+  transition:
+    opacity 540ms var(--choreo-ease),
+    transform 680ms var(--choreo-ease);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-split-left.is-in,
+.reveal-split-right.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Section 06: Iris / Center Aperture Expansion
+   Uses keyframe animation on .is-in so clip-path & transform clear to `none` after completion,
+   guaranteeing the 3D Leadership Cube and tilted 3D turntable ring are never clipped or flattened. */
+@keyframes choreo-iris-expand {
+  0% {
+    opacity: 0;
+    clip-path: inset(12% 12% 12% 12% round 24px);
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0% round 16px);
+    transform: scale(1);
+  }
+}
+.reveal-iris-aperture {
+  opacity: 0;
+  clip-path: inset(12% 12% 12% 12% round 24px);
+  transform: scale(0.96);
+  transition: none;
+}
+.reveal-iris-aperture.is-in {
+  opacity: 1;
+  clip-path: none;
+  transform: none;
+  animation: choreo-iris-expand 780ms var(--choreo-ease) var(--d, 0ms) backwards;
+}
+
+/* Section 07: Diagonal Tile / Mosaic Bit Assembly (55ms rapid stagger) */
+.reveal-mosaic-stage {
+  opacity: 1;
+  transform: none;
+}
+.choreo-mosaic-stage .choreo-mosaic-tile {
+  opacity: 0;
+  transition:
+    opacity 460ms var(--choreo-ease),
+    transform 580ms var(--choreo-ease);
+  transition-delay: var(--mosaic-delay, 0ms);
+}
+.choreo-mosaic-stage .choreo-mosaic-tile[data-mosaic-side="left"] {
+  transform: translate3d(calc(var(--choreo-mosaic-x) * -1), var(--choreo-mosaic-y), 0);
+}
+.choreo-mosaic-stage .choreo-mosaic-tile[data-mosaic-side="right"] {
+  transform: translate3d(var(--choreo-mosaic-x), var(--choreo-mosaic-y), 0);
+}
+.choreo-mosaic-stage.is-in .choreo-mosaic-tile {
+  opacity: 1;
+  transform: none;
+}
+
+/* Section 08: Curtain Drop & Redline Reveal */
+.reveal-curtain-drop {
+  opacity: 0;
+  transform: translate3d(0, var(--choreo-drop-y), 0);
+  transition:
+    opacity 540ms var(--choreo-ease),
+    transform 680ms var(--choreo-ease);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-curtain-drop.is-in {
+  opacity: 1;
+  transform: none;
+}
+.heading-wipe-redline .chapter-editorial-wipe {
+  background: linear-gradient(
+    90deg,
+    rgba(220, 38, 38, 0.78) 0%,
+    rgba(229, 193, 123, 0.72) 48%,
+    rgba(229, 193, 123, 0.12) 85%,
+    transparent 100%
+  );
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 840ms var(--choreo-ease) 160ms,
+    opacity 420ms ease 140ms;
+}
+.heading-wipe-redline.is-in .chapter-editorial-wipe {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.reveal-rise-below {
+  opacity: 0;
+  transform: translate3d(0, var(--choreo-rise-y), 0);
+  transition:
+    opacity 540ms var(--choreo-ease),
+    transform 680ms var(--choreo-ease);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-rise-below.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Reduced-motion and calm-mode instant reveal safety for all choreography variants */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-editorial-rtl,
+  .reveal-cascade-ltr,
+  .reveal-shutter-unfold,
+  .reveal-split-left,
+  .reveal-split-right,
+  .reveal-iris-aperture,
+  .reveal-curtain-drop,
+  .reveal-rise-below,
+  .choreo-mosaic-stage .choreo-mosaic-tile,
+  .chapter-editorial-wipe {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.portfolio-motion[data-motion="calm"] .reveal-editorial-rtl,
+.portfolio-motion[data-motion="calm"] .reveal-cascade-ltr,
+.portfolio-motion[data-motion="calm"] .reveal-shutter-unfold,
+.portfolio-motion[data-motion="calm"] .reveal-split-left,
+.portfolio-motion[data-motion="calm"] .reveal-split-right,
+.portfolio-motion[data-motion="calm"] .reveal-iris-aperture,
+.portfolio-motion[data-motion="calm"] .reveal-curtain-drop,
+.portfolio-motion[data-motion="calm"] .reveal-rise-below,
+.portfolio-motion[data-motion="calm"] .choreo-mosaic-stage .choreo-mosaic-tile,
+.portfolio-motion[data-motion="calm"] .chapter-editorial-wipe {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+/* Compact custom scrollbar for height-matched Tournament Results list */
+.tournament-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(226, 192, 125, 0.42) rgba(255, 255, 255, 0.04);
+}
+.tournament-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.tournament-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 9999px;
+}
+.tournament-scroll::-webkit-scrollbar-thumb {
+  background: rgba(226, 192, 125, 0.42);
+  border-radius: 9999px;
+}
+.tournament-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(242, 221, 177, 0.72);
+}
 
