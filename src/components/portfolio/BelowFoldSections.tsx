@@ -273,23 +273,23 @@ export const Olympiads = memo(function Olympiads() {
               <span className="flash-sweep" aria-hidden="true" />
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
+                  <p className="font-mono text-[11px] tabular-nums uppercase tracking-[0.22em] text-primary">
                     Grade 6 · {lq.when} · National Logic Olympiad
                   </p>
-                  <h3 className="mt-2 font-serif text-2xl font-semibold tabular-nums text-foreground sm:text-3xl">
+                  <h3 className="mt-2 font-serif text-2xl font-semibold tabular-nums text-foreground [text-wrap:balance] sm:text-3xl">
                     {lq.title} {lq.when}: 89th of 75,467
                   </h3>
                   <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground sm:text-base">
                     {lq.body}
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center rounded-md border border-[#E2C07D]/55 bg-[#E2C07D]/[0.14] px-3 py-1 font-mono text-[11px] font-semibold tabular-nums uppercase tracking-[0.18em] text-primary">
+                <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums uppercase tracking-[0.2em] text-primary">
                   Top 0.12% Nationally
                 </span>
               </div>
 
               {/* Interactive 3-Round Funnel */}
-              <div className="relative z-10 mt-6 overflow-hidden rounded-xl border border-white/[0.08] bg-[#07070B]/85">
+              <div className="relative z-10 mt-6 border-t border-white/[0.08]">
                 <div className="grid grid-cols-1 divide-y divide-white/[0.08] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                   {lq.rounds.map((r, j) => {
                     const isSelected = activeRound === j;
@@ -301,13 +301,13 @@ export const Olympiads = memo(function Olympiads() {
                         data-cursor="VIEW"
                         onMouseEnter={() => setActiveRound(j)}
                         onClick={() => setActiveRound(j)}
-                        className={`stat-cell tactile-surface ripple group relative cursor-pointer p-4 text-left transition-[transform,background-color] duration-200 active:scale-[0.98] sm:p-5 ${
-                          isSelected ? "bg-[#E5C17B]/[0.09]" : "hover:bg-[#E5C17B]/[0.04]"
+                        className={`stat-cell tactile-surface ripple group relative cursor-pointer px-4 py-4 text-left transition-[transform,background-color] duration-200 active:scale-[0.98] sm:px-5 sm:py-5 ${
+                          isSelected ? "bg-[#E5C17B]/[0.08]" : "hover:bg-[#E5C17B]/[0.04]"
                         }`}
                       >
                         <span
                           aria-hidden="true"
-                          className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-300 ${
+                          className={`absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-200 ${
                             isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-65"
                           }`}
                         />
@@ -326,7 +326,7 @@ export const Olympiads = memo(function Olympiads() {
               </div>
 
               {/* Sleek Visual Percentile Bar Highlighting Top 0.12% Nationally */}
-              <div className="relative z-10 mt-5 rounded-xl border border-white/[0.08] bg-[#06060A]/90 px-4 py-3.5 sm:px-5">
+              <div className="relative z-10 mt-1 border-t border-white/[0.08] pt-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.18em]">
                   <span className="text-muted-foreground">Final-Round National Percentile</span>
                   <span className="font-semibold tabular-nums text-primary">
@@ -378,7 +378,7 @@ export const Olympiads = memo(function Olympiads() {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
+                        <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.2em] text-primary">
                           Grade {a.grade} · {a.headline}
                         </span>
                         <span
@@ -390,7 +390,7 @@ export const Olympiads = memo(function Olympiads() {
                         </span>
                       </div>
 
-                      <h3 className="mt-4 font-serif text-2xl font-semibold text-foreground transition-colors group-hover:text-[#FFF8E8]">
+                      <h3 className="mt-4 font-serif text-2xl font-semibold text-foreground [text-wrap:balance] transition-colors group-hover:text-[#FFF8E8]">
                         {a.name}
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-faint">{a.full}</p>
@@ -486,7 +486,7 @@ export const Projects = memo(function Projects() {
                 >
                   <div className={isSingleFeature && marginNotes.length > 0 ? "lg:col-span-7" : ""}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="edition-badge inline-flex items-center rounded-md border border-[#E2C07D]/45 bg-[#E2C07D]/[0.08] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-primary transition-colors duration-200 group-hover:border-primary/80 group-hover:bg-primary/[0.14]">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
                         {project.status}
                       </span>
                       <Scramble
@@ -496,7 +496,7 @@ export const Projects = memo(function Projects() {
                     </div>
 
                     <h3
-                      className="stagger-child mt-6 font-serif text-3xl font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] sm:text-4xl [text-wrap:balance]"
+                      className="stagger-child mt-5 font-serif text-3xl font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] sm:text-4xl [text-wrap:balance]"
                       style={{ "--i": 0 } as CSSProperties}
                     >
                       {project.title}
@@ -512,28 +512,24 @@ export const Projects = memo(function Projects() {
                     )}
 
                     {project.latestUpdate && (
-                      <div
-                        className="stagger-child mt-5 inline-flex items-center gap-2.5 rounded-lg border border-[#E2C07D]/35 bg-[#E2C07D]/[0.07] px-3.5 py-2 font-mono text-xs tracking-[0.12em] text-primary"
+                      <p
+                        className="stagger-child mt-4 font-mono text-xs tabular-nums tracking-[0.12em] text-primary/95"
                         style={{ "--i": 1 } as CSSProperties}
                       >
-                        <span
-                          className="size-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_8px_#e2c07d]"
-                          aria-hidden="true"
-                        />
-                        <span>{project.latestUpdate}</span>
-                      </div>
+                        {project.latestUpdate}
+                      </p>
                     )}
 
                     {project.metrics && project.metrics.length > 0 && (
                       <div
-                        className="stagger-child mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/[0.08] bg-[#07070B]/80 px-4 py-3 font-mono text-xs sm:text-[13px]"
+                        className="stagger-child mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 border-y border-white/[0.08] py-3 font-mono text-xs sm:text-[13px]"
                         style={{ "--i": 1 } as CSSProperties}
                       >
                         {project.metrics.map((metric, mIdx) => (
-                          <span key={metric.label} className="inline-flex items-center gap-4">
+                          <span key={metric.label} className="inline-flex items-center gap-3.5">
                             {mIdx > 0 && (
                               <span className="text-white/25" aria-hidden="true">
-                                |
+                                ·
                               </span>
                             )}
                             <span className="text-muted-foreground">
@@ -581,7 +577,7 @@ export const Projects = memo(function Projects() {
                     <div
                       className={`space-y-2.5 ${
                         isSingleFeature
-                          ? "rounded-xl border border-white/[0.08] bg-[#07070B]/75 p-4 sm:p-5 lg:col-span-5"
+                          ? "border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
                           : "mt-5"
                       }`}
                       aria-label="Classified author margin notes"
@@ -741,6 +737,31 @@ export const Beyond = memo(function Beyond() {
     [deckIndex, goToCard, total],
   );
 
+  const deckTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const handleDeckTabKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLButtonElement>, idx: number) => {
+      let nextIdx: number | null = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        nextIdx = (idx + 1) % total;
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        nextIdx = (idx - 1 + total) % total;
+      } else if (event.key === "Home") {
+        nextIdx = 0;
+      } else if (event.key === "End") {
+        nextIdx = total - 1;
+      }
+      if (nextIdx !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        goToCard(nextIdx);
+        deckTabRefs.current[nextIdx]?.focus();
+      }
+    },
+    [goToCard, total],
+  );
+
+  const activeBeyond = beyondActivities[deckIndex];
+
   return (
     <Section id="beyond" choreography="mosaic-diagonal" className="below-fold-section overflow-x-clip">
       <div ref={sectionHostRef}>
@@ -758,7 +779,7 @@ export const Beyond = memo(function Beyond() {
             aria-label="Beyond Academics 3D card deck"
             tabIndex={0}
             onKeyDown={handleDeckKeyDown}
-            className="py-2 focus-visible:outline-none"
+            className="rounded-2xl py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
           >
             <div
               data-cursor="EXPLORE"
@@ -827,14 +848,14 @@ export const Beyond = memo(function Beyond() {
                         <span className={isFront ? "icon-float inline-flex" : "inline-flex"}>
                           <BeyondIcon icon={item.icon} />
                         </span>
-                        <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
+                        <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.22em] text-primary">
                           0{idx + 1} / 0{total}
                         </span>
                       </div>
                       <h3
                         key={isFront ? `title-${flashTick}` : "title-idle"}
                         style={{ "--i": 0 } as CSSProperties}
-                        className={`relative mt-6 font-serif text-3xl font-semibold text-foreground sm:text-4xl ${
+                        className={`relative mt-6 font-serif text-3xl font-semibold text-foreground [text-wrap:balance] sm:text-4xl ${
                           isFront ? "kinetic-pop" : ""
                         }`}
                       >
@@ -860,16 +881,21 @@ export const Beyond = memo(function Beyond() {
                         {item.body}
                       </p>
                       {item.tags && item.tags.length > 0 && (
-                        <ul className="relative mt-6 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-4 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
+                        <ul className="relative mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-white/[0.08] pt-4 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
                           {item.tags.map((t, tagIdx) => (
                             <li
                               key={isFront ? `${t}-${flashTick}` : t}
                               style={{ "--i": 2 + tagIdx } as CSSProperties}
-                              className={`interactive-chip rounded-md border border-white/[0.08] bg-[#0B0B10]/85 px-2.5 py-1 transition-[transform,border-color,color] duration-150 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary ${
+                              className={`inline-flex items-center gap-2.5 transition-colors duration-150 hover:text-primary ${
                                 isFront ? "kinetic-pop" : ""
                               }`}
                             >
-                              {t}
+                              {tagIdx > 0 && (
+                                <span aria-hidden="true" className="text-white/25">
+                                  ·
+                                </span>
+                              )}
+                              <span>{t}</span>
                             </li>
                           ))}
                         </ul>
@@ -882,12 +908,12 @@ export const Beyond = memo(function Beyond() {
             </div>
 
             <div className="mt-6 flex flex-col items-center gap-3">
-              <div className="flex items-center justify-center gap-4">
+              <div className="flex items-center justify-center gap-3 sm:gap-4">
                 <button
                   type="button"
                   aria-label="Previous Beyond Academics card"
                   onClick={() => goToCard(deckIndex - 1)}
-                  className="btn-gold-glass ripple magnetic grid size-10 place-items-center rounded-full active:scale-95"
+                  className="btn-gold-glass ripple magnetic grid size-11 place-items-center rounded-full active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
                 </button>
@@ -898,12 +924,17 @@ export const Beyond = memo(function Beyond() {
                     return (
                       <button
                         key={item.id}
+                        ref={(el) => {
+                          deckTabRefs.current[idx] = el;
+                        }}
                         type="button"
                         role="tab"
+                        tabIndex={selected ? 0 : -1}
                         aria-selected={selected}
                         aria-label={item.title}
                         onClick={() => goToCard(idx)}
-                        className="group inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center rounded-full px-1 active:scale-90"
+                        onKeyDown={(e) => handleDeckTabKeyDown(e, idx)}
+                        className="group inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-1 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-w-8"
                       >
                         <span
                           aria-hidden="true"
@@ -922,11 +953,21 @@ export const Beyond = memo(function Beyond() {
                   type="button"
                   aria-label="Next Beyond Academics card"
                   onClick={() => goToCard(deckIndex + 1)}
-                  className="btn-gold-glass ripple magnetic grid size-10 place-items-center rounded-full active:scale-95"
+                  className="btn-gold-glass ripple magnetic grid size-11 place-items-center rounded-full active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronRight className="size-4" aria-hidden="true" />
                 </button>
               </div>
+              <p
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="sr-only"
+              >
+                {activeBeyond
+                  ? `Beyond Academics card ${deckIndex + 1} of ${total}: ${activeBeyond.title} — ${activeBeyond.subtitle}`
+                  : ""}
+              </p>
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
                 ← / → Arrow keys, swipe, or click side cards to rotate
               </p>

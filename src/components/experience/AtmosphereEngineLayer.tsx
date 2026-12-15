@@ -351,23 +351,32 @@ export default function AtmosphereEngineLayer({
     const collarGeo = new THREE.TorusGeometry(1.42, 0.018, 10, segs);
     const outerFilamentGeo = new THREE.TorusGeometry(1.74, 0.007, 8, segs);
 
-    const obsidianFacetMat = new THREE.MeshStandardMaterial({
+    const obsidianFacetMat = new THREE.MeshPhysicalMaterial({
       color: "#0A0A0F",
-      metalness: 0.84,
-      roughness: 0.28,
+      metalness: 0.88,
+      roughness: 0.2,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.12,
+      reflectivity: 0.92,
+      envMapIntensity: 1.35,
       flatShading: true,
       emissive: "#1b1407",
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.16,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.88,
     });
 
-    const innerCrystalMat = new THREE.MeshStandardMaterial({
+    const innerCrystalMat = new THREE.MeshPhysicalMaterial({
       color: primary,
-      metalness: 0.78,
-      roughness: 0.28,
+      metalness: 0.72,
+      roughness: 0.16,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
+      iridescence: profile.isSoftware ? 0 : 0.35,
+      iridescenceIOR: 1.35,
+      envMapIntensity: 1.45,
       emissive: primary.clone(),
-      emissiveIntensity: 0.48,
+      emissiveIntensity: 0.45,
     });
 
     const goldEdgeMat = new THREE.LineBasicMaterial({
@@ -377,20 +386,26 @@ export default function AtmosphereEngineLayer({
       depthWrite: false,
     });
 
-    const goldCollarMat = new THREE.MeshStandardMaterial({
+    const goldCollarMat = new THREE.MeshPhysicalMaterial({
       color: primary.clone(),
-      metalness: 0.88,
-      roughness: 0.26,
+      metalness: 0.95,
+      roughness: 0.16,
+      anisotropy: profile.isSoftware ? 0 : 0.8,
+      anisotropyRotation: Math.PI / 6,
+      envMapIntensity: 1.5,
       emissive: "#5a4315",
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.24,
     });
 
-    const bronzeCollarMat = new THREE.MeshStandardMaterial({
+    const bronzeCollarMat = new THREE.MeshPhysicalMaterial({
       color: secondary,
-      metalness: 0.84,
-      roughness: 0.3,
+      metalness: 0.92,
+      roughness: 0.22,
+      anisotropy: profile.isSoftware ? 0 : 0.8,
+      anisotropyRotation: Math.PI / 3,
+      envMapIntensity: 1.4,
       emissive: "#3c2b0d",
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.2,
     });
 
     const filamentMat = new THREE.MeshBasicMaterial({
@@ -415,7 +430,7 @@ export default function AtmosphereEngineLayer({
       bronzeCollarMat,
       filamentMat,
     };
-  }, [profile.prismCollarSegments, runtime]);
+  }, [profile.isSoftware, profile.prismCollarSegments, runtime]);
 
   useEffect(() => {
     invalidate();
@@ -468,6 +483,10 @@ export default function AtmosphereEngineLayer({
     dustUniforms.uAlabaster.value.copy(state.moodHighlight);
 
     prismAssets.goldEdgeMat.color.copy(state.moodPrimary);
+    prismAssets.goldCollarMat.color.copy(state.moodPrimary);
+    prismAssets.bronzeCollarMat.color.copy(state.moodSecondary);
+    prismAssets.innerCrystalMat.color.copy(state.moodPrimary);
+    prismAssets.innerCrystalMat.emissive.copy(state.moodPrimary);
     prismAssets.innerCrystalMat.emissiveIntensity =
       0.42 + Math.min(absScrollVel * 0.22, 0.28) + shock * 0.2;
 

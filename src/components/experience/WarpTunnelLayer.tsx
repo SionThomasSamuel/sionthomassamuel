@@ -72,22 +72,32 @@ export default function WarpTunnelLayer({
     const gateTrimGeo = new THREE.BoxGeometry(0.032, 9.24, 0.032);
     const gateFinGeo = new THREE.BoxGeometry(1.65, 0.045, 0.24);
 
-    const gateObsidianMat = new THREE.MeshStandardMaterial({
+    const gateObsidianMat = new THREE.MeshPhysicalMaterial({
       color: "#09090D",
-      metalness: 0.82,
-      roughness: 0.3,
+      metalness: 0.86,
+      roughness: 0.24,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.14,
+      reflectivity: 0.9,
+      envMapIntensity: 1.35,
       emissive: "#151006",
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.16,
       transparent: true,
-      opacity: 0.8,
+      opacity: 0.84,
     });
 
-    const gateGoldTrimMat = new THREE.MeshBasicMaterial({
+    const gateGoldTrimMat = new THREE.MeshPhysicalMaterial({
       color: baseColor.clone(),
+      metalness: 0.94,
+      roughness: 0.18,
+      anisotropy: profile.isSoftware ? 0 : 0.75,
+      anisotropyRotation: Math.PI / 4,
+      envMapIntensity: 1.5,
+      emissive: baseColor.clone(),
+      emissiveIntensity: 0.42,
       transparent: true,
-      opacity: 0.44,
+      opacity: 0.72,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
     });
 
     return {
@@ -99,7 +109,7 @@ export default function WarpTunnelLayer({
       gateObsidianMat,
       gateGoldTrimMat,
     };
-  }, [runtime]);
+  }, [profile.isSoftware, runtime]);
 
   useEffect(() => {
     invalidate();
@@ -121,7 +131,10 @@ export default function WarpTunnelLayer({
 
     assets.warpMaterial.color.copy(state.moodPrimary);
     assets.gateGoldTrimMat.color.copy(state.moodPrimary);
-    assets.gateGoldTrimMat.opacity = 0.32 + Math.min(absScrollVel * 0.26, 0.3) + shock * 0.12;
+    assets.gateGoldTrimMat.emissive.copy(state.moodPrimary);
+    assets.gateGoldTrimMat.emissiveIntensity =
+      0.36 + Math.min(absScrollVel * 0.32, 0.36) + shock * 0.2;
+    assets.gateGoldTrimMat.opacity = 0.56 + Math.min(absScrollVel * 0.24, 0.28) + shock * 0.12;
 
     // 1. Scroll-Driven Kinetic Obsidian Portal Gates (parting smoothly open as you pass through)
     for (let i = 0; i < GATE_COUNT; i++) {

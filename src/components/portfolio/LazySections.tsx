@@ -1,7 +1,6 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useRef } from "react";
 import { ClientOnly } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
-import { chessComAwardsUrl, chessResults, chessStats } from "@/data/portfolio";
+import { chessStats } from "@/data/portfolio";
 import {
   isLowEndOrAuditEnvironment,
   loadAchievementDrumChunk,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/idlePrefetch";
 import { soundEngine } from "@/lib/sound";
 import { ChessTelemetryBar } from "./ChessTelemetryPanel";
+import { TournamentResultsCard } from "./TournamentResultsCard";
 import { CountUp, Reveal, Section, SectionCrosshairs, SectionHeading, useInView } from "./shared";
 
 const LazyAchievementDrum = lazy(loadAchievementDrumChunk);
@@ -233,7 +233,6 @@ export const LazyAchievementsSection = memo(function LazyAchievementsSection() {
 });
 
 export const LazyChessSection = memo(function LazyChessSection() {
-  const [activeTournament, setActiveTournament] = useState(0);
   const boardFallback = <ChessBoardSkeleton />;
 
   return (
@@ -282,82 +281,7 @@ export const LazyChessSection = memo(function LazyChessSection() {
         </Reveal>
         <Reveal variant="split-right" delay={70} className="lg:relative lg:col-span-5">
           <div className="h-full lg:absolute lg:inset-0">
-            <div
-              data-tilt-max="3"
-              className="glass-card bento-spotlight luxury-frame tilt-specular flex h-full flex-col overflow-hidden rounded-2xl p-6 sm:p-7"
-            >
-              <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-                <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
-                  <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Tournament results</h3>
-                  <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
-                    0{activeTournament + 1} / 0{chessResults.length} · Scroll
-                  </span>
-                </div>
-                <ul
-                  aria-label="Tournament results list"
-                  tabIndex={0}
-                  className="tournament-scroll min-h-0 max-h-[340px] flex-1 divide-y divide-white/[0.08] overflow-y-auto overscroll-contain border-y border-white/[0.08] pr-1.5 lg:max-h-none"
-                >
-                  {chessResults.map((r, idx) => {
-                    const isSelected = activeTournament === idx;
-                    return (
-                      <li
-                        key={r.title + r.result}
-                        onMouseEnter={() => setActiveTournament(idx)}
-                        onClick={() => setActiveTournament(idx)}
-                        className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-3 py-4 transition-colors duration-150 ${
-                          isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-white/[0.025]"
-                        }`}
-                      >
-                        <div
-                          className={`min-w-0 transition-transform duration-150 ${
-                            isSelected ? "translate-x-1" : "group-hover:translate-x-0.5"
-                          }`}
-                        >
-                          <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
-                          <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
-                        </div>
-                        <span
-                          className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-150 ${
-                            isSelected ? "scale-105" : "group-hover:scale-105"
-                          }`}
-                        >
-                          {r.count}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                <div className="mt-4 shrink-0">
-                  <a
-                    href={chessComAwardsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor="OPEN"
-                    className="btn-gold-glass ripple group/awards inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/65 hover:text-primary"
-                  >
-                    <span>See more online tournament results from Chess.com</span>
-                    <ArrowUpRight
-                      className="size-4 shrink-0 text-primary transition-transform duration-200 group-hover/awards:translate-x-0.5 group-hover/awards:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </a>
-                </div>
-              </div>
-
-              <div className="relative z-10 mt-4 shrink-0">
-                <blockquote className="rounded-xl border border-[#E2C07D]/30 bg-gradient-to-br from-[#16120B]/88 to-[#070709]/80 px-4 py-3.5 text-sm font-light leading-relaxed text-muted-foreground">
-                  Awarded the official{" "}
-                  <span className="font-medium text-primary">FIDE Arena Candidate Master (ACM)</span> title on World
-                  Chess, backed by 11,700+ online games and over-the-board tournament wins.
-                </blockquote>
-                <p className="mt-3 text-xs text-faint">
-                  Arena Candidate Master (ACM) is an official FIDE Online Arena title via World Chess; Chess.com
-                  tournament podiums are online events.
-                </p>
-              </div>
-            </div>
+            <TournamentResultsCard />
           </div>
         </Reveal>
       </div>

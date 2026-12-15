@@ -6,6 +6,8 @@ import { resetLiveRatingsCache } from "@/data/chessTelemetry";
 import server from "@/server";
 import {
   applyMove,
+  CHESS_PUZZLES,
+  computeMaterialState,
   fenToBoard,
   getLegalMoves,
   isCheckmate,
@@ -16,6 +18,7 @@ import {
 afterEach(() => {
   cleanup();
   resetLiveRatingsCache();
+  window.localStorage.clear();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -48,6 +51,56 @@ describe("Chess rules & Opera Game puzzle verification", () => {
     expect(Object.keys(start)).toHaveLength(32);
     expect(getLegalMoves(start, "e2", "w").sort()).toEqual(["e3", "e4"]);
     expect(getLegalMoves(start, "g1", "w").sort()).toEqual(["f3", "h3"]);
+  });
+
+  it("mathematically verifies all 5 puzzles in CHESS_PUZZLES have unique forced replies and mate in 2", () => {
+    expect(CHESS_PUZZLES).toHaveLength(5);
+
+    for (const puzzle of CHESS_PUZZLES) {
+      const initial = fenToBoard(puzzle.fen);
+      const step0 = puzzle.steps[0];
+      const step1 = puzzle.steps[1];
+      expect(step0).toBeDefined();
+      expect(step1).toBeDefined();
+      if (!step0 || !step1 || !step0.replyFrom || !step0.replyTo) continue;
+
+      expect(getLegalMoves(initial, step0.playerFrom, "w")).toContain(step0.playerTo);
+
+      const afterMove1 = applyMove(initial, step0.playerFrom, step0.playerTo);
+      const blackReplies: string[] = [];
+      for (const [sq, piece] of Object.entries(afterMove1)) {
+        if (piece.color === "b") {
+          for (const target of getLegalMoves(afterMove1, sq, "b")) {
+            blackReplies.push(`${sq}-${target}`);
+          }
+        }
+      }
+      expect(blackReplies, `Unique forced reply for ${puzzle.id}`).toEqual([
+        `${step0.replyFrom}-${step0.replyTo}`,
+      ]);
+
+      const afterReply = applyMove(afterMove1, step0.replyFrom, step0.replyTo);
+      expect(getLegalMoves(afterReply, step1.playerFrom, "w")).toContain(step1.playerTo);
+
+      const afterMove2 = applyMove(afterReply, step1.playerFrom, step1.playerTo);
+      expect(isCheckmate(afterMove2, "b"), `Checkmate for ${puzzle.id}`).toBe(true);
+    }
+  });
+
+  it("computes captured pieces and material balance cleanly", () => {
+    const startMat = computeMaterialState(fenToBoard(STANDARD_FEN));
+    expect(startMat.whiteAdvantage).toBe(0);
+    expect(startMat.capturedByWhite).toEqual([]);
+    expect(startMat.capturedByBlack).toEqual([]);
+
+    // Remove Black's queen (d8) and White's pawn (e2) => White is +8 ahead
+    const mid = fenToBoard(STANDARD_FEN);
+    delete mid["d8"];
+    delete mid["e2"];
+    const midMat = computeMaterialState(mid);
+    expect(midMat.whiteAdvantage).toBe(8);
+    expect(midMat.capturedByWhite).toEqual(["q"]);
+    expect(midMat.capturedByBlack).toEqual(["p"]);
   });
 });
 
@@ -119,6 +172,80 @@ describe("Interactive ChessBoard component", () => {
     expect(d1.className).not.toContain("chess-sq-selected");
   });
 
+  it("lifts touch-dragged chess pieces upward by 56px so fingers never obscure target squares", () => {
+    const { container } = render(<ChessBoard />);
+    const b3 = container.querySelector('[data-square="b3"]') as HTMLElement;
+    const b8 = container.querySelector('[data-square="b8"]') as HTMLElement;
+
+    const createPointerEvt = (
+      type: string,
+      opts: { clientX: number; clientY: number; pointerId: number; pointerType: string },
+    ) => {
+      const evt = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: opts.clientX,
+        clientY: opts.clientY,
+      });
+      Object.defineProperty(evt, "pointerId", { value: opts.pointerId });
+      Object.defineProperty(evt, "pointerType", { value: opts.pointerType });
+      return evt;
+    };
+
+    const originalElementFromPoint = document.elementFromPoint;
+    const elementFromPointSpy = vi.fn((_x: number, y: number) => (y <= 100 ? b8 : b3));
+    Object.defineProperty(document, "elementFromPoint", {
+      value: elementFromPointSpy,
+      configurable: true,
+    });
+
+    try {
+      // Touch press on b3 at y=220 and drag finger to y=140 -> lifted target is y=84 (hits b8!)
+      fireEvent(
+        b3,
+        createPointerEvt("pointerdown", {
+          pointerId: 7,
+          pointerType: "touch",
+          clientX: 100,
+          clientY: 220,
+        }),
+      );
+      fireEvent(
+        window,
+        createPointerEvt("pointermove", {
+          pointerId: 7,
+          pointerType: "touch",
+          clientX: 100,
+          clientY: 140,
+        }),
+      );
+
+      const ghost = document.body.querySelector('[data-drag-ghost="true"]');
+      expect(ghost).not.toBeNull();
+      expect(ghost).toHaveAttribute("data-touch-lifted", "true");
+      expect(elementFromPointSpy).toHaveBeenCalledWith(100, 140 - 56);
+
+      fireEvent(
+        window,
+        createPointerEvt("pointerup", {
+          pointerId: 7,
+          pointerType: "touch",
+          clientX: 100,
+          clientY: 140,
+        }),
+      );
+
+      expect(screen.getByText(/1\. Qb8\+! Black must capture/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Next puzzle" }).className).toContain("size-11");
+    } finally {
+      Object.defineProperty(document, "elementFromPoint", {
+        value: originalElementFromPoint,
+        configurable: true,
+      });
+    }
+  });
+
   it("supports Hint, Solution, Flip Board, Reset Board, and Free Play mode", async () => {
     vi.useFakeTimers();
     const { container } = render(<ChessBoard />);
@@ -176,6 +303,119 @@ describe("Interactive ChessBoard component", () => {
       await Promise.resolve();
     });
     expect(screen.getByText(/Stockfish played .*\. Your move as Black/i)).toBeInTheDocument();
+
+    // Free Play exposes SAN move history, material balance, and Copy PGN control
+    expect(screen.getByLabelText("Captured pieces and material advantage")).toHaveTextContent("Even");
+    expect(screen.getByLabelText("Move history")).toHaveTextContent("1.");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const copyPgnBtn = screen.getByRole("button", { name: /Copy PGN/i });
+    expect(copyPgnBtn).toBeEnabled();
+    fireEvent.click(copyPgnBtn);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/1\.\s/));
+    expect(screen.getByRole("button", { name: /Copied PGN/i })).toBeInTheDocument();
+  });
+
+  it("navigates the multi-puzzle gallery and persists solved puzzle streak in localStorage", () => {
+    vi.useFakeTimers();
+    const { container } = render(<ChessBoard />);
+
+    expect(screen.getByRole("heading", { name: "The Opera Game Finish" })).toBeInTheDocument();
+    expect(screen.getByText("0/5 Solved")).toBeInTheDocument();
+
+    // Advance to Puzzle 2 (Anastasia's Mate)
+    fireEvent.click(screen.getByRole("button", { name: "Next puzzle" }));
+    expect(screen.getByRole("heading", { name: "Anastasia's Mate" })).toBeInTheDocument();
+    expect(screen.getByText("02 / 05")).toBeInTheDocument();
+
+    // Solve Anastasia's Mate: 1. Qxh7+! Kxh7 2. Rh3#
+    fireEvent.click(container.querySelector('[data-square="h5"]')!);
+    fireEvent.click(container.querySelector('[data-square="h7"]')!);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.click(container.querySelector('[data-square="e3"]')!);
+    fireEvent.click(container.querySelector('[data-square="h3"]')!);
+
+    expect(screen.getByText(/completes Anastasia's Mate/i)).toBeInTheDocument();
+    expect(screen.getByText("1/5 Solved")).toBeInTheDocument();
+    expect(window.localStorage.getItem("sts-chess-solved-puzzles")).toContain("anastasia-mate-in-2");
+
+    // Previous puzzle wraps back to Opera Game
+    fireEvent.click(screen.getByRole("button", { name: "Previous puzzle" }));
+    expect(screen.getByRole("heading", { name: "The Opera Game Finish" })).toBeInTheDocument();
+  });
+
+  it("toggles between 2D and lazy-loaded 3D Staunton chessboard with camera presets, collapsible controls, and 2D fallback", async () => {
+    render(<ChessBoard />);
+
+    const viewGroup = screen.getByRole("group", { name: "Board view perspective" });
+    const btn2d = within(viewGroup).getByRole("button", { name: /^2D$/i });
+    const btn3d = within(viewGroup).getByRole("button", { name: /3D/i });
+    expect(btn2d).toHaveAttribute("aria-pressed", "true");
+    expect(btn3d).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(btn3d);
+    expect(btn3d).toHaveAttribute("aria-pressed", "true");
+
+    const stage3d = await screen.findByRole("region", { name: "Interactive 3D Staunton chessboard" });
+    expect(stage3d).toHaveAttribute("data-camera-preset", "broadcast");
+
+    // Switch camera presets (Player, Top-Down)
+    const presetGroup = within(stage3d).getByRole("group", { name: "3D camera presets" });
+    fireEvent.click(within(presetGroup).getByRole("button", { name: "Player" }));
+    expect(stage3d).toHaveAttribute("data-camera-preset", "player");
+
+    fireEvent.click(within(presetGroup).getByRole("button", { name: "Top-Down" }));
+    expect(stage3d).toHaveAttribute("data-camera-preset", "top");
+
+    // Collapse & expand the floating camera bar
+    fireEvent.click(within(stage3d).getByRole("button", { name: "Collapse 3D camera controls" }));
+    expect(within(stage3d).queryByRole("group", { name: "3D camera presets" })).not.toBeInTheDocument();
+    fireEvent.click(within(stage3d).getByRole("button", { name: "Expand 3D camera controls" }));
+    expect(within(stage3d).getByRole("group", { name: "3D camera presets" })).toBeInTheDocument();
+
+    // In jsdom (no hardware WebGL), graceful fallback offers one-click return to 2D board
+    const switch2d = within(stage3d).getByRole("button", { name: "Switch to 2D Board" });
+    fireEvent.click(switch2d);
+    expect(btn2d).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("group", { name: /Interactive 8 by 8 chessboard/i })).toBeInTheDocument();
+  });
+
+  it("filters Section 05 Tournament Results across All, 1st Place, Arena, Swiss, and Over-the-Board", () => {
+    render(<Chess />);
+
+    const tablist = screen.getByRole("tablist", { name: "Filter tournament results" });
+    const list = screen.getByRole("list", { name: "Tournament results list" });
+
+    // Default All shows all 19 entries
+    expect(within(list).getAllByRole("listitem")).toHaveLength(19);
+
+    // Filter to Swiss (3 entries)
+    fireEvent.click(within(tablist).getByRole("tab", { name: /Swiss/i }));
+    const swissItems = within(list).getAllByRole("listitem");
+    expect(swissItems).toHaveLength(3);
+    expect(list).toHaveTextContent("Chess.com Swiss Blitz Tournament");
+    expect(list).toHaveTextContent("Chess.com Swiss Bullet Tournament");
+    expect(list).toHaveTextContent("Chess.com Swiss Rapid Tournament");
+
+    // Filter to 1st Place (includes 1st Place & Winner entries)
+    fireEvent.click(within(tablist).getByRole("tab", { name: /1st Place/i }));
+    const firstPlaceItems = within(list).getAllByRole("listitem");
+    expect(firstPlaceItems.length).toBeGreaterThanOrEqual(10);
+    expect(list).not.toHaveTextContent("Runner-up");
+    expect(list).not.toHaveTextContent("2nd Place");
+
+    // Filter to Over-the-Board
+    fireEvent.click(within(tablist).getByRole("tab", { name: /Over-the-Board/i }));
+    expect(list).toHaveTextContent("Brilliant Trophy Junior");
+    expect(list).not.toHaveTextContent("Chess.com Swiss Blitz Tournament");
   });
 
   it("renders Section 05 with live Chess.com & Lichess Rapid API ratings, manual FOA card, combined 11,700+ games note, and transparency disclaimer", async () => {
@@ -209,6 +449,33 @@ describe("Interactive ChessBoard component", () => {
     expect(screen.getByText("1st & 4th Sportopia Tournaments")).toBeInTheDocument();
     expect(screen.getByText("LWS Championship Nov")).toBeInTheDocument();
     expect(screen.getByText("3rd Sportopia Tournament")).toBeInTheDocument();
+    expect(screen.getByText("Gaudium Inter-arena")).toBeInTheDocument();
+    expect(screen.getByText("Grand Gaudium Sportopia Arena")).toBeInTheDocument();
+    expect(screen.getByText("1/0 Chess.com Bullet Arena")).toBeInTheDocument();
+    expect(screen.getByText("Chess.com Swiss Blitz Tournament")).toBeInTheDocument();
+    expect(screen.getByText("Chess.com Swiss Bullet Tournament")).toBeInTheDocument();
+    expect(screen.getByText("102 Member Celebration Arena")).toBeInTheDocument();
+    expect(screen.getByText("3 Check Fun Blitz Arena")).toBeInTheDocument();
+    expect(screen.getByText("Chess.com Swiss Rapid Tournament")).toBeInTheDocument();
+    expect(screen.getByText("Chess.com Bullet Arena")).toBeInTheDocument();
+    expect(screen.getByText("UCN Community Blitz Arena")).toBeInTheDocument();
+    expect(screen.getAllByText("Chess.com Blitz Arena")).toHaveLength(2);
+
+    expect(screen.getByText("Tournament Participation")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Participated in 134 chess tournaments on Chess.com, 766 tournaments on Lichess, and 17 tournaments on World Chess.",
+      ),
+    ).toBeInTheDocument();
+    const participationList = screen.getByRole("list", {
+      name: "Chess tournament participation by platform",
+    });
+    expect(participationList).toHaveTextContent("Chess.com");
+    expect(participationList).toHaveTextContent("134");
+    expect(participationList).toHaveTextContent("Lichess");
+    expect(participationList).toHaveTextContent("766");
+    expect(participationList).toHaveTextContent("World Chess");
+    expect(participationList).toHaveTextContent("17");
 
     const awardsLink = screen.getByRole("link", {
       name: /See more online tournament results from Chess\.com/i,
@@ -222,6 +489,7 @@ describe("Interactive ChessBoard component", () => {
     ).toBeInTheDocument();
 
     const ratingsList = screen.getByRole("list", { name: "Multi-platform chess ratings" });
+    expect(participationList.closest(".glass-card")).toBe(ratingsList.closest(".glass-card"));
 
     await waitFor(() => {
       expect(ratingsList).toHaveTextContent("1328");

@@ -506,7 +506,31 @@ export const chessRatings: ChessRating[] = [
   },
 ];
 
-export const chessResults = [
+export type ChessTournamentPlatform = {
+  platform: string;
+  count: number;
+  label: string;
+};
+
+export const chessTournamentParticipation = {
+  eyebrow: "Tournament Participation",
+  total: 917,
+  summary:
+    "Participated in 134 chess tournaments on Chess.com, 766 tournaments on Lichess, and 17 tournaments on World Chess.",
+  platforms: [
+    { platform: "World Chess", count: 17, label: "Tournaments" },
+    { platform: "Chess.com", count: 134, label: "Chess tournaments" },
+    { platform: "Lichess", count: 766, label: "Tournaments" },
+  ] satisfies ChessTournamentPlatform[],
+};
+
+export type ChessResult = {
+  title: string;
+  result: string;
+  count: string;
+};
+
+export const chessResults: ChessResult[] = [
   { title: "FOA Rapid 15+10 Preliminary Round", result: "1st Place", count: "×1" },
   { title: "1st & 4th Sportopia Tournaments", result: "1st Place", count: "×2" },
   { title: "Brilliant Trophy Junior", result: "Winner", count: "×2" },
@@ -514,7 +538,38 @@ export const chessResults = [
   { title: "Inter-house Chess", result: "Runner-up", count: "×1" },
   { title: "LWS Championship Nov", result: "3rd Place", count: "×1" },
   { title: "3rd Sportopia Tournament", result: "3rd Place", count: "×1" },
+  { title: "Gaudium Inter-arena", result: "1st Place", count: "×1" },
+  { title: "Grand Gaudium Sportopia Arena", result: "1st Place", count: "×1" },
+  { title: "1/0 Chess.com Bullet Arena", result: "1st Place", count: "×1" },
+  { title: "Chess.com Swiss Blitz Tournament", result: "1st Place", count: "×1" },
+  { title: "Chess.com Swiss Bullet Tournament", result: "1st Place", count: "×2" },
+  { title: "102 Member Celebration Arena", result: "1st Place", count: "×1" },
+  { title: "3 Check Fun Blitz Arena", result: "1st Place", count: "×1" },
+  { title: "Chess.com Swiss Rapid Tournament", result: "2nd Place", count: "×1" },
+  { title: "Chess.com Bullet Arena", result: "3rd Place", count: "×1" },
+  { title: "UCN Community Blitz Arena", result: "2nd Place", count: "×1" },
+  { title: "Chess.com Blitz Arena", result: "2nd Place", count: "×1" },
+  { title: "Chess.com Blitz Arena", result: "3rd Place", count: "×1" },
 ];
+
+export type TournamentFilterId = "all" | "first" | "arena" | "swiss" | "otb";
+
+export const tournamentFilters: readonly { id: TournamentFilterId; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "first", label: "1st Place" },
+  { id: "arena", label: "Arena" },
+  { id: "swiss", label: "Swiss" },
+  { id: "otb", label: "Over-the-Board" },
+] as const;
+
+export function matchesTournamentFilter(entry: ChessResult, filter: TournamentFilterId): boolean {
+  if (filter === "all") return true;
+  if (filter === "first") return /1st place|winner/i.test(entry.result);
+  if (filter === "arena") return /arena|foa/i.test(entry.title);
+  if (filter === "swiss") return /swiss/i.test(entry.title);
+  // Over-the-board / campus tournament events (excluding online Chess.com, FOA, Arena, and Swiss events)
+  return !/chess\.com|arena|swiss|foa/i.test(entry.title);
+}
 
 export const chessComAwardsUrl = "https://www.chess.com/member/codex-ss/awards";
 

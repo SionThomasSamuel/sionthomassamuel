@@ -1,14 +1,42 @@
 let prefetched = false;
 
-export const loadWorldChunk = () => import("@/components/experience/World");
-export const loadTerrainMapChunk = () => import("@/components/experience/TerrainMapLayer");
-export const loadWarpTunnelChunk = () => import("@/components/experience/WarpTunnelLayer");
-export const loadAtmosphereEngineChunk = () => import("@/components/experience/AtmosphereEngineLayer");
-export const loadChessBoardChunk = () => import("@/components/portfolio/ChessBoard");
-export const loadAchievementDrumChunk = () => import("@/components/portfolio/AchievementDrum");
-export const loadLeadershipCubeChunk = () => import("@/components/portfolio/LeadershipCube");
-export const loadBelowFoldSectionsChunk = () => import("@/components/portfolio/BelowFoldSections");
-export const loadPrologueReaderChunk = () => import("@/components/portfolio/PrologueReaderModal");
+/**
+ * Retries transient dynamic module import failures (e.g., dev-server dependency
+ * re-optimization or brief network hiccups) before letting React error boundaries handle them.
+ */
+function retryDynamicImport<T>(loader: () => Promise<T>, retries = 2, delayMs = 200): Promise<T> {
+  return loader().catch((err) => {
+    if (retries <= 0 || typeof window === "undefined") {
+      return Promise.reject(err);
+    }
+    return new Promise<T>((resolve, reject) => {
+      window.setTimeout(() => {
+        retryDynamicImport(loader, retries - 1, delayMs * 2).then(resolve, reject);
+      }, delayMs);
+    });
+  });
+}
+
+export const loadWorldChunk = () =>
+  retryDynamicImport(() => import("@/components/experience/World"));
+export const loadTerrainMapChunk = () =>
+  retryDynamicImport(() => import("@/components/experience/TerrainMapLayer"));
+export const loadWarpTunnelChunk = () =>
+  retryDynamicImport(() => import("@/components/experience/WarpTunnelLayer"));
+export const loadAtmosphereEngineChunk = () =>
+  retryDynamicImport(() => import("@/components/experience/AtmosphereEngineLayer"));
+export const loadChessBoardChunk = () =>
+  retryDynamicImport(() => import("@/components/portfolio/ChessBoard"));
+export const loadChessBoard3DChunk = () =>
+  retryDynamicImport(() => import("@/components/experience/ChessBoard3D"));
+export const loadAchievementDrumChunk = () =>
+  retryDynamicImport(() => import("@/components/portfolio/AchievementDrum"));
+export const loadLeadershipCubeChunk = () =>
+  retryDynamicImport(() => import("@/components/portfolio/LeadershipCube"));
+export const loadBelowFoldSectionsChunk = () =>
+  retryDynamicImport(() => import("@/components/portfolio/BelowFoldSections"));
+export const loadPrologueReaderChunk = () =>
+  retryDynamicImport(() => import("@/components/portfolio/PrologueReaderModal"));
 
 type IdleCapableWindow = Window & {
   requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;

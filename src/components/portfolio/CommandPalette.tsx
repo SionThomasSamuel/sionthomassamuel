@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
+  Award,
   BookOpen,
   Compass,
   Cpu,
+  Crown,
   Download,
+  Layers,
   RotateCcw,
+  Trophy,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -20,15 +24,26 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { navigation, profile, showcaseProjects, socialLinks } from "@/data/portfolio";
+import {
+  chessResults,
+  futureProjects,
+  navigation,
+  olympiadGrades,
+  olympiadTimeline,
+  profile,
+  showcaseProjects,
+  socialLinks,
+} from "@/data/portfolio";
+import { CHESS_PUZZLES } from "@/lib/chess";
 import { setActiveChapterImmediate } from "@/lib/chapterTracker";
 import { inertialScrollToId } from "@/lib/scrollPhysics";
 import { soundEngine } from "@/lib/sound";
 
 /**
- * Horological Command Palette (⌘K / Ctrl+K):
- * Instant architectural index across Chapters 01–08, live interactive tools
- * (Stockfish Free Play, Thriller Novel Prologue, SFX toggle, Intro replay),
+ * Horological Universal Command Index (⌘K / Ctrl+K):
+ * Instant architectural search across Chapters 01–08, live interactive tools
+ * (Stockfish Free Play, all 5 Tactical Chess Puzzles, Thriller Novel Prologue,
+ * SFX toggle, Intro replay), flagship projects, olympiad medals, tournament results,
  * and verified external links.
  */
 export function CommandPalette({
@@ -84,8 +99,35 @@ export function CommandPalette({
     [closeAndRun],
   );
 
-  const liveShowcaseLinks = showcaseProjects.flatMap((p) =>
-    p.links.map((l) => ({ title: `${p.title} · ${l.label}`, href: l.href })),
+  const launchChessPuzzle = useCallback(
+    (index: number) => {
+      closeAndRun(() => {
+        soundEngine.playMechanicalSwitch();
+        setActiveChapterImmediate("chess");
+        inertialScrollToId("chess");
+        window.setTimeout(
+          () => window.dispatchEvent(new CustomEvent("sts:chess-puzzle", { detail: { index } })),
+          220,
+        );
+      });
+    },
+    [closeAndRun],
+  );
+
+  const openExternalLink = useCallback(
+    (href: string) => {
+      closeAndRun(() => {
+        soundEngine.playConfirmPulse();
+        const anchor = document.createElement("a");
+        anchor.href = href;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      });
+    },
+    [closeAndRun],
   );
 
   const triggerDownload = useCallback(
@@ -103,6 +145,49 @@ export function CommandPalette({
     [closeAndRun],
   );
 
+  const liveShowcaseLinks = useMemo(
+    () =>
+      showcaseProjects.flatMap((p) =>
+        p.links.map((l) => ({ title: `${p.title} · ${l.label}`, href: l.href })),
+      ),
+    [],
+  );
+
+  const olympiadEntries = useMemo(() => {
+    const entries: { id: string; title: string; meta: string; search: string }[] = [];
+    const lq = olympiadTimeline.find((item) => item.title === "LogiQuids");
+    if (lq) {
+      entries.push({
+        id: "logiquids-2024",
+        title: `${lq.title} ${lq.when} — 89th of 75,467`,
+        meta: "Top 0.12%",
+        search: `${lq.title} ${lq.when} ${lq.medal} Top 0.12% Logic Olympiad Grade 6`,
+      });
+    }
+    for (const gradeGroup of olympiadGrades) {
+      for (const award of gradeGroup.awards) {
+        entries.push({
+          id: `grade-${gradeGroup.grade}-${award.name}-${award.medal}`,
+          title: `${award.name} · ${award.medal}`,
+          meta: `Grade ${gradeGroup.grade}`,
+          search: `Grade ${gradeGroup.grade} ${gradeGroup.headline} ${award.name} ${award.full} ${award.medal} olympiad`,
+        });
+      }
+    }
+    return entries;
+  }, []);
+
+  const totalIndexedItems =
+    navigation.length +
+    6 +
+    CHESS_PUZZLES.length +
+    showcaseProjects.length +
+    futureProjects.length +
+    olympiadEntries.length +
+    chessResults.length +
+    liveShowcaseLinks.length +
+    socialLinks.length;
+
   return (
     <Dialog
       open={open}
@@ -116,12 +201,12 @@ export function CommandPalette({
         aria-describedby={undefined}
         className="max-w-xl overflow-hidden border-[#E2C07D]/30 bg-[#08080D]/96 p-0 shadow-[0_36px_100px_-16px_rgba(0,0,0,0.95),0_0_40px_-14px_rgba(226,192,125,0.28)] backdrop-blur-2xl"
       >
-        <DialogTitle className="sr-only">{profile.name} Command Index</DialogTitle>
+        <DialogTitle className="sr-only">{profile.name} Universal Command Index</DialogTitle>
         <Command className="bg-transparent text-foreground [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.22em] [&_[cmdk-group-heading]]:text-primary/85 [&_[cmdk-input-wrapper]]:border-white/[0.08] [&_[cmdk-input-wrapper]]:px-4 [&_[cmdk-input]]:h-12 [&_[cmdk-input]]:font-sans [&_[cmdk-input]]:text-sm [&_[cmdk-input]]:text-foreground [&_[cmdk-input]]:placeholder:text-muted-foreground">
-          <CommandInput placeholder="Jump to chapter, launch Stockfish, open Prologue, or search links…" />
-          <CommandList className="max-h-[380px] p-2">
+          <CommandInput placeholder="Jump to chapter, chess puzzle, tournament, olympiad medal, or build…" />
+          <CommandList className="max-h-[400px] p-2">
             <CommandEmpty className="py-8 text-center font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              No matching chapter or action.
+              No matching chapter, puzzle, medal, or tournament.
             </CommandEmpty>
 
             <CommandGroup heading="Chapters · 01-08">
@@ -134,9 +219,9 @@ export function CommandPalette({
                     onSelect={() => jumpToChapter(chapter.id)}
                     className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
                   >
-                    <Compass className="mr-2.5 size-4 text-primary/80" aria-hidden="true" />
+                    <Compass className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
                     <span className="mr-2 font-mono text-[11px] tabular-nums text-primary">{num}</span>
-                    <span>{chapter.label}</span>
+                    <span className="truncate">{chapter.label}</span>
                     <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
                       Jump
                     </CommandShortcut>
@@ -160,15 +245,15 @@ export function CommandPalette({
                 }
                 className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
               >
-                <Cpu className="mr-2.5 size-4 text-primary" aria-hidden="true" />
-                <span>Play Chess vs Stockfish Engine</span>
-                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+                <Cpu className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate">Play Chess vs Stockfish Engine</span>
+                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-primary">
                   05 · Chess
                 </CommandShortcut>
               </CommandItem>
 
               <CommandItem
-                value="Read Thriller Novel Prologue Before the Silence"
+                value="Read Thriller Novel Prologue Before the Silence Classified Dossier"
                 onSelect={() =>
                   closeAndRun(() => {
                     setActiveChapterImmediate("projects");
@@ -178,9 +263,9 @@ export function CommandPalette({
                 }
                 className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
               >
-                <BookOpen className="mr-2.5 size-4 text-primary" aria-hidden="true" />
-                <span>Read Original Thriller Novel Prologue</span>
-                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+                <BookOpen className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate">Read Original Thriller Novel Prologue</span>
+                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-primary">
                   08 · Reader
                 </CommandShortcut>
               </CommandItem>
@@ -193,11 +278,13 @@ export function CommandPalette({
                 className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
               >
                 {sfxEnabled ? (
-                  <Volume2 className="mr-2.5 size-4 text-primary" aria-hidden="true" />
+                  <Volume2 className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 ) : (
-                  <VolumeX className="mr-2.5 size-4 text-muted-foreground" aria-hidden="true" />
+                  <VolumeX className="mr-2.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 )}
-                <span>{sfxEnabled ? "Mute Interface Sound Effects" : "Enable Interface Sound Effects"}</span>
+                <span className="truncate">
+                  {sfxEnabled ? "Mute Interface Sound Effects" : "Enable Interface Sound Effects"}
+                </span>
                 <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
                   M
                 </CommandShortcut>
@@ -212,9 +299,9 @@ export function CommandPalette({
                 }
                 className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
               >
-                <RotateCcw className="mr-2.5 size-4 text-primary" aria-hidden="true" />
-                <span>Replay Cinematic Intro Sequence</span>
-                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                <RotateCcw className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate">Replay Cinematic Intro Sequence</span>
+                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
                   6s
                 </CommandShortcut>
               </CommandItem>
@@ -224,9 +311,9 @@ export function CommandPalette({
                 onSelect={() => triggerDownload("/sion-favicon-pfp.png", "sion-favicon-pfp.png")}
                 className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
               >
-                <Download className="mr-2.5 size-4 text-primary" aria-hidden="true" />
-                <span>Download PFP-Sized Favicon (GitHub / Substack)</span>
-                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+                <Download className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate">Download PFP-Sized Favicon (GitHub / Substack)</span>
+                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-primary">
                   512px
                 </CommandShortcut>
               </CommandItem>
@@ -236,12 +323,102 @@ export function CommandPalette({
                 onSelect={() => triggerDownload("/sion-favicon-full.png", "sion-favicon-full.png")}
                 className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
               >
-                <Download className="mr-2.5 size-4 text-primary/80" aria-hidden="true" />
-                <span>Download Full-Size Favicon (1024×1024)</span>
-                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                <Download className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
+                <span className="truncate">Download Full-Size Favicon (1024×1024)</span>
+                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
                   1024px
                 </CommandShortcut>
               </CommandItem>
+            </CommandGroup>
+
+            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+
+            <CommandGroup heading="Tactical Chess Puzzles">
+              {CHESS_PUZZLES.map((puzzle, idx) => (
+                <CommandItem
+                  key={puzzle.id}
+                  value={`chess puzzle mate in 2 ${puzzle.title} ${puzzle.motif} ${puzzle.difficulty} ${puzzle.source}`}
+                  onSelect={() => launchChessPuzzle(idx)}
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                >
+                  <Crown className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="mr-2 font-mono text-[11px] tabular-nums text-primary">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="truncate">{puzzle.title}</span>
+                  <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
+                    {puzzle.difficulty}
+                  </CommandShortcut>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+
+            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+
+            <CommandGroup heading="Flagship Projects & Olympiads">
+              {showcaseProjects.map((project) => (
+                <CommandItem
+                  key={`project-${project.id}`}
+                  value={`project build ${project.title} ${project.subtitle} ${project.badge}`}
+                  onSelect={() => jumpToChapter("about")}
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                >
+                  <Layers className="mr-2.5 size-4 shrink-0 text-primary/85" aria-hidden="true" />
+                  <span className="truncate">{project.title}</span>
+                  <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
+                    02 · Work
+                  </CommandShortcut>
+                </CommandItem>
+              ))}
+
+              {futureProjects.map((project) => (
+                <CommandItem
+                  key={`future-${project.id}`}
+                  value={`future project ${project.title} ${project.status} ${project.latestUpdate ?? ""}`}
+                  onSelect={() => jumpToChapter("projects")}
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                >
+                  <BookOpen className="mr-2.5 size-4 shrink-0 text-primary/85" aria-hidden="true" />
+                  <span className="truncate">{project.title}</span>
+                  <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+                    {project.status}
+                  </CommandShortcut>
+                </CommandItem>
+              ))}
+
+              {olympiadEntries.map((entry) => (
+                <CommandItem
+                  key={entry.id}
+                  value={entry.search}
+                  onSelect={() => jumpToChapter("olympiads")}
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                >
+                  <Award className="mr-2.5 size-4 shrink-0 text-primary/85" aria-hidden="true" />
+                  <span className="truncate">{entry.title}</span>
+                  <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
+                    {entry.meta}
+                  </CommandShortcut>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+
+            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+
+            <CommandGroup heading="Tournament Results">
+              {chessResults.map((item, idx) => (
+                <CommandItem
+                  key={`chess-result-${idx}-${item.title}`}
+                  value={`chess tournament result ${item.title} ${item.result} ${item.count}`}
+                  onSelect={() => jumpToChapter("chess")}
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                >
+                  <Trophy className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
+                  <span className="truncate">{item.title}</span>
+                  <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.14em] text-primary">
+                    {item.result} {item.count}
+                  </CommandShortcut>
+                </CommandItem>
+              ))}
             </CommandGroup>
 
             <CommandSeparator className="my-1.5 bg-white/[0.07]" />
@@ -252,16 +429,11 @@ export function CommandPalette({
                   <CommandItem
                     key={`${item.title}-${item.href}`}
                     value={`${item.title} ${item.href}`}
-                    onSelect={() =>
-                      closeAndRun(() => {
-                        soundEngine.playConfirmPulse();
-                        window.open(item.href, "_blank", "noopener,noreferrer");
-                      })
-                    }
+                    onSelect={() => openExternalLink(item.href)}
                     className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
                   >
-                    <ArrowUpRight className="mr-2.5 size-4 text-primary/80" aria-hidden="true" />
-                    <span>{item.title}</span>
+                    <ArrowUpRight className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
+                    <span className="truncate">{item.title}</span>
                     <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
                       Open
                     </CommandShortcut>
@@ -271,8 +443,8 @@ export function CommandPalette({
             </CommandGroup>
           </CommandList>
 
-          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#06060A]/95 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-            <span>↑↓ Select · ↵ Execute</span>
+          <div className="flex items-center justify-between border-t border-white/[0.08] bg-[#06060A]/95 px-4 py-2 font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
+            <span>↑↓ Select · ↵ Execute · {totalIndexedItems} Indexed</span>
             <span>ESC Close</span>
           </div>
         </Command>

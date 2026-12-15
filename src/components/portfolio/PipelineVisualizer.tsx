@@ -118,7 +118,7 @@ export const PipelineVisualizer = memo(function PipelineVisualizer() {
                   </div>
 
                   <h4
-                    className={`mt-3 font-serif text-xl font-semibold leading-snug tracking-[-0.01em] transition-colors sm:text-[1.35rem] ${
+                    className={`mt-3 font-serif text-xl font-semibold leading-snug tracking-[-0.01em] [text-wrap:balance] transition-colors sm:text-[1.35rem] ${
                       isActive ? "text-[#FFF8E8]" : "text-foreground group-hover:text-[#FFF8E8]"
                     }`}
                   >
@@ -175,9 +175,9 @@ export const PipelineVisualizer = memo(function PipelineVisualizer() {
       {/* Crisp 1-Line Technical Detail Readout Underneath */}
       <div
         aria-live="polite"
-        className="relative z-10 mt-5 flex flex-col gap-2 rounded-xl border border-[#E2C07D]/25 bg-[#07070B]/88 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3.5 sm:px-5"
+        className="relative z-10 mt-6 flex flex-col gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:items-center sm:gap-3.5"
       >
-        <span className="shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+        <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums uppercase tracking-[0.2em] text-primary">
           {activeStage.step} · {activeStage.title}
         </span>
         <span className="hidden h-3.5 w-px shrink-0 bg-white/15 sm:inline-block" aria-hidden="true" />

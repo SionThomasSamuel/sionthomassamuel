@@ -16,6 +16,9 @@ export default defineConfig({
     server: {
       allowedHosts: ["sb-1ns731qa2y0n.vercel.run"],
     },
+    optimizeDeps: {
+      include: ["three", "@react-three/fiber"],
+    },
     build: {
       minify: "oxc",
       cssMinify: true,
@@ -53,6 +56,10 @@ export default defineConfig({
                   {
                     name: "world-atmosphere",
                     test: /[\\/]src[\\/]components[\\/]experience[\\/]AtmosphereEngineLayer\.tsx$/,
+                  },
+                  {
+                    name: "world-chess3d",
+                    test: /[\\/]src[\\/]components[\\/]experience[\\/]ChessBoard3D\.tsx$/,
                   },
                   {
                     name: "chess-engine",

@@ -314,24 +314,25 @@ export const LeadershipCube = memo(function LeadershipCube() {
     [goToFace, maxIdx, spinBy],
   );
 
+  const dossierTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
   const handleDossierKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLButtonElement>, idx: number) => {
+      let nextIdx: number | null = null;
       if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-        event.preventDefault();
-        event.stopPropagation();
-        goToFace((idx + 1) % total, true);
+        nextIdx = (idx + 1) % total;
       } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-        event.preventDefault();
-        event.stopPropagation();
-        goToFace((idx - 1 + total) % total, true);
+        nextIdx = (idx - 1 + total) % total;
       } else if (event.key === "Home") {
-        event.preventDefault();
-        event.stopPropagation();
-        goToFace(0, true);
+        nextIdx = 0;
       } else if (event.key === "End") {
+        nextIdx = maxIdx;
+      }
+      if (nextIdx !== null) {
         event.preventDefault();
         event.stopPropagation();
-        goToFace(maxIdx, true);
+        goToFace(nextIdx, true);
+        dossierTabRefs.current[nextIdx]?.focus();
       }
     },
     [goToFace, maxIdx, total],
@@ -441,7 +442,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                 onPointerUp={finishCubeDrag}
                 onPointerCancel={finishCubeDrag}
                 onPointerLeave={handlePointerLeave}
-                className={`monolith-cube-stage relative mx-auto flex flex-col items-center justify-center focus-visible:outline-none ${
+                className={`monolith-cube-stage relative mx-auto flex flex-col items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
                   dragging ? "cursor-grabbing" : "cursor-grab"
                 }`}
               >
@@ -491,7 +492,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                             <h3
                               key={isFront ? `cube-h-${flashTick}` : "cube-h-idle"}
                               style={{ "--i": 0 } as CSSProperties}
-                              className={`font-serif text-2xl font-semibold text-foreground sm:text-3xl ${
+                              className={`font-serif text-2xl font-semibold text-foreground [text-wrap:balance] sm:text-3xl ${
                                 isFront ? "kinetic-pop" : ""
                               }`}
                             >
@@ -558,7 +559,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                     data-cursor="EXPLORE"
                     data-sound-own="true"
                     onClick={() => spinBy(1, true)}
-                    className="btn-gold-glass ripple magnetic group inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em]"
+                    className="btn-gold-glass ripple magnetic group inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                   >
                     <span>Next Face</span>
                     <ArrowRight
@@ -567,6 +568,16 @@ export const LeadershipCube = memo(function LeadershipCube() {
                     />
                   </button>
                 </div>
+                <p
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="sr-only"
+                >
+                  {leadership[activeIndex]
+                    ? `Leadership face ${activeIndex + 1} of ${total}: ${leadership[activeIndex].name} — ${leadership[activeIndex].role}, ${leadership[activeIndex].metric} ${leadership[activeIndex].metricLabel}`
+                    : ""}
+                </p>
                 <p className="text-center font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
                   Scroll, drag or click cube · ← / → keys · or select from dossier
                 </p>
@@ -595,15 +606,19 @@ export const LeadershipCube = memo(function LeadershipCube() {
                   return (
                     <button
                       key={item.name}
+                      ref={(el) => {
+                        dossierTabRefs.current[idx] = el;
+                      }}
                       type="button"
                       role="tab"
+                      tabIndex={selected ? 0 : -1}
                       aria-selected={selected}
                       aria-label={`${item.no} ${item.name}: ${item.metric} ${item.metricLabel}`}
                       data-cursor="INSPECT"
                       data-sound-own="true"
                       onClick={() => goToFace(idx, true)}
                       onKeyDown={(e) => handleDossierKeyDown(e, idx)}
-                      className={`tactile-surface ripple group relative flex flex-col justify-between gap-2 overflow-hidden rounded-xl border px-4 py-3.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-250 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E2C07D] ${
+                      className={`tactile-surface ripple group relative flex flex-col justify-between gap-2 overflow-hidden rounded-xl border px-4 py-3.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-250 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E2C07D] ${
                         selected
                           ? "border-[#E2C07D]/85 bg-gradient-to-br from-[#E2C07D]/16 via-[#14131B] to-[#0B0B10] shadow-[0_14px_30px_-16px_rgba(226,192,125,0.52)]"
                           : "border-white/[0.08] bg-[#0B0B10]/92 hover:-translate-y-0.5 hover:border-[#E2C07D]/45 hover:bg-[#12121A]"
@@ -613,12 +628,6 @@ export const LeadershipCube = memo(function LeadershipCube() {
                         aria-hidden="true"
                         className={`pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#E2C07D] to-transparent transition-opacity duration-200 ${
                           selected ? "opacity-100" : "opacity-0 group-hover:opacity-65"
-                        }`}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-y-2.5 left-0 w-[2px] rounded-r-full bg-[#E2C07D] transition-opacity duration-200 ${
-                          selected ? "opacity-100" : "opacity-0"
                         }`}
                       />
 
@@ -632,7 +641,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                             <span className={selected ? "text-[#E2C07D]" : "text-faint"}>{item.role}</span>
                           </div>
                           <p
-                            className={`mt-1 font-serif text-lg font-semibold leading-snug transition-colors ${
+                            className={`mt-1 font-serif text-lg font-semibold leading-snug [text-wrap:balance] transition-colors ${
                               selected ? "text-foreground" : "text-foreground/88 group-hover:text-foreground"
                             }`}
                           >

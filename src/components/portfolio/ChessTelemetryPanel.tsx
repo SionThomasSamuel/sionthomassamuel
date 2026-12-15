@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { chessTelemetry, fetchLivePlatformRatings } from "@/data/chessTelemetry";
+import { chessTournamentParticipation } from "@/data/portfolio";
 import { useInView } from "./shared";
 
 /** Section 05 — Multi-Platform Rating Telemetry Bar (Live Chess.com & Lichess APIs + Manual FIDE Online Arena) */
@@ -57,23 +58,22 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
 
       <ul
         aria-label="Multi-platform chess ratings"
-        className="relative z-10 grid grid-cols-1 gap-4 lg:grid-cols-3"
+        className="relative z-10 grid grid-cols-1 divide-y divide-white/[0.08] lg:grid-cols-3 lg:divide-x lg:divide-y-0"
       >
         {/* 1. FIDE Online Arena (World Chess) — Official ACM Title + Manually Updated Ratings */}
-        <li>
+        <li className="pb-5 lg:pb-0 lg:pr-6">
           <a
             href={fideOnlineArena.profileUrl}
             target="_blank"
             rel="noopener noreferrer"
             data-cursor="OPEN"
-            data-tilt-max="2.2"
             aria-label={`FIDE Online Arena (World Chess) profile: Official ${fideOnlineArena.title} (${fideOnlineArena.titleShort}), Rapid ${fideOnlineArena.rapid}, Blitz ${fideOnlineArena.blitz}, manually updated`}
-            className="tactile-surface ripple group flex h-full flex-col justify-between rounded-xl border border-[#E2C07D]/45 bg-gradient-to-br from-[#19140C]/94 via-[#0B0B10]/94 to-[#07070B]/96 p-5 shadow-[0_0_28px_-14px_rgba(226,192,125,0.45)] transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#E2C07D]/85"
+            className="group flex h-full flex-col justify-between rounded-xl p-1 transition-colors duration-200 hover:bg-[#E2C07D]/[0.04]"
           >
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-sans text-base font-semibold text-foreground transition-colors group-hover:text-[#FFF8E8]">
+                  <p className="font-sans text-base font-semibold text-foreground [text-wrap:balance] transition-colors group-hover:text-[#FFF8E8]">
                     {fideOnlineArena.platform}
                   </p>
                   <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.18em] text-primary/90">
@@ -81,7 +81,7 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-md border border-[#E2C07D]/70 bg-[#E2C07D]/[0.18] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary shadow-[0_0_12px_-3px_rgba(226,192,125,0.5)]">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
                     {fideOnlineArena.tierLabel}
                   </span>
                   <ArrowUpRight
@@ -91,14 +91,14 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
                 </div>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 divide-x divide-white/[0.08] rounded-lg border border-white/[0.08] bg-[#060609]/85">
-                <div className="px-3.5 py-2.5">
+              <div className="mt-5 grid grid-cols-2 divide-x divide-white/[0.08] border-t border-white/[0.08] pt-3.5">
+                <div className="pr-4">
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Rapid</p>
                   <p className="mt-1 font-serif text-3xl font-semibold leading-none tabular-nums text-primary">
                     {fideOnlineArena.rapid}
                   </p>
                 </div>
-                <div className="px-3.5 py-2.5">
+                <div className="pl-4">
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Blitz</p>
                   <p className="mt-1 font-serif text-3xl font-semibold leading-none tabular-nums text-foreground">
                     {fideOnlineArena.blitz}
@@ -115,15 +115,14 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
         </li>
 
         {/* 2. Chess.com (codex-ss) — Live Rapid via Chess.com Public API */}
-        <li>
+        <li className="py-5 lg:px-6 lg:py-0">
           <a
             href={chessCom.profileUrl}
             target="_blank"
             rel="noopener noreferrer"
             data-cursor="OPEN"
-            data-tilt-max="2.2"
             aria-label={`Chess.com (${chessCom.handle}) profile: ${chessComLive ? "Live " : ""}Rapid ${chessComRapid}`}
-            className="tactile-surface ripple group flex h-full flex-col justify-between rounded-xl border border-white/[0.09] bg-[#08080D]/90 p-5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#E2C07D]/65 hover:bg-[#0D0C12]/94"
+            className="group flex h-full flex-col justify-between rounded-xl p-1 transition-colors duration-200 hover:bg-[#E2C07D]/[0.04]"
           >
             <div>
               <div className="flex items-start justify-between gap-3">
@@ -141,7 +140,7 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
                 />
               </div>
 
-              <div className="mt-5 rounded-lg border border-white/[0.08] bg-[#060609]/85 px-4 py-2.5">
+              <div className="mt-5 border-t border-white/[0.08] pt-3.5">
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Rapid</p>
                 <p className="mt-1 font-serif text-3xl font-semibold leading-none tabular-nums text-primary">
                   {chessComRapid}
@@ -159,15 +158,14 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
         </li>
 
         {/* 3. Lichess (Sion_Thomas) — Live Rapid via Lichess Public API */}
-        <li>
+        <li className="pt-5 lg:pl-6 lg:pt-0">
           <a
             href={lichess.profileUrl}
             target="_blank"
             rel="noopener noreferrer"
             data-cursor="OPEN"
-            data-tilt-max="2.2"
             aria-label={`Lichess (${lichess.handle}) profile: ${lichessLive ? "Live " : ""}Rapid ${lichessRapid}, ${lichess.arenaPoints} Arena Pts`}
-            className="tactile-surface ripple group flex h-full flex-col justify-between rounded-xl border border-white/[0.09] bg-[#08080D]/90 p-5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#E2C07D]/65 hover:bg-[#0D0C12]/94"
+            className="group flex h-full flex-col justify-between rounded-xl p-1 transition-colors duration-200 hover:bg-[#E2C07D]/[0.04]"
           >
             <div>
               <div className="flex items-start justify-between gap-3">
@@ -185,7 +183,7 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
                 />
               </div>
 
-              <div className="mt-5 rounded-lg border border-white/[0.08] bg-[#060609]/85 px-4 py-2.5">
+              <div className="mt-5 border-t border-white/[0.08] pt-3.5">
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Rapid</p>
                 <p className="mt-1 font-serif text-3xl font-semibold leading-none tabular-nums text-primary">
                   {lichessRapid}
@@ -202,6 +200,45 @@ export const ChessTelemetryBar = memo(function ChessTelemetryBar() {
           </a>
         </li>
       </ul>
+
+      <div className="relative z-10 mt-6 border-t border-white/[0.08] pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">
+            {chessTournamentParticipation.eyebrow}
+          </h4>
+          <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.2em] text-faint">
+            {chessTournamentParticipation.total} Tournaments Played
+          </span>
+        </div>
+
+        <p className="mt-2.5 text-sm font-light leading-relaxed text-muted-foreground">
+          {chessTournamentParticipation.summary}
+        </p>
+
+        <ul
+          aria-label="Chess tournament participation by platform"
+          className="mt-4 grid grid-cols-1 divide-y divide-white/[0.08] border-t border-white/[0.08] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        >
+          {chessTournamentParticipation.platforms.map((item, idx) => (
+            <li
+              key={item.platform}
+              className={`stat-cell group flex items-center justify-between gap-4 py-3.5 transition-colors duration-200 hover:bg-[#E2C07D]/[0.04] ${
+                idx === 0 ? "sm:pr-5" : idx === 1 ? "sm:px-5" : "sm:pl-5"
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground transition-colors group-hover:text-foreground">
+                  {item.platform}
+                </p>
+                <p className="mt-0.5 text-xs text-faint">{item.label}</p>
+              </div>
+              <p className="font-serif text-3xl font-semibold leading-none tabular-nums text-primary">
+                {item.count}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 });

@@ -8,7 +8,7 @@ import { Typewriter } from "./shared";
 
 function ChessClubVisual({ project }: { project: ShowcaseProject }) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a0d]/90 p-5 sm:p-7">
+    <div className="relative overflow-hidden border-y border-white/[0.08] py-5 sm:py-6">
       <div
         className="pointer-events-none absolute -right-10 -top-10 grid size-44 grid-cols-4 opacity-[0.06]"
         aria-hidden="true"
@@ -21,15 +21,17 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
 
       <div className="relative grid gap-6">
         {project.metrics && project.metrics.length > 0 && (
-          <div className="grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-xl border border-white/[0.08] bg-[#121216]/75 min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-white/[0.08] min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0">
             {project.metrics.map((metric, idx) => (
               <div
                 key={metric.label}
                 style={{ "--i": idx } as CSSProperties}
-                className="kinetic-pop stat-cell tactile-surface ripple group px-3 py-4 transition-colors duration-200 hover:bg-[#E2C07D]/[0.06] sm:px-5 sm:py-5"
+                className={`kinetic-pop stat-cell group py-3 transition-colors duration-200 hover:bg-[#E2C07D]/[0.05] sm:py-4 ${
+                  idx === 0 ? "min-[420px]:pr-4" : idx === 1 ? "min-[420px]:px-4" : "min-[420px]:pl-4"
+                }`}
               >
                 <p
-                  className={`font-serif text-3xl font-semibold leading-none tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 sm:text-4xl ${
+                  className={`font-serif text-3xl font-semibold leading-none tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5 sm:text-4xl ${
                     idx === 0 ? "text-primary" : "text-foreground group-hover:text-primary"
                   }`}
                 >
@@ -42,15 +44,15 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
         )}
 
         {project.features && project.features.length > 0 && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 border-t border-white/[0.08] pt-5 sm:grid-cols-2">
             {project.features.map((feature, idx) => (
               <div
                 key={feature.title}
                 style={{ "--i": idx + 2 } as CSSProperties}
-                className="kinetic-pop tactile-surface ripple group rounded-xl border border-white/[0.08] bg-[#0d0d12]/70 p-4 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-[#13131a]/85"
+                className="kinetic-pop group transition-colors duration-150"
               >
                 <p className="font-mono text-[11px] tabular-nums text-primary">0{idx + 1}</p>
-                <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground transition-colors duration-150 group-hover:text-primary">
+                <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground [text-wrap:balance] transition-colors duration-150 group-hover:text-primary">
                   {feature.title}
                 </h4>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{feature.detail}</p>

@@ -120,7 +120,28 @@ describe("SOTD interactive upgrades", () => {
     fireEvent.change(input, { target: { value: "Stockfish" } });
     expect(screen.getByText("Play Chess vs Stockfish Engine")).toBeInTheDocument();
 
+    fireEvent.change(input, { target: { value: "Anastasia" } });
+    expect(screen.getByText("Anastasia's Mate")).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "ISOCSEA" } });
+    expect(screen.getByText("ISOCSEA · Silver Medal")).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "Gaudium Inter-arena" } });
+    expect(screen.getByText("Gaudium Inter-arena")).toBeInTheDocument();
+
     fireEvent.keyDown(window, { key: "Escape" });
+  });
+
+  it("launches a specific tactical puzzle on ChessBoard when receiving sts:chess-puzzle", () => {
+    render(<ChessBoard />);
+
+    expect(screen.getByRole("heading", { name: "The Opera Game Finish" })).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("sts:chess-puzzle", { detail: { index: 1 } }));
+    });
+
+    expect(screen.getByRole("heading", { name: "Anastasia's Mate" })).toBeInTheDocument();
   });
 
   it("renders the Stockfish live evaluation bar and supports piece drag-and-drop", () => {

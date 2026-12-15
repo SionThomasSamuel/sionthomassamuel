@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Hero } from "@/components/portfolio/Hero";
 import { Navigation } from "@/components/portfolio/Navigation";
+import { profile } from "@/data/portfolio";
 import { soundEngine } from "@/lib/sound";
 
 beforeEach(() => {
@@ -40,6 +41,20 @@ describe("Hero", () => {
     expect(screen.queryByRole("button", { name: /pause|reset/i })).not.toBeInTheDocument();
     expect(screen.queryByText("HridhAi Hackathon")).not.toBeInTheDocument();
     expect(screen.queryByText("The Codex")).not.toBeInTheDocument();
+  });
+
+  it("renders primary statement and description immediately without typewriter lag and wires the Index shortcut", () => {
+    const openPaletteSpy = vi.fn();
+    window.addEventListener("sts:open-command-palette", openPaletteSpy);
+
+    render(<Hero />);
+
+    expect(screen.getByText(profile.statement)).toBeInTheDocument();
+    expect(screen.getByText(profile.description)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Open universal command index/i }));
+    expect(openPaletteSpy).toHaveBeenCalledOnce();
+    window.removeEventListener("sts:open-command-palette", openPaletteSpy);
   });
 });
 

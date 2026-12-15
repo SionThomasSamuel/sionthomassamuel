@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import {
@@ -81,6 +81,99 @@ function InvalidateBridge({
   useEffect(() => {
     if (active) invalidate();
   }, [active, invalidate]);
+  return null;
+}
+
+/**
+ * Isolates individual lazily-loaded 3D stage layers so a transient chunk failure
+ * degrades gracefully without crashing the entire <Canvas> tree.
+ */
+class StageErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/**
+ * Procedural PBR studio IBL rig (zero external HDR fetches, zero JSM sub-imports) + WebGL context-loss guard.
+ * Synthesizes an obsidian-and-champagne architectural softbox room via pure THREE + PMREMGenerator
+ * so MeshPhysicalMaterial obsidian glass and brushed champagne metals catch authentic highlights.
+ */
+function StudioEnvironmentRig({ isSoftware }: { isSoftware: boolean }) {
+  const { gl, scene, invalidate } = useThree();
+
+  useEffect(() => {
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    try {
+      const pmrem = new THREE.PMREMGenerator(gl);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color("#09090E");
+
+      const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+      const tempMaterials: THREE.Material[] = [];
+
+      const addPanel = (
+        color: string,
+        intensity: number,
+        pos: [number, number, number],
+        scale: [number, number, number],
+      ) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(intensity),
+          toneMapped: false,
+        });
+        tempMaterials.push(mat);
+        const mesh = new THREE.Mesh(boxGeo, mat);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        mesh.scale.set(scale[0], scale[1], scale[2]);
+        envScene.add(mesh);
+      };
+
+      // Architectural 3-point softbox strips: warm champagne overhead key, alabaster fill, cool platinum rim
+      addPanel("#F5DFA9", 3.2, [5, 7, 5], [7, 0.25, 5]);
+      addPanel("#FFF8EA", 2.2, [-6, 4, 6], [4.5, 3.2, 0.25]);
+      addPanel("#CBD5E1", 2.4, [-6, -1.5, -7], [6, 2.6, 0.25]);
+      addPanel("#E2C07D", 1.8, [7, -2.5, -4], [0.25, 4.5, 6]);
+      addPanel("#3B3224", 0.9, [0, -6.5, 0], [12, 0.25, 12]);
+
+      envTarget = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envTarget.texture;
+      scene.environmentIntensity = isSoftware ? 0.55 : 0.82;
+
+      boxGeo.dispose();
+      tempMaterials.forEach((m) => m.dispose());
+      pmrem.dispose();
+      invalidate();
+    } catch {
+      // Safe fallback if a WebGL context refuses PMREM generation
+    }
+
+    const canvas = gl.domElement;
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+    };
+    const onContextRestored = () => {
+      invalidate();
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextrestored", onContextRestored);
+
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
+      if (envTarget) {
+        if (scene.environment === envTarget.texture) {
+          scene.environment = null;
+        }
+        envTarget.dispose();
+      }
+    };
+  }, [gl, invalidate, isSoftware, scene]);
+
   return null;
 }
 
@@ -266,8 +359,9 @@ function WorldCameraRig({
   return (
     <>
       <fogExp2 attach="fog" args={["#050507", 0.022]} />
-      <hemisphereLight args={["#F5E5C2", "#0D0C14", 0.88]} />
+      <hemisphereLight args={["#F5E5C2", "#0D0C14", 0.84]} />
       <directionalLight position={[5, 6, 8]} intensity={1.55} color="#FFF8EA" />
+      <directionalLight position={[-7, -2, -10]} intensity={0.72} color="#CBD5E1" />
       <pointLight
         ref={cursorLightRef}
         position={[2, 1, 4.2]}
@@ -435,7 +529,7 @@ export default function World({
       aria-hidden="true"
     >
       <Canvas
-        dpr={[1, gpuProfile.maxDpr]}
+        dpr={[1, Math.min(gpuProfile.maxDpr, 2)]}
         frameloop="demand"
         camera={{ position: [0, 0, 8], fov: 50 }}
         gl={{
@@ -449,7 +543,9 @@ export default function World({
         }}
         onCreated={({ gl, scene, camera }) => {
           gl.setPixelRatio(
-            gpuProfile.isSoftware ? 1 : Math.max(1, window.devicePixelRatio || 1),
+            gpuProfile.isSoftware
+              ? 1
+              : Math.min(Math.max(1, window.devicePixelRatio || 1), gpuProfile.maxDpr, 2),
           );
           if (!gpuProfile.isSoftware) {
             try {
@@ -467,40 +563,47 @@ export default function World({
           }}
           active={animated}
         />
+        <StudioEnvironmentRig isSoftware={gpuProfile.isSoftware} />
         <WorldCameraRig input={input} runtime={runtime} reduce={stopped} />
 
         {/* Stage 1: Interactive Gold-Meridian Topography Map Floor (loads first) */}
-        <Suspense fallback={null}>
-          <LazyTerrainMapLayer
-            runtime={runtime}
-            profile={gpuProfile}
-            reduce={stopped}
-            onReady={handleMapReady}
-          />
-        </Suspense>
-
-        {/* Stage 2: Warp Tunnel & Parting Portal Gates (loads only after Stage 1 draws) */}
-        {warpAllowed && (
+        <StageErrorBoundary>
           <Suspense fallback={null}>
-            <LazyWarpTunnelLayer
+            <LazyTerrainMapLayer
               runtime={runtime}
               profile={gpuProfile}
               reduce={stopped}
-              onReady={handleWarpReady}
+              onReady={handleMapReady}
             />
           </Suspense>
+        </StageErrorBoundary>
+
+        {/* Stage 2: Warp Tunnel & Parting Portal Gates (loads only after Stage 1 draws) */}
+        {warpAllowed && (
+          <StageErrorBoundary>
+            <Suspense fallback={null}>
+              <LazyWarpTunnelLayer
+                runtime={runtime}
+                profile={gpuProfile}
+                reduce={stopped}
+                onReady={handleWarpReady}
+              />
+            </Suspense>
+          </StageErrorBoundary>
         )}
 
         {/* Stage 3: Atmosphere Engine — Dust Constellation & Floating Crystal Monoliths (loads only after Stage 2 draws) */}
         {atmosphereAllowed && (
-          <Suspense fallback={null}>
-            <LazyAtmosphereEngineLayer
-              runtime={runtime}
-              profile={gpuProfile}
-              reduce={stopped}
-              onReady={handleAtmosphereReady}
-            />
-          </Suspense>
+          <StageErrorBoundary>
+            <Suspense fallback={null}>
+              <LazyAtmosphereEngineLayer
+                runtime={runtime}
+                profile={gpuProfile}
+                reduce={stopped}
+                onReady={handleAtmosphereReady}
+              />
+            </Suspense>
+          </StageErrorBoundary>
         )}
       </Canvas>
     </div>

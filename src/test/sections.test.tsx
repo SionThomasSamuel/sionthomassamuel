@@ -271,7 +271,21 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     // Clicking the 3D cube advances to the next face and highlights the corresponding Dossier card
     fireEvent.click(cube);
     expect(pillars[1]).toHaveAttribute("aria-selected", "true");
+    expect(pillars[1]).toHaveAttribute("tabindex", "0");
+    expect(pillars[0]).toHaveAttribute("tabindex", "-1");
     expect(container.querySelector(".monolith-cube")).toHaveStyle({ "--cube-yaw": "-90deg" });
+
+    // Arrow key navigation on dossier tab moves roving tabIndex + focus and updates aria-live status
+    if (pillars[1]) {
+      pillars[1].focus();
+      fireEvent.keyDown(pillars[1], { key: "ArrowDown" });
+    }
+    expect(pillars[2]).toHaveAttribute("aria-selected", "true");
+    expect(pillars[2]).toHaveAttribute("tabindex", "0");
+    expect(document.activeElement).toBe(pillars[2]);
+    const liveStatus = screen.getByRole("status");
+    expect(liveStatus).toHaveAttribute("aria-live", "polite");
+    expect(liveStatus).toHaveTextContent(/Leadership face 3 of 4/i);
   });
 
   it("renders Section 08 Future Projects with the Original Thriller Novel editorial spread and no Road to ACM card", () => {
@@ -333,9 +347,38 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
 
     fireEvent.click(readBtn);
     const reopened = await screen.findByRole("dialog");
+
+    // Typography scale control persists in localStorage
+    const scaleGroup = within(reopened).getByRole("group", { name: "Typography scale" });
+    const largeBtn = within(scaleGroup).getByRole("button", { name: "Large text size" });
+    fireEvent.click(largeBtn);
+    expect(largeBtn).toHaveAttribute("aria-pressed", "true");
+    expect(reopened).toHaveAttribute("data-font-scale", "large");
+    expect(window.localStorage.getItem("sts-prologue-font-scale")).toBe("large");
+
+    // Focus Mode toggle dims chrome cleanly
+    const focusBtn = within(reopened).getByRole("button", { name: /Focus/i });
+    fireEvent.click(focusBtn);
+    expect(focusBtn).toHaveAttribute("aria-pressed", "true");
+    expect(reopened).toHaveAttribute("data-focus-mode", "on");
+
+    // Classified Dossier drawer toggles open with structured world files & margin notes
+    const dossierBtn = within(reopened).getByRole("button", { name: /^Dossier$/i });
+    fireEvent.click(dossierBtn);
+    expect(dossierBtn).toHaveAttribute("aria-expanded", "true");
+    const dossier = within(reopened).getByRole("complementary", { name: "Classified world dossier" });
+    expect(within(dossier).getByText("New Hyderabad")).toBeInTheDocument();
+    expect(within(dossier).getByText("The Security Administrator")).toBeInTheDocument();
+    expect(within(dossier).getByText("The Silver Tie Clip")).toBeInTheDocument();
+    expect(within(dossier).getByText("The Command Centre")).toBeInTheDocument();
+
+    // Confirm strictly Obsidian dark reading room with no light/paper theme toggle
+    expect(within(reopened).queryByRole("button", { name: /Paper|Sepia|Light/i })).not.toBeInTheDocument();
+
     fireEvent.click(within(reopened).getByRole("button", { name: "Close prologue reader" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(document.body.style.overflow).toBe("");
+    window.localStorage.clear();
   });
 
   it("renders all five Beyond Academics cards with zero school or Gaudium references", () => {
@@ -357,13 +400,22 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
 
     expect(screen.queryByRole("button", { name: /^Grid$/i })).not.toBeInTheDocument();
     const deck = screen.getByRole("region", { name: "Beyond Academics 3D card deck" });
-    expect(screen.getByRole("tab", { name: "Diplomathon" })).toHaveAttribute("aria-selected", "true");
+    const diplomathonTab = screen.getByRole("tab", { name: "Diplomathon" });
+    const basketballTab = screen.getByRole("tab", { name: "Basketball" });
+    expect(diplomathonTab).toHaveAttribute("aria-selected", "true");
+    expect(diplomathonTab).toHaveAttribute("tabindex", "0");
+    expect(basketballTab).toHaveAttribute("tabindex", "-1");
 
     fireEvent.keyDown(deck, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "Basketball" })).toHaveAttribute("aria-selected", "true");
+    expect(basketballTab).toHaveAttribute("aria-selected", "true");
+    expect(basketballTab).toHaveAttribute("tabindex", "0");
+    expect(diplomathonTab).toHaveAttribute("tabindex", "-1");
+    const deckLive = screen.getByRole("status");
+    expect(deckLive).toHaveAttribute("aria-live", "polite");
+    expect(deckLive).toHaveTextContent(/Beyond Academics card 2 of 5: Basketball/i);
 
     fireEvent.keyDown(deck, { key: "ArrowLeft" });
-    expect(screen.getByRole("tab", { name: "Diplomathon" })).toHaveAttribute("aria-selected", "true");
+    expect(diplomathonTab).toHaveAttribute("aria-selected", "true");
   });
 
   it("applies distinct directional chapter choreography and overflow-x-clip across Sections 02 through 08", () => {

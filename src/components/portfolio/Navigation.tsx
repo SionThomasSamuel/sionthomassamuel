@@ -97,7 +97,7 @@ const ChapterWaypointRail = memo(function ChapterWaypointRail() {
               }
             }}
             style={{ "--i": idx } as CSSProperties}
-            className="chapter-waypoint pointer-events-auto group relative flex h-7 items-center justify-end focus-visible:outline-none"
+            className="chapter-waypoint pointer-events-auto group relative flex h-7 items-center justify-end rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050507]"
           >
             {/* Inactive Hover Preview Pill (slides out cleanly on hover/focus) */}
             <span
@@ -217,7 +217,7 @@ function MobileNavList({ active, onNavigate }: { active: string; onNavigate?: ()
               href={`#${n.id}`}
               onClick={onNavigate}
               aria-current={isActive ? "location" : undefined}
-              className={`ripple group relative flex min-h-11 items-center gap-4 rounded-xl px-3.5 text-sm transition-colors duration-300 ${
+              className={`ripple group relative flex min-h-11 items-center gap-4 rounded-xl px-3.5 text-sm transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
                 isActive
                   ? "bg-primary/12 text-foreground ring-1 ring-primary/35"
                   : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
@@ -248,7 +248,7 @@ function MobileSocials() {
             target="_blank"
             rel="noopener noreferrer"
             data-cursor="OPEN"
-            className="btn-champagne inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#0F0F13]/80 px-3 py-1.5 font-mono text-[11px] text-muted-foreground hover:text-primary"
+            className="btn-champagne inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#0F0F13]/80 px-3.5 py-2 font-mono text-[11px] text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
           >
             {s.label} <ArrowUpRight className="size-3" aria-hidden="true" />
           </a>
@@ -305,8 +305,8 @@ export const Navigation = memo(function Navigation() {
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4 sm:px-6">
-        <div className="nav-pill-enter pointer-events-auto mx-auto flex h-13 w-full max-w-5xl items-center justify-between gap-4 rounded-full border border-white/[0.11] bg-[#08080C]/94 px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_40px_-14px_rgba(0,0,0,0.92)] sm:px-5">
+      <header className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-40 px-3 sm:top-4 sm:px-6">
+        <div className="nav-pill-enter pointer-events-auto mx-auto flex h-12 w-full max-w-5xl items-center justify-between gap-2 rounded-full border border-white/[0.11] bg-[#08080C]/94 px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_40px_-14px_rgba(0,0,0,0.92)] sm:h-13 sm:gap-4 sm:px-5">
           {/* Left Zone: Monogram (rendered strictly once in the navbar) */}
           <a
             href="#home"
@@ -316,7 +316,7 @@ export const Navigation = memo(function Navigation() {
               e.preventDefault();
               inertialScrollToId("home");
             }}
-            className="magnetic ripple group flex size-9 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-95"
+            className="magnetic ripple group flex size-11 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-9"
             aria-label={`${profile.name}, back to top`}
           >
             <BrandMark decorative className="w-7 shrink-0" />
@@ -342,7 +342,7 @@ export const Navigation = memo(function Navigation() {
                     soundEngine.playMechanicalSwitch();
                     inertialScrollToId(n.id);
                   }}
-                  className={`magnetic ripple group relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-[color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 active:scale-95 lg:px-3 ${
+                  className={`magnetic ripple group relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-[color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 lg:px-3 ${
                     isActive
                       ? "bg-primary/16 text-primary ring-1 ring-primary/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_16px_-4px_rgba(226,192,125,0.4)]"
                       : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
@@ -370,7 +370,7 @@ export const Navigation = memo(function Navigation() {
           </nav>
 
           {/* Right Zone: Command Index Trigger + Compact GitHub, Chess.com, Lichess, and World Chess Icon Buttons + Mobile Menu Trigger */}
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -381,7 +381,7 @@ export const Navigation = memo(function Navigation() {
               title="Command Index (⌘K / Ctrl+K)"
               data-cursor="OPEN"
               data-sound-own="true"
-              className="btn-champagne magnetic ripple hidden h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.11] bg-[#0F0F14]/90 px-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-[transform,color,border-color] duration-150 hover:-translate-y-0.5 hover:border-primary/65 hover:text-primary active:scale-95 sm:inline-flex"
+              className="btn-champagne magnetic ripple hidden h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.11] bg-[#0F0F14]/90 px-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-[transform,color,border-color] duration-150 hover:-translate-y-0.5 hover:border-primary/65 hover:text-primary active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:inline-flex"
             >
               <Command className="size-3 text-primary" aria-hidden="true" />
               <span>K</span>
@@ -396,13 +396,13 @@ export const Navigation = memo(function Navigation() {
                 data-cursor="OPEN"
                 aria-label={`${s.label} profile`}
                 title={s.label}
-                className="btn-champagne magnetic ripple grid size-8.5 shrink-0 place-items-center rounded-full border border-white/[0.1] bg-[#0F0F14]/90 text-muted-foreground transition-[transform,color,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:scale-105 hover:border-primary/65 hover:text-primary active:scale-95"
+                className="btn-champagne magnetic ripple grid min-h-11 min-w-10 shrink-0 place-items-center rounded-full border border-white/[0.1] bg-[#0F0F14]/90 text-muted-foreground transition-[transform,color,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:scale-105 hover:border-primary/65 hover:text-primary active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-0 sm:min-w-0 sm:size-8.5"
               >
                 <NavSocialIcon label={s.label} />
               </a>
             ))}
 
-            <div className="ml-1 flex items-center gap-2 md:hidden">
+            <div className="ml-0.5 flex items-center gap-2 md:hidden">
               <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-primary sm:inline">
                 {String(currentIndex + 1).padStart(2, "0")} · {current?.label}
               </span>
@@ -415,7 +415,7 @@ export const Navigation = memo(function Navigation() {
                 aria-label="Open menu"
                 aria-expanded={open}
                 aria-controls="mobile-nav"
-                className="btn-champagne grid size-9 place-items-center rounded-full border border-white/[0.08] bg-[#0F0F13]/80 text-foreground"
+                className="btn-champagne grid size-11 place-items-center rounded-full border border-white/[0.08] bg-[#0F0F13]/80 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
               >
                 <Menu className="size-4" aria-hidden="true" />
               </Button>
@@ -443,7 +443,7 @@ export const Navigation = memo(function Navigation() {
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation"
-          className={`absolute inset-y-0 right-0 flex w-[min(340px,88vw)] flex-col justify-between border-l border-white/[0.08] bg-[#09090D]/95 p-6 backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`absolute inset-y-0 right-0 flex w-[min(340px,88vw)] flex-col justify-between border-l border-white/[0.08] bg-[#09090D]/95 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             open ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -458,7 +458,7 @@ export const Navigation = memo(function Navigation() {
                 onClick={() => setOpen(false)}
                 aria-label="Close menu"
                 tabIndex={open ? 0 : -1}
-                className="btn-champagne grid size-10 place-items-center rounded-full border border-white/[0.08] bg-[#0F0F13]/80"
+                className="btn-champagne grid size-11 place-items-center rounded-full border border-white/[0.08] bg-[#0F0F13]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
               >
                 <X className="size-4" aria-hidden="true" />
               </Button>
@@ -476,7 +476,7 @@ export const Navigation = memo(function Navigation() {
                 setPaletteOpen(true);
               }}
               data-sound-own="true"
-              className="btn-gold-glass flex min-h-10 w-full cursor-pointer items-center justify-between rounded-xl px-3.5 font-mono text-[11px] uppercase tracking-[0.18em] text-foreground"
+              className="btn-gold-glass flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl px-3.5 font-mono text-[11px] uppercase tracking-[0.18em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
             >
               <span className="inline-flex items-center gap-2">
                 <Command className="size-3.5 text-primary" aria-hidden="true" />

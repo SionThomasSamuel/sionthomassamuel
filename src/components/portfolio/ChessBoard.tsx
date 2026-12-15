@@ -1,9 +1,35 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  lazy,
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { createPortal } from "react-dom";
+import { ClientOnly } from "@tanstack/react-router";
 import { Chess, type Square as ChessJsSquare } from "chess.js";
-import { ArrowUpDown, CheckCircle2, Cpu, Eye, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
+import {
+  ArrowUpDown,
+  Box,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Cpu,
+  Eye,
+  Lightbulb,
+  RotateCcw,
+  Undo2,
+} from "lucide-react";
 import {
   applyMove,
+  CHESS_PUZZLES,
+  computeMaterialState,
   fenToBoard,
   FILES,
   getLegalMoves,
@@ -26,10 +52,25 @@ import {
   type EngineEvaluation,
 } from "@/lib/stockfish";
 import { soundEngine } from "@/lib/sound";
+import { loadChessBoard3DChunk } from "@/lib/idlePrefetch";
+
+const LazyChessBoard3D = lazy(loadChessBoard3DChunk);
 
 type Mode = "puzzle" | "sandbox";
+type BoardView = "2d" | "3d";
 type FeedbackTone = "neutral" | "hint" | "error" | "success";
 type PromotionChoice = "q" | "r" | "b" | "n";
+
+const SOLVED_PUZZLES_STORAGE_KEY = "sts-chess-solved-puzzles";
+
+const CAPTURED_GLYPHS: Record<PieceType, string> = {
+  k: "♚",
+  q: "♛",
+  r: "♜",
+  b: "♝",
+  n: "♞",
+  p: "♟",
+};
 
 type DragState = {
   from: Square;
@@ -42,7 +83,11 @@ type DragState = {
   hoverSq: Square | null;
   wasAlreadySelected: boolean;
   pointerId: number;
+  pointerType: string;
 };
+
+/** Upward offset (px) applied to touch-dragged chess pieces so a finger never hides the piece or target square. */
+const TOUCH_DRAG_LIFT_PX = 56;
 
 /** Maps centipawn/mate evaluation to White's visual share [0.04 .. 0.96] and concise label. */
 function formatEvalBar(ev: EngineEvaluation): { whiteShare: number; label: string; whiteFavored: boolean } {
@@ -216,6 +261,9 @@ function describeSandboxState(
 
 export const ChessBoard = memo(function ChessBoard() {
   const [mode, setMode] = useState<Mode>("puzzle");
+  const [boardView, setBoardView] = useState<BoardView>("2d");
+  const [activePuzzleIndex, setActivePuzzleIndex] = useState(0);
+  const [solvedPuzzleIds, setSolvedPuzzleIds] = useState<string[]>([]);
   const [flipped, setFlipped] = useState(false);
   const [board, setBoard] = useState<BoardMap>(() => fenToBoard(SIGNATURE_PUZZLE.fen));
   const [turn, setTurn] = useState<Color>(SIGNATURE_PUZZLE.turn);
@@ -240,6 +288,9 @@ export const ChessBoard = memo(function ChessBoard() {
   const [canUndo, setCanUndo] = useState(false);
   const [evaluation, setEvaluation] = useState<EngineEvaluation>({ type: "mate", value: 2 });
   const [dragState, setDragState] = useState<DragState | null>(null);
+  const [pgnCopied, setPgnCopied] = useState(false);
+
+  const activePuzzle = CHESS_PUZZLES[activePuzzleIndex] ?? SIGNATURE_PUZZLE;
 
   const chessRef = useRef<Chess>(new Chess());
   const engineRef = useRef<StockfishController | null>(null);
@@ -248,6 +299,40 @@ export const ChessBoard = memo(function ChessBoard() {
   const dragRef = useRef<DragState | null>(null);
   const pointerConsumedClickRef = useRef<Square | null>(null);
   const pointerClickClearTimerRef = useRef<number | null>(null);
+  const pgnCopyTimerRef = useRef<number | null>(null);
+  const moveLogScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SOLVED_PUZZLES_STORAGE_KEY);
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const validIds = parsed.filter(
+          (id): id is string =>
+            typeof id === "string" && CHESS_PUZZLES.some((puzzle) => puzzle.id === id),
+        );
+        if (validIds.length > 0) {
+          setSolvedPuzzleIds(validIds);
+        }
+      }
+    } catch {
+      // Ignore storage access failures in restricted browsing contexts.
+    }
+  }, []);
+
+  const recordPuzzleSolved = useCallback((puzzleId: string) => {
+    setSolvedPuzzleIds((prev) => {
+      if (prev.includes(puzzleId)) return prev;
+      const next = [...prev, puzzleId];
+      try {
+        window.localStorage.setItem(SOLVED_PUZZLES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  }, []);
 
   const markPointerConsumedClick = useCallback((sq: Square | null) => {
     pointerConsumedClickRef.current = sq;
@@ -281,10 +366,18 @@ export const ChessBoard = memo(function ChessBoard() {
       if (pointerClickClearTimerRef.current !== null) {
         window.clearTimeout(pointerClickClearTimerRef.current);
       }
+      if (pgnCopyTimerRef.current !== null) {
+        window.clearTimeout(pgnCopyTimerRef.current);
+      }
       engineRef.current?.terminate();
       engineRef.current = null;
     };
   }, [clearPendingTimers]);
+
+  useEffect(() => {
+    if (mode !== "sandbox" || !moveLogScrollRef.current) return;
+    moveLogScrollRef.current.scrollLeft = moveLogScrollRef.current.scrollWidth;
+  }, [mode, moveLog.length]);
 
   const legalTargets = useMemo(() => {
     if (!selected) return [];
@@ -425,6 +518,39 @@ export const ChessBoard = memo(function ChessBoard() {
     [clearPendingTimers, triggerEngineTurn],
   );
 
+  const loadPuzzleByIndex = useCallback(
+    (index: number) => {
+      const normalized = ((index % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
+      const target = CHESS_PUZZLES[normalized] ?? SIGNATURE_PUZZLE;
+      clearPendingTimers();
+      gameEpochRef.current += 1;
+      engineRef.current?.cancelSearch();
+      dragRef.current = null;
+      setDragState(null);
+      setEngineThinking(false);
+      setPendingPromotion(null);
+      setCheckedKingSq(null);
+      setPgnCopied(false);
+
+      setMode("puzzle");
+      setActivePuzzleIndex(normalized);
+      setFlipped(false);
+      setSelected(null);
+      setLastMove(null);
+      setHintSquare(null);
+      setMoveLog([]);
+      setBoard(fenToBoard(target.fen));
+      setTurn(target.turn);
+      setPuzzleStep(0);
+      setSolved(false);
+      setSandboxGameOver(false);
+      setCanUndo(false);
+      setEvaluation({ type: "mate", value: 2 });
+      setFeedback({ text: target.prompt, tone: "neutral" });
+    },
+    [clearPendingTimers],
+  );
+
   const resetForMode = useCallback(
     (targetMode: Mode) => {
       clearPendingTimers();
@@ -435,28 +561,57 @@ export const ChessBoard = memo(function ChessBoard() {
       setEngineThinking(false);
       setPendingPromotion(null);
       setCheckedKingSq(null);
+      setPgnCopied(false);
 
       if (targetMode === "puzzle") {
-        setMode("puzzle");
-        setFlipped(false);
-        setSelected(null);
-        setLastMove(null);
-        setHintSquare(null);
-        setMoveLog([]);
-        setBoard(fenToBoard(SIGNATURE_PUZZLE.fen));
-        setTurn(SIGNATURE_PUZZLE.turn);
-        setPuzzleStep(0);
-        setSolved(false);
-        setSandboxGameOver(false);
-        setCanUndo(false);
-        setEvaluation({ type: "mate", value: 2 });
-        setFeedback({ text: SIGNATURE_PUZZLE.prompt, tone: "neutral" });
+        loadPuzzleByIndex(activePuzzleIndex);
       } else {
         startSandboxGame(playerColor, difficulty);
       }
     },
-    [clearPendingTimers, difficulty, playerColor, startSandboxGame],
+    [activePuzzleIndex, clearPendingTimers, difficulty, loadPuzzleByIndex, playerColor, startSandboxGame],
   );
+
+  const handleCopyPgn = useCallback(() => {
+    if (mode !== "sandbox") return;
+    const pgn = chessRef.current.pgn().trim();
+    if (!pgn) return;
+
+    const markCopied = () => {
+      setPgnCopied(true);
+      if (pgnCopyTimerRef.current !== null) {
+        window.clearTimeout(pgnCopyTimerRef.current);
+      }
+      pgnCopyTimerRef.current = window.setTimeout(() => {
+        setPgnCopied(false);
+        pgnCopyTimerRef.current = null;
+      }, 2200);
+    };
+
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(pgn).then(markCopied).catch(() => {
+        markCopied();
+      });
+      return;
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.value = pgn;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    try {
+      textarea.select();
+      if (typeof document.execCommand === "function" && document.execCommand("copy")) {
+        markCopied();
+      }
+    } catch {
+      // Ignore copy failure in restricted environments.
+    } finally {
+      document.body.removeChild(textarea);
+    }
+  }, [mode]);
 
   const handleDifficultyChange = (nextDifficulty: DifficultyId) => {
     setDifficulty(nextDifficulty);
@@ -554,7 +709,7 @@ export const ChessBoard = memo(function ChessBoard() {
 
   const handleHint = () => {
     if (mode !== "puzzle" || solved) return;
-    const step = SIGNATURE_PUZZLE.steps[puzzleStep];
+    const step = activePuzzle.steps[puzzleStep];
     if (!step) return;
     setSelected(step.playerFrom);
     setHintSquare(step.playerFrom);
@@ -567,11 +722,11 @@ export const ChessBoard = memo(function ChessBoard() {
     setSelected(null);
     setHintSquare(null);
 
-    const step0 = SIGNATURE_PUZZLE.steps[0];
-    const step1 = SIGNATURE_PUZZLE.steps[1];
+    const step0 = activePuzzle.steps[0];
+    const step1 = activePuzzle.steps[1];
     if (!step0 || !step1) return;
 
-    const startBoard = fenToBoard(SIGNATURE_PUZZLE.fen);
+    const startBoard = fenToBoard(activePuzzle.fen);
     const afterWhite1 = applyMove(startBoard, step0.playerFrom, step0.playerTo);
     const afterBlack1 =
       step0.replyFrom && step0.replyTo
@@ -586,18 +741,18 @@ export const ChessBoard = memo(function ChessBoard() {
     if (prefersReduced) {
       setBoard(afterWhite2);
       setLastMove({ from: step1.playerFrom, to: step1.playerTo });
-      setPuzzleStep(SIGNATURE_PUZZLE.steps.length);
+      setPuzzleStep(activePuzzle.steps.length);
       setSolved(true);
       setTurn("b");
       setMoveLog([step0.playerSan, step0.replySan ?? "", step1.playerSan].filter(Boolean));
-      setFeedback({ text: "Solution: 1. Qb8+! Nxb8 2. Rd8# (Checkmate).", tone: "success" });
+      setFeedback({ text: activePuzzle.solutionSummary, tone: "success" });
       return;
     }
 
     setBoard(afterWhite1);
     setLastMove({ from: step0.playerFrom, to: step0.playerTo });
     setMoveLog([step0.playerSan]);
-    setFeedback({ text: "Solution: 1. Qb8+!, deflecting the d7 knight.", tone: "hint" });
+    setFeedback({ text: activePuzzle.solutionIntro, tone: "hint" });
 
     const t1 = window.setTimeout(() => {
       setBoard(afterBlack1);
@@ -605,18 +760,18 @@ export const ChessBoard = memo(function ChessBoard() {
         setLastMove({ from: step0.replyFrom, to: step0.replyTo });
       }
       setMoveLog([step0.playerSan, step0.replySan ?? ""].filter(Boolean));
-      setFeedback({ text: "1... Nxb8, Black's only legal reply.", tone: "hint" });
+      setFeedback({ text: activePuzzle.solutionReplyNote, tone: "hint" });
     }, 550);
 
     const t2 = window.setTimeout(() => {
       setBoard(afterWhite2);
       setLastMove({ from: step1.playerFrom, to: step1.playerTo });
-      setPuzzleStep(SIGNATURE_PUZZLE.steps.length);
+      setPuzzleStep(activePuzzle.steps.length);
       setSolved(true);
       setTurn("b");
       setEvaluation({ type: "mate", value: 0 });
       setMoveLog([step0.playerSan, step0.replySan ?? "", step1.playerSan].filter(Boolean));
-      setFeedback({ text: "Solution: 1. Qb8+! Nxb8 2. Rd8# (Checkmate).", tone: "success" });
+      setFeedback({ text: activePuzzle.solutionSummary, tone: "success" });
     }, 1150);
 
     timersRef.current.push(t1, t2);
@@ -624,9 +779,17 @@ export const ChessBoard = memo(function ChessBoard() {
 
   useEffect(() => {
     const onFreePlayEvent = () => resetForMode("sandbox");
+    const onPuzzleEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ index?: number }>).detail;
+      loadPuzzleByIndex(typeof detail?.index === "number" ? detail.index : 0);
+    };
     window.addEventListener("sts:chess-freeplay", onFreePlayEvent);
-    return () => window.removeEventListener("sts:chess-freeplay", onFreePlayEvent);
-  }, [resetForMode]);
+    window.addEventListener("sts:chess-puzzle", onPuzzleEvent);
+    return () => {
+      window.removeEventListener("sts:chess-freeplay", onFreePlayEvent);
+      window.removeEventListener("sts:chess-puzzle", onPuzzleEvent);
+    };
+  }, [loadPuzzleByIndex, resetForMode]);
 
   const getLegalTargetsFor = useCallback(
     (sq: Square): Square[] => {
@@ -647,7 +810,7 @@ export const ChessBoard = memo(function ChessBoard() {
   const attemptMove = useCallback(
     (fromSq: Square, toSq: Square) => {
       if (mode === "puzzle") {
-        const expected = SIGNATURE_PUZZLE.steps[puzzleStep];
+        const expected = activePuzzle.steps[puzzleStep];
         if (!expected) return;
 
         if (fromSq === expected.playerFrom && toSq === expected.playerTo) {
@@ -691,6 +854,7 @@ export const ChessBoard = memo(function ChessBoard() {
             setTurn("b");
             setEvaluation({ type: "mate", value: 0 });
             setFeedback({ text: expected.successText, tone: "success" });
+            recordPuzzleSolved(activePuzzle.id);
             soundEngine.playDrawerChime();
           }
         } else {
@@ -698,8 +862,8 @@ export const ChessBoard = memo(function ChessBoard() {
           setFeedback({
             text:
               puzzleStep === 0
-                ? "Not the winning tactic. Look for a forcing queen check on the 8th rank."
-                : "Not quite. The d-file is open for an immediate checkmate.",
+                ? activePuzzle.wrongStepHints[0]
+                : activePuzzle.wrongStepHints[1],
             tone: "error",
           });
         }
@@ -716,7 +880,7 @@ export const ChessBoard = memo(function ChessBoard() {
 
       commitSandboxMove(fromSq, toSq);
     },
-    [board, clearPendingTimers, commitSandboxMove, mode, puzzleStep],
+    [activePuzzle, board, clearPendingTimers, commitSandboxMove, mode, puzzleStep, recordPuzzleSolved],
   );
 
   const handleSquareClick = (sq: Square) => {
@@ -753,9 +917,10 @@ export const ChessBoard = memo(function ChessBoard() {
       if (!current || e.pointerId !== current.pointerId) return;
       const dist = Math.hypot(e.clientX - current.startX, e.clientY - current.startY);
       const active = current.active || dist > 5;
+      const liftY = current.pointerType === "touch" ? TOUCH_DRAG_LIFT_PX : 0;
       let hoverSq: Square | null = current.hoverSq;
       if (active) {
-        const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-square]");
+        const hit = document.elementFromPoint(e.clientX, e.clientY - liftY)?.closest<HTMLElement>("[data-square]");
         hoverSq = (hit?.dataset["square"] as Square | undefined) ?? null;
       }
       const next: DragState = {
@@ -787,7 +952,8 @@ export const ChessBoard = memo(function ChessBoard() {
         return;
       }
 
-      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-square]");
+      const liftY = current.pointerType === "touch" ? TOUCH_DRAG_LIFT_PX : 0;
+      const hit = document.elementFromPoint(e.clientX, e.clientY - liftY)?.closest<HTMLElement>("[data-square]");
       const dropSq = ((hit?.dataset["square"] as Square | undefined) ?? current.hoverSq) ?? null;
       markPointerConsumedClick(dropSq ?? current.from);
 
@@ -866,15 +1032,33 @@ export const ChessBoard = memo(function ChessBoard() {
       hoverSq: sq,
       wasAlreadySelected,
       pointerId: event.pointerId,
+      pointerType: event.pointerType || "mouse",
     };
     dragRef.current = initial;
   };
 
   const evalDisplay = useMemo(() => formatEvalBar(evaluation), [evaluation]);
+  const materialState = useMemo(
+    () => (mode === "sandbox" ? computeMaterialState(board) : null),
+    [board, mode],
+  );
+  const sandboxMovePairs = useMemo(() => {
+    if (mode !== "sandbox") return [];
+    const pairs: { moveNumber: number; white: string; black: string | undefined }[] = [];
+    for (let i = 0; i < moveLog.length; i += 2) {
+      pairs.push({
+        moveNumber: Math.floor(i / 2) + 1,
+        white: moveLog[i] ?? "",
+        black: moveLog[i + 1],
+      });
+    }
+    return pairs;
+  }, [mode, moveLog]);
 
   const displayRanks = flipped ? [...RANKS].reverse() : [...RANKS];
   const displayFiles = flipped ? [...FILES].reverse() : [...FILES];
   const activePreset = getDifficultyPreset(difficulty);
+  const activePuzzleSolved = solvedPuzzleIds.includes(activePuzzle.id);
 
   const feedbackColor =
     feedback.tone === "success"
@@ -892,50 +1076,144 @@ export const ChessBoard = memo(function ChessBoard() {
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-primary">
             {mode === "puzzle"
-              ? SIGNATURE_PUZZLE.source
+              ? activePuzzle.source
               : `Stockfish Engine · ${activePreset.label} · ${activePreset.elo}`}
           </p>
           <h3 className="mt-0.5 font-serif text-xl font-semibold text-foreground [text-wrap:balance] sm:text-2xl">
-            {mode === "puzzle" ? SIGNATURE_PUZZLE.title : "Free Play vs Stockfish"}
+            {mode === "puzzle" ? activePuzzle.title : "Free Play vs Stockfish"}
           </h3>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Chessboard mode"
-          className="relative grid grid-cols-2 items-center rounded-full border border-white/[0.09] bg-[#070709]/85 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/28 to-[#D4AF37]/14 ring-1 ring-[#E5C17B]/58 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-6px_rgba(212,175,55,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)] will-change-transform"
-            style={{ transform: `translate3d(${mode === "puzzle" ? 0 : 100}%, 0, 0)` }}
-          />
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "puzzle"}
-            data-cursor="PLAY"
-            onClick={() => resetForMode("puzzle")}
-            className={`relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
-              mode === "puzzle" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-            }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Board view perspective"
+            className="inline-flex items-center rounded-full border border-white/[0.09] bg-[#070709]/85 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
           >
-            Tactical Puzzle
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "sandbox"}
-            data-cursor="PLAY"
-            onClick={() => resetForMode("sandbox")}
-            className={`relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
-              mode === "sandbox" ? "text-primary" : "text-muted-foreground hover:text-foreground"
-            }`}
+            <button
+              type="button"
+              aria-pressed={boardView === "2d"}
+              onClick={() => setBoardView("2d")}
+              className={`min-h-11 rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
+                boardView === "2d"
+                  ? "bg-primary/18 text-primary ring-1 ring-primary/45"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              2D
+            </button>
+            <button
+              type="button"
+              aria-pressed={boardView === "3d"}
+              onClick={() => setBoardView("3d")}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
+                boardView === "3d"
+                  ? "bg-primary/18 text-primary ring-1 ring-primary/45"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Box className="size-3" aria-hidden="true" />
+              <span>3D</span>
+            </button>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Chessboard mode"
+            className="relative grid grid-cols-2 items-center rounded-full border border-white/[0.09] bg-[#070709]/85 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
           >
-            Free Play
-          </button>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/28 to-[#D4AF37]/14 ring-1 ring-[#E5C17B]/58 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-6px_rgba(212,175,55,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)] will-change-transform"
+              style={{ transform: `translate3d(${mode === "puzzle" ? 0 : 100}%, 0, 0)` }}
+            />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "puzzle"}
+              data-cursor="PLAY"
+              onClick={() => resetForMode("puzzle")}
+              className={`relative z-10 min-h-11 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
+                mode === "puzzle" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Tactical Puzzle
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "sandbox"}
+              data-cursor="PLAY"
+              onClick={() => resetForMode("sandbox")}
+              className={`relative z-10 min-h-11 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
+                mode === "sandbox" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Free Play
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Puzzle Gallery Switcher & Solved Streak (Tactical Puzzle Mode) */}
+      {mode === "puzzle" && (
+        <div
+          aria-label="Tactical puzzle gallery"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.07] pb-3.5"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em]">
+            <span className="tabular-nums text-primary">
+              {String(activePuzzleIndex + 1).padStart(2, "0")} / {String(CHESS_PUZZLES.length).padStart(2, "0")}
+            </span>
+            <span className="text-white/25" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-foreground/90">{activePuzzle.difficulty}</span>
+            <span className="text-white/25" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-muted-foreground">{activePuzzle.motif}</span>
+            {activePuzzleSolved && (
+              <>
+                <span className="text-white/25" aria-hidden="true">
+                  ·
+                </span>
+                <span className="inline-flex items-center gap-1 text-primary">
+                  <Check className="size-3" aria-hidden="true" />
+                  Solved
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span
+              aria-label={`Puzzles solved: ${solvedPuzzleIds.length} of ${CHESS_PUZZLES.length}`}
+              className="font-mono text-[10px] uppercase tabular-nums tracking-[0.16em] text-faint"
+            >
+              {solvedPuzzleIds.length}/{CHESS_PUZZLES.length} Solved
+            </span>
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Previous puzzle"
+                onClick={() => loadPuzzleByIndex(activePuzzleIndex - 1)}
+                className="inline-flex size-11 items-center justify-center rounded-lg border border-white/[0.1] bg-[#0B0B10] text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-9"
+              >
+                <ChevronLeft className="size-4 sm:size-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next puzzle"
+                onClick={() => loadPuzzleByIndex(activePuzzleIndex + 1)}
+                className="inline-flex size-11 items-center justify-center rounded-lg border border-white/[0.1] bg-[#0B0B10] text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-9"
+              >
+                <ChevronRight className="size-4 sm:size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Free Play Stockfish Match Setup: Color Picker + Difficulty Selector */}
       {mode === "sandbox" && (
@@ -954,7 +1232,7 @@ export const ChessBoard = memo(function ChessBoard() {
                 type="button"
                 aria-pressed={playerColor === "w"}
                 onClick={() => startSandboxGame("w", difficulty)}
-                className={`inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-8 sm:px-2.5 ${
                   playerColor === "w"
                     ? "bg-primary/18 text-primary ring-1 ring-primary/45"
                     : "text-muted-foreground hover:text-foreground"
@@ -970,7 +1248,7 @@ export const ChessBoard = memo(function ChessBoard() {
                 type="button"
                 aria-pressed={playerColor === "b"}
                 onClick={() => startSandboxGame("b", difficulty)}
-                className={`inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-8 sm:px-2.5 ${
                   playerColor === "b"
                     ? "bg-primary/18 text-primary ring-1 ring-primary/45"
                     : "text-muted-foreground hover:text-foreground"
@@ -1004,7 +1282,7 @@ export const ChessBoard = memo(function ChessBoard() {
                     aria-pressed={active}
                     title={`${preset.label} (${preset.elo} ELO)`}
                     onClick={() => handleDifficultyChange(preset.id)}
-                    className={`min-h-8 whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    className={`min-h-11 whitespace-nowrap rounded-md px-3 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-8 sm:px-2.5 ${
                       active
                         ? "bg-primary/18 text-primary ring-1 ring-primary/45"
                         : "text-muted-foreground hover:text-foreground"
@@ -1019,10 +1297,70 @@ export const ChessBoard = memo(function ChessBoard() {
         </div>
       )}
 
+      {/* Free Play Material Balance & Live SAN Move History */}
+      {mode === "sandbox" && materialState && (
+        <div className="mt-3 grid gap-2.5 rounded-xl border border-white/[0.08] bg-[#070709]/65 px-3.5 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-4">
+          {/* Captured Pieces & Net Material Counter */}
+          <div
+            aria-label="Captured pieces and material advantage"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em]"
+          >
+            <span className="text-muted-foreground">Material</span>
+            <span className="tabular-nums text-primary">
+              {materialState.whiteAdvantage === 0
+                ? "Even"
+                : materialState.whiteAdvantage > 0
+                  ? `White +${materialState.whiteAdvantage}`
+                  : `Black +${Math.abs(materialState.whiteAdvantage)}`}
+            </span>
+            {materialState.capturedByWhite.length > 0 && (
+              <span
+                aria-label="Pieces captured by White"
+                className="text-xs tracking-tight text-foreground/80"
+                title="Captured by White"
+              >
+                {materialState.capturedByWhite.map((t) => CAPTURED_GLYPHS[t]).join("")}
+              </span>
+            )}
+            {materialState.capturedByBlack.length > 0 && (
+              <span
+                aria-label="Pieces captured by Black"
+                className="text-xs tracking-tight text-primary/75"
+                title="Captured by Black"
+              >
+                {materialState.capturedByBlack.map((t) => CAPTURED_GLYPHS[t]).join("")}
+              </span>
+            )}
+          </div>
+
+          {/* Scrollable Paired SAN Move History */}
+          <div
+            ref={moveLogScrollRef}
+            aria-label="Move history"
+            className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground sm:justify-end"
+          >
+            {sandboxMovePairs.length === 0 ? (
+              <span className="text-[10px] uppercase tracking-[0.16em] text-faint">
+                SAN Log · Awaiting first move
+              </span>
+            ) : (
+              sandboxMovePairs.map((pair) => (
+                <span key={pair.moveNumber} className="inline-flex shrink-0 items-center gap-1">
+                  <span className="text-faint">{pair.moveNumber}.</span>
+                  <span className="text-foreground/90">{pair.white}</span>
+                  {pair.black && <span className="text-primary/90">{pair.black}</span>}
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Horological Live Status Readout */}
       <div
         role="status"
         aria-live="polite"
+        aria-atomic="true"
         className="mt-4 flex min-h-11 items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#070709]/80 px-3.5 py-2.5 text-xs leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
       >
         <div className={`flex items-start gap-2 ${feedbackColor}`}>
@@ -1102,6 +1440,67 @@ export const ChessBoard = memo(function ChessBoard() {
           </span>
         </div>
 
+        {boardView === "3d" ? (
+          <div data-cursor="PLAY" className="relative flex-1 max-w-[min(100%,512px)]">
+            <ClientOnly
+              fallback={
+                <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-white/[0.1] bg-[#07070B] font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                  Loading 3D Staunton Stage…
+                </div>
+              }
+            >
+              <Suspense
+                fallback={
+                  <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-white/[0.1] bg-[#07070B] font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                    Loading 3D Staunton Stage…
+                  </div>
+                }
+              >
+                <LazyChessBoard3D
+                  board={board}
+                  selected={selected}
+                  legalTargets={legalTargets}
+                  lastMove={lastMove}
+                  hintSquare={hintSquare}
+                  checkedKingSq={mode === "sandbox" ? checkedKingSq : null}
+                  flipped={flipped}
+                  onSquareSelect={handleSquareClick}
+                  onFallbackTo2D={() => setBoardView("2d")}
+                />
+              </Suspense>
+            </ClientOnly>
+
+            {/* Shared Pawn Promotion Picker Overlay (3D Free Play) */}
+            {pendingPromotion && (
+              <div
+                role="dialog"
+                aria-label="Choose pawn promotion piece"
+                className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-[#070709]/85 p-4"
+              >
+                <div className="rounded-xl border border-primary/35 bg-[#111116] p-4 text-center shadow-2xl">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
+                    Promote Pawn
+                  </p>
+                  <div className="mt-3 flex items-center gap-2">
+                    {(["q", "r", "b", "n"] as PromotionChoice[]).map((pType) => (
+                      <button
+                        key={pType}
+                        type="button"
+                        aria-label={`Promote to ${pieceLabel({ color: playerColor, type: pType as PieceType })}`}
+                        onClick={() =>
+                          commitSandboxMove(pendingPromotion.from, pendingPromotion.to, pType)
+                        }
+                        className="flex size-12 items-center justify-center rounded-lg border border-white/[0.12] bg-[#1A1A22] transition-colors hover:border-primary/60 hover:bg-primary/15"
+                      >
+                        <PieceSvg piece={{ color: playerColor, type: pType as PieceType }} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
         <div data-cursor="PLAY" className="chess-board-frame chess-tourbillon-case flex-1 max-w-[min(100%,512px)]">
           {/* Corner Horological Screws */}
           <span className="tourbillon-screw tourbillon-screw-tl" aria-hidden="true" />
@@ -1181,7 +1580,7 @@ export const ChessBoard = memo(function ChessBoard() {
                           isLight ? "chess-sq-light" : "chess-sq-dark"
                         } ${isLast ? "chess-sq-last" : ""} ${isSelected ? "chess-sq-selected" : ""} ${
                           isHint ? "chess-sq-hint" : ""
-                        } ${isDragHover ? "ring-2 ring-inset ring-primary/90" : ""} ${
+                        } ${isDragHover ? "ring-2 ring-inset ring-primary bg-primary/20" : ""} ${
                           isCheckedKing ? "ring-2 ring-inset ring-[#e58b7b] shadow-[inset_0_0_14px_rgba(229,120,100,0.45)]" : ""
                         }`}
                       >
@@ -1199,15 +1598,15 @@ export const ChessBoard = memo(function ChessBoard() {
                         {isTarget && !piece && (
                           <span
                             aria-hidden="true"
-                            className={`pointer-events-none size-[26%] rounded-full shadow-[0_0_10px_rgba(229,193,123,0.45)] ${
-                              isLight ? "bg-[#211D19]/50" : "bg-[#E5C17B]/80"
+                            className={`pointer-events-none size-[30%] rounded-full shadow-[0_0_12px_rgba(229,193,123,0.55)] ${
+                              isLight ? "bg-[#211D19]/60" : "bg-[#E5C17B]/85"
                             }`}
                           />
                         )}
                         {isTarget && piece && (
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-[7%] rounded-full border-[2.5px] border-[#E5C17B] shadow-[0_0_10px_rgba(229,193,123,0.5)]"
+                            className="pointer-events-none absolute inset-[6%] rounded-full border-[3px] border-[#E5C17B] shadow-[0_0_12px_rgba(229,193,123,0.6)]"
                           />
                         )}
                       </button>
@@ -1270,7 +1669,7 @@ export const ChessBoard = memo(function ChessBoard() {
             <span />
           </div>
         </div>
-      </div>
+        )}</div>
 
       {/* Compact Utility Controls */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-4">
@@ -1278,7 +1677,7 @@ export const ChessBoard = memo(function ChessBoard() {
           <button
             type="button"
             onClick={() => resetForMode(mode)}
-            className="btn-champagne inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary"
+            className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9"
           >
             <RotateCcw className="size-3.5 text-muted-foreground" aria-hidden="true" />
             <span>{mode === "sandbox" && sandboxGameOver ? "Play Again" : "Reset Board"}</span>
@@ -1287,7 +1686,7 @@ export const ChessBoard = memo(function ChessBoard() {
           <button
             type="button"
             onClick={() => setFlipped((prev) => !prev)}
-            className="btn-champagne inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary"
+            className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9"
           >
             <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
             <span>Flip Board</span>
@@ -1296,32 +1695,58 @@ export const ChessBoard = memo(function ChessBoard() {
 
         {mode === "puzzle" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleHint}
-              disabled={solved}
-              className="btn-champagne inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/18 disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Lightbulb className="size-3.5 text-primary" aria-hidden="true" />
-              <span>Hint</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleSolution}
-              disabled={solved}
-              className="btn-champagne inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Eye className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              <span>Solution</span>
-            </button>
+            {solved ? (
+              <button
+                type="button"
+                onClick={() => loadPuzzleByIndex(activePuzzleIndex + 1)}
+                className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/40 bg-primary/14 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/22 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9"
+              >
+                <span>Next Tactic</span>
+                <ChevronRight className="size-3.5 text-primary" aria-hidden="true" />
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleHint}
+                  disabled={solved}
+                  className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
+                >
+                  <Lightbulb className="size-3.5 text-primary" aria-hidden="true" />
+                  <span>Hint</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSolution}
+                  disabled={solved}
+                  className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
+                >
+                  <Eye className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span>Solution</span>
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={handleCopyPgn}
+              disabled={moveLog.length === 0}
+              className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/25 bg-primary/[0.08] px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
+            >
+              {pgnCopied ? (
+                <Check className="size-3.5 text-primary" aria-hidden="true" />
+              ) : (
+                <Copy className="size-3.5 text-primary" aria-hidden="true" />
+              )}
+              <span>{pgnCopied ? "Copied PGN" : "Copy PGN"}</span>
+            </button>
+            <button
+              type="button"
               onClick={handleUndoSandboxMove}
               disabled={!canUndo}
-              className="btn-champagne inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary disabled:pointer-events-none disabled:opacity-40"
+              className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
             >
               <Undo2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
               <span>Undo Move</span>
@@ -1335,8 +1760,14 @@ export const ChessBoard = memo(function ChessBoard() {
         createPortal(
           <div
             aria-hidden="true"
+            data-drag-ghost="true"
+            data-touch-lifted={dragState.pointerType === "touch" ? "true" : "false"}
             className="pointer-events-none fixed left-0 top-0 z-[95] flex size-14 items-center justify-center drop-shadow-[0_12px_20px_rgba(0,0,0,0.75)]"
-            style={{ transform: `translate3d(${dragState.x}px, ${dragState.y}px, 0) translate(-50%, -50%) scale(1.12)` }}
+            style={{
+              transform: `translate3d(${dragState.x}px, ${
+                dragState.y - (dragState.pointerType === "touch" ? TOUCH_DRAG_LIFT_PX : 0)
+              }px, 0) translate(-50%, -50%) scale(${dragState.pointerType === "touch" ? 1.24 : 1.12})`,
+            }}
           >
             <PieceSvg piece={dragState.piece} />
           </div>,
