@@ -552,23 +552,20 @@ export const chessResults: ChessResult[] = [
   { title: "Chess.com Blitz Arena", result: "3rd Place", count: "×1" },
 ];
 
-export type TournamentFilterId = "all" | "first" | "arena" | "swiss" | "otb";
+export type TournamentFilterId = "all" | "first" | "arena" | "swiss";
 
 export const tournamentFilters: readonly { id: TournamentFilterId; label: string }[] = [
   { id: "all", label: "All" },
   { id: "first", label: "1st Place" },
   { id: "arena", label: "Arena" },
   { id: "swiss", label: "Swiss" },
-  { id: "otb", label: "Over-the-Board" },
 ] as const;
 
 export function matchesTournamentFilter(entry: ChessResult, filter: TournamentFilterId): boolean {
   if (filter === "all") return true;
   if (filter === "first") return /1st place|winner/i.test(entry.result);
   if (filter === "arena") return /arena|foa/i.test(entry.title);
-  if (filter === "swiss") return /swiss/i.test(entry.title);
-  // Over-the-board / campus tournament events (excluding online Chess.com, FOA, Arena, and Swiss events)
-  return !/chess\.com|arena|swiss|foa/i.test(entry.title);
+  return /swiss/i.test(entry.title);
 }
 
 export const chessComAwardsUrl = "https://www.chess.com/member/codex-ss/awards";
@@ -659,7 +656,13 @@ export type FutureProject = {
   metrics?: { label: string; value: string }[];
   dossierHeading?: string;
   breakdown?: { label: string; value: string; code?: string }[];
-  progress?: { current: number; total: number; unit: string; caption?: string };
+  progress?: {
+    current: number;
+    total: number;
+    unit: string;
+    caption?: string;
+    milestones?: { code: string; label: string; done: boolean }[];
+  };
   milestone?: string;
   prologueCta?: string;
   tone: Tone;
@@ -673,6 +676,7 @@ export const futureProjects: FutureProject[] = [
     description:
       "Drafting a full-length suspense thriller focused on tight pacing, layered plotlines, and character arcs.",
     latestUpdate: "Update · 13 Dec 2026: Chapter 4 in writing",
+    metrics: [{ label: "Expected Completion", value: "Near 2027 End" }],
     dossierHeading: "Manuscript Dossier · Author Margin Notes",
     prologueCta: "Read Prologue · ~4 min read",
     tone: "gold",
@@ -699,7 +703,7 @@ export const futureProjects: FutureProject[] = [
   },
   {
     id: "meta-full-stack-developer-certificate",
-    status: "IN PROGRESS",
+    status: "PAUSED TILL SUMMER HOLIDAYS",
     title: "Meta Full Stack Developer Professional Certificate",
     description:
       "Completing the Meta Full Stack Developer Professional Certificate on Coursera across ten sequential courses.",
@@ -716,6 +720,30 @@ export const futureProjects: FutureProject[] = [
       caption: "Certificate awarded upon finishing all 10 courses",
     },
     milestone: "Once all 10 courses are completed, the professional certificate will be completed.",
+    tone: "gold",
+  },
+  {
+    id: "road-to-afm",
+    status: "IN PROGRESS",
+    title: "Road to Arena FIDE Master (AFM)",
+    description:
+      "Official title by FIDE for online play, obtainable on the FIDE Online Arena upon meeting both rating and game prerequisites.",
+    latestUpdate: "Expected completion · April 2027",
+    metrics: [
+      { label: "Platform", value: "FIDE Online Arena" },
+      { label: "Title", value: "AFM (Online)" },
+    ],
+    dossierHeading: "Title Prerequisites · FIDE Online Arena",
+    progress: {
+      current: 0,
+      total: 2,
+      unit: "prerequisites completed",
+      caption: "Expected completion · April 2027",
+      milestones: [
+        { code: "01", label: "Reach 1400+ rating", done: false },
+        { code: "02", label: "Play 50 games above 1400 rating", done: false },
+      ],
+    },
     tone: "gold",
   },
 ];

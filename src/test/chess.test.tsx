@@ -388,7 +388,7 @@ describe("Interactive ChessBoard component", () => {
     expect(screen.getByRole("group", { name: /Interactive 8 by 8 chessboard/i })).toBeInTheDocument();
   });
 
-  it("filters Section 05 Tournament Results across All, 1st Place, Arena, Swiss, and Over-the-Board", () => {
+  it("filters Section 05 Tournament Results across All, 1st Place, Arena, and Swiss", () => {
     render(<Chess />);
 
     const tablist = screen.getByRole("tablist", { name: "Filter tournament results" });
@@ -412,10 +412,8 @@ describe("Interactive ChessBoard component", () => {
     expect(list).not.toHaveTextContent("Runner-up");
     expect(list).not.toHaveTextContent("2nd Place");
 
-    // Filter to Over-the-Board
-    fireEvent.click(within(tablist).getByRole("tab", { name: /Over-the-Board/i }));
-    expect(list).toHaveTextContent("Brilliant Trophy Junior");
-    expect(list).not.toHaveTextContent("Chess.com Swiss Blitz Tournament");
+    // Over-the-Board filter tab has been removed
+    expect(within(tablist).queryByRole("tab", { name: /Over-the-Board/i })).not.toBeInTheDocument();
   });
 
   it("renders Section 05 with live Chess.com & Lichess Rapid API ratings, manual FOA card, combined 11,700+ games note, and transparency disclaimer", async () => {

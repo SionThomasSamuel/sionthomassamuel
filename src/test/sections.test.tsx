@@ -296,7 +296,7 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(screen.queryByText(/Empty slot/i)).not.toBeInTheDocument();
 
     const region = screen.getByRole("region", { name: "Active builds and milestones in progress" });
-    expect(within(region).getAllByRole("article")).toHaveLength(3);
+    expect(within(region).getAllByRole("article")).toHaveLength(4);
 
     expect(within(region).getByText("IN WRITING")).toBeInTheDocument();
     expect(within(region).getByRole("heading", { level: 3, name: "Original Thriller Novel" })).toBeInTheDocument();
@@ -306,6 +306,7 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
       )
     ).toBeInTheDocument();
     expect(within(region).getByText(/Update · 13 Dec 2026: Chapter 4 in writing/i)).toBeInTheDocument();
+    expect(within(region).getByText("Near 2027 End")).toBeInTheDocument();
     expect(within(region).getByText(/Manuscript Dossier · Author Margin Notes/i)).toBeInTheDocument();
 
     expect(within(region).getByText("UPCOMING")).toBeInTheDocument();
@@ -322,17 +323,32 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(within(region).getByText("1501–2000")).toBeInTheDocument();
 
     expect(within(region).getByText("IN PROGRESS")).toBeInTheDocument();
+    expect(within(region).getByText("PAUSED TILL SUMMER HOLIDAYS")).toBeInTheDocument();
     expect(
       within(region).getByRole("heading", {
         level: 3,
         name: "Meta Full Stack Developer Professional Certificate",
       }),
     ).toBeInTheDocument();
-    expect(within(region).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
-    expect(within(region).getByRole("progressbar")).toHaveAttribute("aria-valuemax", "10");
+    const progressbars = within(region).getAllByRole("progressbar");
+    expect(progressbars).toHaveLength(2);
+    expect(progressbars[0]).toHaveAttribute("aria-valuenow", "1");
+    expect(progressbars[0]).toHaveAttribute("aria-valuemax", "10");
     expect(
       within(region).getByText(/Once all 10 courses are completed, the professional certificate will be completed\./i),
     ).toBeInTheDocument();
+
+    expect(
+      within(region).getByRole("heading", {
+        level: 3,
+        name: "Road to Arena FIDE Master (AFM)",
+      }),
+    ).toBeInTheDocument();
+    expect(progressbars[1]).toHaveAttribute("aria-valuenow", "0");
+    expect(progressbars[1]).toHaveAttribute("aria-valuemax", "2");
+    expect(within(region).getByText("Reach 1400+ rating")).toBeInTheDocument();
+    expect(within(region).getByText("Play 50 games above 1400 rating")).toBeInTheDocument();
+    expect(within(region).getByText(/Expected completion · April 2027/i)).toBeInTheDocument();
 
     expect(within(region).queryByText("ACM TIER UNLOCKED")).not.toBeInTheDocument();
     expect(
@@ -489,6 +505,6 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(projSection).toHaveAttribute("data-choreography", "curtain-redline");
     expect(projSection?.querySelector(".reveal-curtain-drop")).toBeTruthy();
     expect(projSection?.querySelector(".heading-wipe-redline .chapter-editorial-wipe")).toBeTruthy();
-    expect(projSection?.querySelectorAll(".reveal-rise-below").length).toBe(3);
+    expect(projSection?.querySelectorAll(".reveal-rise-below").length).toBe(4);
   });
 });

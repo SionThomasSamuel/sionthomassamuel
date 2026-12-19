@@ -31,13 +31,11 @@ export const TournamentResultsCard = memo(function TournamentResultsCard({
       first: 0,
       arena: 0,
       swiss: 0,
-      otb: 0,
     };
     for (const entry of chessResults) {
       if (matchesTournamentFilter(entry, "first")) counts.first += 1;
       if (matchesTournamentFilter(entry, "arena")) counts.arena += 1;
       if (matchesTournamentFilter(entry, "swiss")) counts.swiss += 1;
-      if (matchesTournamentFilter(entry, "otb")) counts.otb += 1;
     }
     return counts;
   }, []);

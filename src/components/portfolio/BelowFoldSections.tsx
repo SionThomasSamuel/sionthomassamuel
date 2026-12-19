@@ -559,7 +559,7 @@ export const Projects = memo(function Projects() {
                             </span>
                           </span>
                         ))}
-                        {hasProgress && remainingCount > 0 && (
+                        {hasProgress && !project.progress?.milestones && remainingCount > 0 && (
                           <span className="inline-flex items-center gap-4">
                             <span className="h-3 w-px bg-white/15" aria-hidden="true" />
                             <span className="uppercase tracking-[0.14em] text-faint">
@@ -665,7 +665,7 @@ export const Projects = memo(function Projects() {
                   {hasProgress && project.progress && progressPct !== null && (
                     <div
                       className="border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
-                      aria-label="Course completion tracker"
+                      aria-label={project.progress.milestones ? "Title prerequisites tracker" : "Course completion tracker"}
                     >
                       <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
                         {project.dossierHeading ?? "Curriculum Tracker"}
@@ -687,31 +687,76 @@ export const Projects = memo(function Projects() {
                           </span>
                         </div>
 
-                        <div
-                          role="progressbar"
-                          aria-valuenow={project.progress.current}
-                          aria-valuemin={0}
-                          aria-valuemax={project.progress.total}
-                          aria-label={`${project.title}: ${project.progress.current} of ${project.progress.total} ${project.progress.unit}`}
-                          className="mt-5 grid grid-cols-5 gap-1.5 sm:grid-cols-10"
-                        >
-                          {Array.from({ length: project.progress.total }).map((_, segIdx) => {
-                            const done = segIdx < project.progress!.current;
-                            return (
-                              <span
-                                key={segIdx}
-                                className={`flex h-7 items-center justify-center rounded border font-mono text-[9px] tabular-nums transition-colors duration-300 ${
-                                  done
-                                    ? "border-[#F2DDB1]/70 bg-gradient-to-b from-[#F2DDB1] via-[#E2C07D] to-[#C9A259] font-semibold text-[#050507] shadow-[0_0_12px_rgba(226,192,125,0.45)]"
-                                    : "border-white/[0.1] bg-[#07070B]/55 text-faint/65"
+                        {project.progress.milestones && project.progress.milestones.length > 0 ? (
+                          <div
+                            role="progressbar"
+                            aria-valuenow={project.progress.current}
+                            aria-valuemin={0}
+                            aria-valuemax={project.progress.total}
+                            aria-label={`${project.title}: ${project.progress.current} of ${project.progress.total} ${project.progress.unit}`}
+                            className="mt-5 space-y-2.5"
+                          >
+                            {project.progress.milestones.map((req) => (
+                              <div
+                                key={req.code}
+                                className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 transition-colors duration-200 ${
+                                  req.done
+                                    ? "border-[#E2C07D]/55 bg-[#E2C07D]/[0.12]"
+                                    : "border-white/[0.1] bg-[#07070B]/55"
                                 }`}
-                                aria-hidden="true"
                               >
-                                {String(segIdx + 1).padStart(2, "0")}
-                              </span>
-                            );
-                          })}
-                        </div>
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <span
+                                    className={`flex size-6 shrink-0 items-center justify-center rounded border font-mono text-[10px] tabular-nums ${
+                                      req.done
+                                        ? "border-[#F2DDB1]/75 bg-gradient-to-b from-[#F2DDB1] via-[#E2C07D] to-[#C9A259] font-semibold text-[#050507]"
+                                        : "border-[#E2C07D]/35 bg-[#E2C07D]/[0.06] text-primary/85"
+                                    }`}
+                                    aria-hidden="true"
+                                  >
+                                    {req.code}
+                                  </span>
+                                  <span className="text-xs font-light leading-snug text-foreground sm:text-[13px]">
+                                    {req.label}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`shrink-0 font-mono text-[9px] uppercase tracking-[0.18em] ${
+                                    req.done ? "font-semibold text-primary" : "text-faint"
+                                  }`}
+                                >
+                                  {req.done ? "Done" : "Pending"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div
+                            role="progressbar"
+                            aria-valuenow={project.progress.current}
+                            aria-valuemin={0}
+                            aria-valuemax={project.progress.total}
+                            aria-label={`${project.title}: ${project.progress.current} of ${project.progress.total} ${project.progress.unit}`}
+                            className="mt-5 grid grid-cols-5 gap-1.5 sm:grid-cols-10"
+                          >
+                            {Array.from({ length: project.progress.total }).map((_, segIdx) => {
+                              const done = segIdx < project.progress!.current;
+                              return (
+                                <span
+                                  key={segIdx}
+                                  className={`flex h-7 items-center justify-center rounded border font-mono text-[9px] tabular-nums transition-colors duration-300 ${
+                                    done
+                                      ? "border-[#F2DDB1]/70 bg-gradient-to-b from-[#F2DDB1] via-[#E2C07D] to-[#C9A259] font-semibold text-[#050507] shadow-[0_0_12px_rgba(226,192,125,0.45)]"
+                                      : "border-white/[0.1] bg-[#07070B]/55 text-faint/65"
+                                  }`}
+                                  aria-hidden="true"
+                                >
+                                  {String(segIdx + 1).padStart(2, "0")}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
 
                         {project.progress.caption && (
                           <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E2C07D]/18 pt-3 font-mono text-[10px] tracking-[0.12em] text-muted-foreground">

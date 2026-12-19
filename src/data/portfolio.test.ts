@@ -144,8 +144,11 @@ describe("Privacy, Hyderabad, and official ACM title integrity", () => {
     expect(acmStat).toBeDefined();
     expect(acmStat?.label).toBe("FIDE Arena Title");
 
-    expect(futureProjects).toHaveLength(3);
+    expect(futureProjects).toHaveLength(4);
     expect(futureProjects[0]?.id).toBe("original-thriller-novel");
+    expect(futureProjects[0]?.metrics).toEqual([
+      { label: "Expected Completion", value: "Near 2027 End" },
+    ]);
     expect(futureProjects[1]?.id).toBe("chessable-2000-chess-tactics-compendium");
     expect(futureProjects[1]?.title).toBe(
       "Chessable Course: 2000 Chess Tactics: The 0-2000 Compendium",
@@ -167,6 +170,14 @@ describe("Privacy, Hyderabad, and official ACM title integrity", () => {
       unit: "courses completed",
       caption: "Certificate awarded upon finishing all 10 courses",
     });
+    expect(futureProjects[3]?.id).toBe("road-to-afm");
+    expect(futureProjects[3]?.title).toBe("Road to Arena FIDE Master (AFM)");
+    expect(futureProjects[3]?.progress?.current).toBe(0);
+    expect(futureProjects[3]?.progress?.total).toBe(2);
+    expect(futureProjects[3]?.progress?.milestones).toEqual([
+      { code: "01", label: "Reach 1400+ rating", done: false },
+      { code: "02", label: "Play 50 games above 1400 rating", done: false },
+    ]);
     expect(futureProjects.some((p) => /acm|fide online arena/i.test(p.title))).toBe(false);
   });
 });
