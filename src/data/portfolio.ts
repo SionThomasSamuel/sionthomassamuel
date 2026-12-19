@@ -657,6 +657,9 @@ export type FutureProject = {
   description?: string;
   latestUpdate?: string;
   metrics?: { label: string; value: string }[];
+  dossierHeading?: string;
+  breakdown?: { label: string; value: string; code?: string }[];
+  progress?: { current: number; total: number; unit: string; caption?: string };
   milestone?: string;
   prologueCta?: string;
   tone: Tone;
@@ -670,7 +673,49 @@ export const futureProjects: FutureProject[] = [
     description:
       "Drafting a full-length suspense thriller focused on tight pacing, layered plotlines, and character arcs.",
     latestUpdate: "Update · 13 Dec 2026: Chapter 4 in writing",
+    dossierHeading: "Manuscript Dossier · Author Margin Notes",
     prologueCta: "Read Prologue · ~4 min read",
+    tone: "gold",
+  },
+  {
+    id: "chessable-2000-chess-tactics-compendium",
+    status: "UPCOMING",
+    title: "Chessable Course: 2000 Chess Tactics: The 0-2000 Compendium",
+    description:
+      "Curated puzzles organized across four rating categories, progressing systematically from 0 to 2000 with equal volume in every band.",
+    latestUpdate: "Release date · May 20..",
+    metrics: [
+      { label: "Platform", value: "Chessable" },
+      { label: "Volume", value: "2,000 tactics" },
+    ],
+    dossierHeading: "Course Architecture · 4 Rating Tiers",
+    breakdown: [
+      { code: "Tier 01", label: "0–500", value: "500 puzzles" },
+      { code: "Tier 02", label: "501–1000", value: "500 puzzles" },
+      { code: "Tier 03", label: "1001–1500", value: "500 puzzles" },
+      { code: "Tier 04", label: "1501–2000", value: "500 puzzles" },
+    ],
+    tone: "gold",
+  },
+  {
+    id: "meta-full-stack-developer-certificate",
+    status: "IN PROGRESS",
+    title: "Meta Full Stack Developer Professional Certificate",
+    description:
+      "Completing the Meta Full Stack Developer Professional Certificate on Coursera across ten sequential courses.",
+    latestUpdate: "Progress · 1 / 10 courses completed",
+    metrics: [
+      { label: "Platform", value: "Coursera" },
+      { label: "Issuer", value: "Meta" },
+    ],
+    dossierHeading: "Curriculum Tracker · Coursera × Meta",
+    progress: {
+      current: 1,
+      total: 10,
+      unit: "courses completed",
+      caption: "Certificate awarded upon finishing all 10 courses",
+    },
+    milestone: "Once all 10 courses are completed, the professional certificate will be completed.",
     tone: "gold",
   },
 ];

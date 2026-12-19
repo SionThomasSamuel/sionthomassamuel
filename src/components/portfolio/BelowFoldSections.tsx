@@ -452,18 +452,28 @@ export const Projects = memo(function Projects() {
       <div
         role="region"
         aria-label="Active builds and milestones in progress"
-        className={`grid grid-cols-1 gap-6 lg:gap-7 ${futureProjects.length > 1 ? "md:grid-cols-2" : ""}`}
+        className="flex flex-col gap-6 lg:gap-7"
       >
         {futureProjects.map((project, idx) => {
-          const isSingleFeature = futureProjects.length === 1;
           const marginNotes = project.prologueCta
             ? manuscriptAuthorNotes.filter((n) => n.placement === "card-and-modal")
             : [];
+          const hasBreakdown = Boolean(project.breakdown && project.breakdown.length > 0);
+          const hasProgress = Boolean(project.progress && project.progress.total > 0);
+          const hasDossier = marginNotes.length > 0 || hasBreakdown || hasProgress;
+          const progressPct =
+            project.progress && project.progress.total > 0
+              ? Math.min(100, Math.max(0, Math.round((project.progress.current / project.progress.total) * 100)))
+              : null;
+          const remainingCount =
+            project.progress && project.progress.total > 0
+              ? Math.max(0, project.progress.total - project.progress.current)
+              : 0;
 
           return (
             <Reveal key={project.id} variant="rise-below" delay={80 + idx * 90} className="h-full">
               <article
-                data-tilt-max="2.8"
+                data-tilt-max="2.2"
                 data-cursor="VIEW"
                 style={toneStyle(project.tone)}
                 className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#14120D]/92 via-[#0B0B10]/94 to-[#07070B]/96 p-6 transition-[transform,border-color] duration-300 hover:-translate-y-1.5 hover:border-[#E2C07D]/65 active:scale-[0.99] sm:p-8 lg:p-10"
@@ -472,21 +482,23 @@ export const Projects = memo(function Projects() {
                 <div
                   className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
                   style={{
-                    background: "radial-gradient(520px circle at 20% 0%, rgba(226, 192, 125, 0.14), transparent 68%)",
+                    background: "radial-gradient(560px circle at 18% 0%, rgba(226, 192, 125, 0.14), transparent 68%)",
                   }}
                   aria-hidden="true"
                 />
 
                 <div
                   className={`relative z-10 ${
-                    isSingleFeature && marginNotes.length > 0
-                      ? "grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10"
-                      : ""
+                    hasDossier ? "grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10" : ""
                   }`}
                 >
-                  <div className={isSingleFeature && marginNotes.length > 0 ? "lg:col-span-7" : ""}>
+                  <div className={hasDossier ? "lg:col-span-7" : ""}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
+                      <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(226,192,125,0.75)]"
+                          aria-hidden="true"
+                        />
                         {project.status}
                       </span>
                       <Scramble
@@ -496,7 +508,7 @@ export const Projects = memo(function Projects() {
                     </div>
 
                     <h3
-                      className="stagger-child mt-5 font-serif text-3xl font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] sm:text-4xl [text-wrap:balance]"
+                      className="stagger-child mt-5 font-serif text-[clamp(1.7rem,2.6vw,2.35rem)] font-semibold leading-[1.12] tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] [text-wrap:balance]"
                       style={{ "--i": 0 } as CSSProperties}
                     >
                       {project.title}
@@ -511,7 +523,16 @@ export const Projects = memo(function Projects() {
                       </p>
                     )}
 
-                    {project.latestUpdate && (
+                    {project.milestone && (
+                      <p
+                        className="stagger-child mt-3 max-w-2xl text-sm font-light leading-relaxed text-[#E4E4E7]/90"
+                        style={{ "--i": 1 } as CSSProperties}
+                      >
+                        {project.milestone}
+                      </p>
+                    )}
+
+                    {project.latestUpdate && !hasProgress && (
                       <p
                         className="stagger-child mt-4 font-mono text-xs tabular-nums tracking-[0.12em] text-primary/95"
                         style={{ "--i": 1 } as CSSProperties}
@@ -522,32 +543,34 @@ export const Projects = memo(function Projects() {
 
                     {project.metrics && project.metrics.length > 0 && (
                       <div
-                        className="stagger-child mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 border-y border-white/[0.08] py-3 font-mono text-xs sm:text-[13px]"
-                        style={{ "--i": 1 } as CSSProperties}
+                        className="stagger-child mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-xs"
+                        style={{ "--i": 2 } as CSSProperties}
                       >
                         {project.metrics.map((metric, mIdx) => (
-                          <span key={metric.label} className="inline-flex items-center gap-3.5">
+                          <span key={metric.label} className="inline-flex items-center gap-4">
                             {mIdx > 0 && (
-                              <span className="text-white/25" aria-hidden="true">
-                                ·
-                              </span>
+                              <span className="h-3 w-px bg-white/15" aria-hidden="true" />
                             )}
-                            <span className="text-muted-foreground">
-                              {metric.label}:{" "}
-                              <span className="font-semibold tabular-nums text-primary">{metric.value}</span>
+                            <span className="uppercase tracking-[0.14em] text-faint">
+                              {metric.label}{" "}
+                              <span className="ml-1 font-semibold normal-case tracking-[0.04em] tabular-nums text-foreground">
+                                {metric.value}
+                              </span>
                             </span>
                           </span>
                         ))}
+                        {hasProgress && remainingCount > 0 && (
+                          <span className="inline-flex items-center gap-4">
+                            <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+                            <span className="uppercase tracking-[0.14em] text-faint">
+                              Remaining{" "}
+                              <span className="ml-1 font-semibold normal-case tracking-[0.04em] tabular-nums text-primary">
+                                {remainingCount} {remainingCount === 1 ? "course" : "courses"}
+                              </span>
+                            </span>
+                          </span>
+                        )}
                       </div>
-                    )}
-
-                    {project.milestone && (
-                      <p
-                        className="stagger-child mt-4 text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
-                        style={{ "--i": 2 } as CSSProperties}
-                      >
-                        {project.milestone}
-                      </p>
                     )}
 
                     {project.prologueCta && (
@@ -575,28 +598,134 @@ export const Projects = memo(function Projects() {
 
                   {marginNotes.length > 0 && (
                     <div
-                      className={`space-y-2.5 ${
-                        isSingleFeature
-                          ? "border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
-                          : "mt-5"
-                      }`}
+                      className="space-y-2.5 border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
                       aria-label="Classified author margin notes"
                     >
-                      {isSingleFeature && (
-                        <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
-                          Manuscript Dossier · Author Margin Notes
-                        </p>
-                      )}
+                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
+                        {project.dossierHeading ?? "Manuscript Dossier · Author Margin Notes"}
+                      </p>
                       {marginNotes.map((note) => (
                         <RedactedNote key={note.id} note={note} compact />
                       ))}
                     </div>
                   )}
+
+                  {hasBreakdown && project.breakdown && (
+                    <div
+                      className="border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+                      aria-label="Puzzle rating categories"
+                    >
+                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
+                        {project.dossierHeading ?? "Puzzle Rating Categories"}
+                      </p>
+                      <dl className="space-y-2">
+                        {project.breakdown.map((item, bIdx) => (
+                          <div
+                            key={item.label}
+                            className="group/tier rounded-xl border border-[#E2C07D]/26 bg-[#E2C07D]/[0.055] px-4 py-2.5 transition-[border-color,background-color] duration-200 hover:border-[#E2C07D]/60 hover:bg-[#E2C07D]/[0.1]"
+                          >
+                            <div className="flex items-center justify-between gap-3">
+                              <dt className="flex items-baseline gap-2.5">
+                                {item.code && (
+                                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary/85">
+                                    {item.code}
+                                  </span>
+                                )}
+                                <span className="font-mono text-xs font-semibold tabular-nums tracking-[0.06em] text-foreground">
+                                  {item.label}
+                                </span>
+                              </dt>
+                              <dd className="font-mono text-[11px] tabular-nums tracking-[0.06em] text-primary">
+                                {item.value}
+                              </dd>
+                            </div>
+                            <div
+                              className="mt-2 grid grid-cols-4 gap-1"
+                              aria-hidden="true"
+                            >
+                              {[0, 1, 2, 3].map((segIdx) => (
+                                <span
+                                  key={segIdx}
+                                  className={`h-1 rounded-full transition-colors duration-200 ${
+                                    segIdx === bIdx
+                                      ? "bg-gradient-to-r from-[#C9A259] via-[#E2C07D] to-[#F2DDB1] shadow-[0_0_8px_rgba(226,192,125,0.45)]"
+                                      : segIdx < bIdx
+                                        ? "bg-[#E2C07D]/28"
+                                        : "bg-white/[0.07]"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
+
+                  {hasProgress && project.progress && progressPct !== null && (
+                    <div
+                      className="border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+                      aria-label="Course completion tracker"
+                    >
+                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
+                        {project.dossierHeading ?? "Curriculum Tracker"}
+                      </p>
+                      <div className="rounded-xl border border-[#E2C07D]/32 bg-[#E2C07D]/[0.06] p-5 transition-[border-color,background-color] duration-200 group-hover:border-[#E2C07D]/55 group-hover:bg-[#E2C07D]/[0.085]">
+                        <div className="flex items-end justify-between gap-4">
+                          <div>
+                            <p className="font-serif text-4xl font-semibold leading-none tabular-nums text-foreground sm:text-[2.65rem]">
+                              <span className="text-primary">{project.progress.current}</span>
+                              <span className="mx-1.5 text-2xl font-normal text-white/35">/</span>
+                              <span>{project.progress.total}</span>
+                            </p>
+                            <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                              {project.progress.unit}
+                            </p>
+                          </div>
+                          <span className="rounded-full border border-[#E2C07D]/35 bg-[#E2C07D]/[0.12] px-3 py-1 font-mono text-xs font-semibold tabular-nums tracking-[0.12em] text-primary">
+                            {progressPct}%
+                          </span>
+                        </div>
+
+                        <div
+                          role="progressbar"
+                          aria-valuenow={project.progress.current}
+                          aria-valuemin={0}
+                          aria-valuemax={project.progress.total}
+                          aria-label={`${project.title}: ${project.progress.current} of ${project.progress.total} ${project.progress.unit}`}
+                          className="mt-5 grid grid-cols-5 gap-1.5 sm:grid-cols-10"
+                        >
+                          {Array.from({ length: project.progress.total }).map((_, segIdx) => {
+                            const done = segIdx < project.progress!.current;
+                            return (
+                              <span
+                                key={segIdx}
+                                className={`flex h-7 items-center justify-center rounded border font-mono text-[9px] tabular-nums transition-colors duration-300 ${
+                                  done
+                                    ? "border-[#F2DDB1]/70 bg-gradient-to-b from-[#F2DDB1] via-[#E2C07D] to-[#C9A259] font-semibold text-[#050507] shadow-[0_0_12px_rgba(226,192,125,0.45)]"
+                                    : "border-white/[0.1] bg-[#07070B]/55 text-faint/65"
+                                }`}
+                                aria-hidden="true"
+                              >
+                                {String(segIdx + 1).padStart(2, "0")}
+                              </span>
+                            );
+                          })}
+                        </div>
+
+                        {project.progress.caption && (
+                          <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E2C07D]/18 pt-3 font-mono text-[10px] tracking-[0.12em] text-muted-foreground">
+                            <span>{project.progress.caption}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                <div className="relative z-10 mt-8 pt-2">
+                <div className="relative z-10 mt-8 pt-1">
                   <div
-                    className="gold-hairline h-px w-full opacity-60 transition-opacity duration-300 group-hover:opacity-100"
+                    className="gold-hairline h-px w-full opacity-55 transition-opacity duration-300 group-hover:opacity-100"
                     aria-hidden="true"
                   />
                 </div>

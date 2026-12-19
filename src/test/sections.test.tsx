@@ -296,7 +296,7 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(screen.queryByText(/Empty slot/i)).not.toBeInTheDocument();
 
     const region = screen.getByRole("region", { name: "Active builds and milestones in progress" });
-    expect(within(region).getAllByRole("article")).toHaveLength(1);
+    expect(within(region).getAllByRole("article")).toHaveLength(3);
 
     expect(within(region).getByText("IN WRITING")).toBeInTheDocument();
     expect(within(region).getByRole("heading", { level: 3, name: "Original Thriller Novel" })).toBeInTheDocument();
@@ -307,6 +307,32 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     ).toBeInTheDocument();
     expect(within(region).getByText(/Update · 13 Dec 2026: Chapter 4 in writing/i)).toBeInTheDocument();
     expect(within(region).getByText(/Manuscript Dossier · Author Margin Notes/i)).toBeInTheDocument();
+
+    expect(within(region).getByText("UPCOMING")).toBeInTheDocument();
+    expect(
+      within(region).getByRole("heading", {
+        level: 3,
+        name: "Chessable Course: 2000 Chess Tactics: The 0-2000 Compendium",
+      }),
+    ).toBeInTheDocument();
+    expect(within(region).getByText(/Release date · May 20\.\./i)).toBeInTheDocument();
+    expect(within(region).getByText("0–500")).toBeInTheDocument();
+    expect(within(region).getByText("501–1000")).toBeInTheDocument();
+    expect(within(region).getByText("1001–1500")).toBeInTheDocument();
+    expect(within(region).getByText("1501–2000")).toBeInTheDocument();
+
+    expect(within(region).getByText("IN PROGRESS")).toBeInTheDocument();
+    expect(
+      within(region).getByRole("heading", {
+        level: 3,
+        name: "Meta Full Stack Developer Professional Certificate",
+      }),
+    ).toBeInTheDocument();
+    expect(within(region).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    expect(within(region).getByRole("progressbar")).toHaveAttribute("aria-valuemax", "10");
+    expect(
+      within(region).getByText(/Once all 10 courses are completed, the professional certificate will be completed\./i),
+    ).toBeInTheDocument();
 
     expect(within(region).queryByText("ACM TIER UNLOCKED")).not.toBeInTheDocument();
     expect(
@@ -463,6 +489,6 @@ describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)"
     expect(projSection).toHaveAttribute("data-choreography", "curtain-redline");
     expect(projSection?.querySelector(".reveal-curtain-drop")).toBeTruthy();
     expect(projSection?.querySelector(".heading-wipe-redline .chapter-editorial-wipe")).toBeTruthy();
-    expect(projSection?.querySelectorAll(".reveal-rise-below").length).toBe(1);
+    expect(projSection?.querySelectorAll(".reveal-rise-below").length).toBe(3);
   });
 });

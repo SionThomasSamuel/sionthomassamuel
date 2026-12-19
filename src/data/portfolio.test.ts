@@ -144,8 +144,29 @@ describe("Privacy, Hyderabad, and official ACM title integrity", () => {
     expect(acmStat).toBeDefined();
     expect(acmStat?.label).toBe("FIDE Arena Title");
 
-    expect(futureProjects).toHaveLength(1);
+    expect(futureProjects).toHaveLength(3);
     expect(futureProjects[0]?.id).toBe("original-thriller-novel");
+    expect(futureProjects[1]?.id).toBe("chessable-2000-chess-tactics-compendium");
+    expect(futureProjects[1]?.title).toBe(
+      "Chessable Course: 2000 Chess Tactics: The 0-2000 Compendium",
+    );
+    expect(futureProjects[1]?.latestUpdate).toBe("Release date · May 20..");
+    expect(futureProjects[1]?.breakdown).toEqual([
+      { code: "Tier 01", label: "0–500", value: "500 puzzles" },
+      { code: "Tier 02", label: "501–1000", value: "500 puzzles" },
+      { code: "Tier 03", label: "1001–1500", value: "500 puzzles" },
+      { code: "Tier 04", label: "1501–2000", value: "500 puzzles" },
+    ]);
+    expect(futureProjects[2]?.id).toBe("meta-full-stack-developer-certificate");
+    expect(futureProjects[2]?.title).toBe(
+      "Meta Full Stack Developer Professional Certificate",
+    );
+    expect(futureProjects[2]?.progress).toEqual({
+      current: 1,
+      total: 10,
+      unit: "courses completed",
+      caption: "Certificate awarded upon finishing all 10 courses",
+    });
     expect(futureProjects.some((p) => /acm|fide online arena/i.test(p.title))).toBe(false);
   });
 });

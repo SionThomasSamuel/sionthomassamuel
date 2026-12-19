@@ -14,7 +14,9 @@ const isProd = process.env["NODE_ENV"] === "production";
 export default defineConfig({
   vite: {
     server: {
-      allowedHosts: ["sb-1ns731qa2y0n.vercel.run"],
+      host: "0.0.0.0",
+      port: 3000,
+      allowedHosts: true,
     },
     optimizeDeps: {
       include: ["three", "@react-three/fiber"],
