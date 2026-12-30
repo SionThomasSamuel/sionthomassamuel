@@ -299,29 +299,29 @@ export function SectionHeading({
       ref={ref}
       className={`${variantClass} section-heading mb-[var(--heading-mb)] ${wipeClass} ${inView ? "is-in" : ""}`}
     >
-      <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.26em] text-muted-foreground">
+      <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.6875rem,0.85vw,0.75rem)] uppercase tracking-[0.24em] text-muted-foreground">
         <Scramble text={index} active={inView} className="font-semibold tabular-nums text-primary" />
-        <span className="heading-line h-px w-10 bg-primary/40" aria-hidden="true" />
-        <Typewriter text={eyebrow} active={inView} speed={26} delay={60} caret={true} />
+        <span className="heading-line h-px w-10 bg-primary/45" aria-hidden="true" />
+        <span>{eyebrow}</span>
       </div>
       {titleText !== null ? (
         <h2
           id={`${id}-h`}
-          className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
+          className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
         >
           <WordRise text={titleText} active={inView} />
         </h2>
       ) : (
         <h2
           id={`${id}-h`}
-          className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
+          className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
         >
           {title}
         </h2>
       )}
       {intro && (
-        <p className="mt-4 max-w-2xl text-[clamp(0.95rem,1.2vw,1.15rem)] font-light leading-relaxed text-muted-foreground">
-          <Typewriter text={intro} active={inView} speed={18} delay={220} caret={true} />
+        <p className="mt-4 max-w-[65ch] text-[clamp(0.95rem,1.15vw,1.08rem)] font-normal leading-[1.7] text-muted-foreground [text-wrap:pretty]">
+          {intro}
         </p>
       )}
       {wipeAccent && <span className="chapter-editorial-wipe mt-6 block h-px w-full" aria-hidden="true" />}
@@ -361,7 +361,7 @@ export function WordRise({
         <span key={`${w}-${i}`} aria-hidden="true" className="word-rise-mask">
           <span
             className={`word-rise-word ${go ? "is-in" : ""}`}
-            style={{ transitionDelay: `${baseDelay + i * 62}ms` }}
+            style={{ transitionDelay: `${baseDelay + i * 56}ms` }}
           >
             {w}
             {i < words.length - 1 ? "\u00A0" : ""}
@@ -399,7 +399,7 @@ export function Section({
       id={id}
       data-choreography={choreography}
       aria-labelledby={`${id}-h`}
-      className={`section-shell relative scroll-mt-24 overflow-x-clip border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36 ${
+      className={`section-shell relative scroll-mt-24 overflow-x-clip border-t border-[var(--border)] px-[var(--gutter-x)] pb-24 pt-28 md:pb-28 md:pt-36 ${
         inView ? "section-in-view" : ""
       } ${className}`}
     >
@@ -412,12 +412,12 @@ export function Section({
 export function Pill({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-surface/70 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
+      className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-surface/85 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
       style={
         tone
           ? {
               color: toneVar(tone),
-              borderColor: `color-mix(in oklab, ${toneVar(tone)} 32%, rgba(255,255,255,0.08))`,
+              borderColor: `color-mix(in oklab, ${toneVar(tone)} 32%, rgba(246,244,239,0.085))`,
             }
           : undefined
       }

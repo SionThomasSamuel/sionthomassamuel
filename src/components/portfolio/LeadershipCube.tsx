@@ -15,7 +15,7 @@ import { registerRafTask, type RafTaskHandle } from "@/lib/rafTicker";
 import { inertialScrollTo } from "@/lib/scrollPhysics";
 import { soundEngine } from "@/lib/sound";
 import { subscribeSceneState, updateSceneState } from "@/types/sceneState";
-import { Reveal, SectionHeading, Typewriter, toneStyle, toneVar } from "./shared";
+import { Reveal, SectionHeading, toneStyle, toneVar } from "./shared";
 
 /**
  * Section 06 — Centered 4-Faced Solid 3D Obsidian Architectural Cube with Active-Theory-style
@@ -506,7 +506,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                         <article
                           style={toneStyle(l.tone)}
                           className={`monolith-wall luxury-frame relative grid h-full content-center gap-3 overflow-hidden rounded-2xl p-5 sm:p-6 xl:grid-cols-[1.35fr_1fr] xl:gap-5 ${
-                            isFront ? "card-spotlight-active luxury-pulse-border" : ""
+                            isFront ? "border-primary/35" : ""
                           }`}
                         >
                           {/* Crisp Corner CAD Etch Ticks */}
@@ -516,18 +516,9 @@ export const LeadershipCube = memo(function LeadershipCube() {
                           <span className="monolith-tick monolith-tick-br pointer-events-none" aria-hidden="true" />
                           {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
                           <div className="flex flex-col justify-center">
-                            <p className="mb-1.5 font-mono text-[10px] tracking-[0.18em] text-faint">
+                            <p className="mb-1.5 font-mono text-[11px] tracking-[0.14em] text-faint">
                               Face {l.no} ·{" "}
-                              <span style={{ color: toneVar(l.tone) }}>
-                                <Typewriter
-                                  text={l.role}
-                                  active={isFront}
-                                  triggerKey={`${idx}-${flashTick}`}
-                                  speed={24}
-                                  delay={90}
-                                  caret={true}
-                                />
-                              </span>
+                              <span style={{ color: toneVar(l.tone) }}>{l.role}</span>
                             </p>
                             <h3
                               key={isFront ? `cube-h-${flashTick}` : "cube-h-idle"}
@@ -541,7 +532,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                             <p
                               key={isFront ? `cube-b-${flashTick}` : "cube-b-idle"}
                               style={{ "--i": 1 } as CSSProperties}
-                              className={`mt-2 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-[13px] ${
+                              className={`mt-2 max-w-md text-[13px] leading-relaxed text-muted-foreground ${
                                 isFront ? "kinetic-pop" : ""
                               }`}
                             >
@@ -551,7 +542,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                           <div
                             key={isFront ? `cube-m-${flashTick}` : "cube-m-idle"}
                             style={{ "--i": 2 } as CSSProperties}
-                            className={`flex flex-col justify-center border-t border-white/[0.08] pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0 xl:text-right ${
+                            className={`flex flex-col justify-center border-t border-[var(--border)] pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0 xl:text-right ${
                               isFront ? "kinetic-pop" : ""
                             }`}
                           >
@@ -587,11 +578,11 @@ export const LeadershipCube = memo(function LeadershipCube() {
               </div>
 
               {/* Architectural Cube Turntable Control — Scroll Progress + Clean Next Face Action */}
-              <div className="mt-1 flex w-full max-w-[min(100%,520px)] flex-col items-center gap-1.5">
-                <div className="h-[2px] w-44 overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
+              <div className="relative z-10 mt-4 flex w-full max-w-[min(100%,520px)] flex-col items-center gap-2 xl:mt-5">
+                <div className="h-[2px] w-44 overflow-hidden rounded-full bg-foreground/[0.08]" aria-hidden="true">
                   <div
                     ref={progressBarRef}
-                    className="progress-shimmer h-full w-full origin-left bg-gradient-to-r from-[#B89867] via-[#E5C17B] to-[#F7E7C4]"
+                    className="h-full w-full origin-left bg-primary"
                     style={{ transform: `scaleX(${maxIdx > 0 ? activeIndex / maxIdx : 1})` }}
                   />
                 </div>
@@ -604,11 +595,11 @@ export const LeadershipCube = memo(function LeadershipCube() {
                     data-cursor="EXPLORE"
                     data-sound-own="true"
                     onClick={() => spinBy(1, true)}
-                    className="btn-gold-glass ripple magnetic group inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
+                    className="btn-gold-glass group inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 font-mono text-[11px] uppercase tracking-[0.16em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                   >
                     <span>Next Face</span>
                     <ArrowRight
-                      className="size-4 text-primary transition-transform duration-300 group-hover:translate-x-1"
+                      className="size-4 text-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1"
                       aria-hidden="true"
                     />
                   </button>
@@ -623,7 +614,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                     ? `Leadership face ${activeIndex + 1} of ${total}: ${leadership[activeIndex].name} — ${leadership[activeIndex].role}, ${leadership[activeIndex].metric} ${leadership[activeIndex].metricLabel}`
                     : ""}
                 </p>
-                <p className="text-center font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
+                <p className="text-center font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
                   Scroll, drag or click cube · ← / → keys · or select from dossier
                 </p>
               </div>
@@ -632,10 +623,10 @@ export const LeadershipCube = memo(function LeadershipCube() {
             {/* Right Column (5 cols): Synchronized 4-Card Leadership Dossier */}
             <div className="flex flex-col lg:col-span-5">
               <div className="leadership-dossier-header mb-2.5 flex items-center justify-between px-1">
-                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E2C07D]">
+                <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
                   Leadership Dossier
                 </span>
-                <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
+                <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.14em] text-faint">
                   Synced · 0{activeIndex + 1} / 0{total}
                 </span>
               </div>
@@ -644,7 +635,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                 role="tablist"
                 aria-label="Leadership dossier"
                 aria-orientation="vertical"
-                className="leadership-dossier-list grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.1] bg-[#06070C]/82 backdrop-blur-md shadow-[0_24px_60px_rgba(0,0,0,0.48)] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-1 lg:divide-y"
+                className="leadership-dossier-list grid grid-cols-1 divide-y divide-[var(--border)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/92 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-1 lg:divide-y"
               >
                 {leadership.map((item, idx) => {
                   const selected = activeIndex === idx;
@@ -663,27 +654,20 @@ export const LeadershipCube = memo(function LeadershipCube() {
                       data-sound-own="true"
                       onClick={() => goToFace(idx, true)}
                       onKeyDown={(e) => handleDossierKeyDown(e, idx)}
-                      className={`leadership-dossier-card group relative flex flex-col justify-between gap-1.5 overflow-hidden px-3.5 py-3 text-left transition-[background-color,color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E2C07D] ${
+                      className={`leadership-dossier-card group relative flex flex-col justify-between gap-1.5 overflow-hidden px-4 py-3 text-left transition-[background-color,color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
                         selected
-                          ? "bg-[#E2C07D]/[0.06]"
-                          : "bg-transparent hover:bg-white/[0.03]"
+                          ? "bg-primary/[0.08]"
+                          : "bg-transparent hover:bg-foreground/[0.03]"
                       }`}
                     >
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-y-2 left-0 w-[2px] rounded-full bg-gradient-to-b from-[#F5DFA9] via-[#E2C07D] to-[#B89867] transition-opacity duration-200 ${
-                          selected ? "opacity-100" : "opacity-0 group-hover:opacity-45"
-                        }`}
-                      />
-
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2 font-mono text-[10px] tabular-nums uppercase tracking-[0.18em]">
-                            <span className={selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/70"}>{item.no}</span>
-                            <span className="text-white/20" aria-hidden="true">
+                          <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums uppercase tracking-[0.14em]">
+                            <span className={selected ? "font-semibold text-[var(--champagne-soft)]" : "text-primary/75"}>{item.no}</span>
+                            <span className="text-foreground/20" aria-hidden="true">
                               ·
                             </span>
-                            <span className={selected ? "text-[#E2C07D]" : "text-faint"}>{item.role}</span>
+                            <span className={selected ? "text-primary" : "text-faint"}>{item.role}</span>
                           </div>
                           <p
                             className={`leadership-dossier-title mt-0.5 font-serif text-lg font-semibold leading-snug [text-wrap:balance] transition-colors ${
@@ -697,12 +681,12 @@ export const LeadershipCube = memo(function LeadershipCube() {
                         <div className="shrink-0 text-right">
                           <p
                             className={`leadership-dossier-metric font-serif text-xl font-semibold leading-none tabular-nums transition-colors sm:text-2xl ${
-                              selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/80 group-hover:text-[#E2C07D]"
+                              selected ? "text-[var(--champagne-soft)]" : "text-primary/80 group-hover:text-primary"
                             }`}
                           >
                             {item.metric}
                           </p>
-                          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
+                          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
                             {item.metricLabel}
                           </p>
                         </div>

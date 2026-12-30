@@ -39,20 +39,18 @@ export const Chess = memo(function Chess() {
 
       <Reveal variant="zoom">
         <div
-          data-tilt-max="3"
-          className="glass-card luxury-frame tilt-specular relative grid divide-y divide-white/[0.08] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+          className="glass-card luxury-frame relative grid divide-y divide-[var(--border)] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
         >
-          <span className="flash-sweep" aria-hidden="true" />
           {chessStats.map((s, i) => (
             <Reveal
               key={s.label}
               delay={i * 75}
-              className="stat-cell tactile-surface ripple group cursor-pointer p-6 transition-[transform,background-color] duration-200 hover:bg-[#E2C07D]/[0.05] active:scale-[0.985] md:p-8"
+              className="stat-cell group p-6 md:p-8"
             >
-              <p className="font-serif text-[clamp(2.25rem,3.6vw,3.1rem)] font-semibold leading-none tabular-nums text-primary transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-105">
+              <p className="font-serif text-[clamp(2.25rem,3.6vw,3.1rem)] font-semibold leading-none tabular-nums text-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
                 {s.display ? <span>{s.display}</span> : <CountUp value={s.value} suffix={s.suffix} />}
               </p>
-              <p className="mt-3 text-sm font-medium text-foreground transition-colors group-hover:text-primary/95">
+              <p className="mt-3 text-sm font-medium text-foreground">
                 {s.label}
               </p>
               <p className="mt-1 text-xs text-faint">{s.note}</p>
@@ -71,7 +69,7 @@ export const Chess = memo(function Chess() {
         </Reveal>
         <Reveal variant="slide-right" delay={120} className="lg:relative lg:col-span-5">
           <div className="h-full lg:absolute lg:inset-0">
-            <TournamentResultsCard animatedHeading />
+            <TournamentResultsCard />
           </div>
         </Reveal>
       </div>
@@ -87,7 +85,7 @@ export const Leadership = memo(function Leadership() {
       id="leadership"
       ref={ref}
       aria-labelledby="leadership-h"
-      className={`section-shell relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06] ${
+      className={`section-shell relative scroll-mt-0 overflow-x-clip border-t border-[var(--border)] ${
         inView ? "section-in-view" : ""
       }`}
     >

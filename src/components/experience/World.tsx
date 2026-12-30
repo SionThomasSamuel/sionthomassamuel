@@ -10,7 +10,13 @@ import {
 import { scrollPhysics } from "@/lib/scrollPhysics";
 import { CHAPTER_INDEX_MAP, sceneState, subscribeSceneState } from "@/types/sceneState";
 import ChapterWorldGroups from "./ChapterWorldGroups";
-import { getGpuProfile, type GpuProfile } from "./gpuTier";
+import {
+  getGpuProfile,
+  stepAdaptiveDpr,
+  type AdaptiveDprState,
+  type GpuProfile,
+} from "./gpuTier";
+import MonogramSculpture from "./MonogramSculpture";
 import { damp } from "./motion";
 import { usePortfolioMotion } from "./MotionProvider";
 import {
@@ -21,9 +27,10 @@ import {
 } from "./stageLoader";
 import VelocityPostFx, { type ResonancePulseState } from "./VelocityPostFx";
 import {
-  CYAN_OBSIDIAN_PALETTE,
+  createInitialRuntimeState,
   resolveChapterMoodPalette,
-  tokenColor,
+  resolveCyanObsidianPalette,
+  syncRuntimeThemeTokens,
   type Input,
   type WorldRuntimeState,
 } from "./worldRuntime";
@@ -105,31 +112,108 @@ class StageErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 }
 
 /**
- * Procedural PBR studio IBL rig (zero external HDR fetches, zero JSM sub-imports) + WebGL context-loss guard.
- * Synthesizes an obsidian-and-champagne architectural softbox room via pure THREE + PMREMGenerator
- * so MeshPhysicalMaterial obsidian glass and brushed champagne metals catch authentic highlights.
+ * Sustained-interval adaptive DPR controller.
+ * Samples rolling frame deltas across 1.5s windows (ignoring warmup and hidden-tab spikes)
+ * and steps pixel ratio smoothly within [1, cappedMaxDpr] using hysteresis & cooldown.
  */
-function StudioEnvironmentRig({ isSoftware }: { isSoftware: boolean }) {
+function AdaptiveDprSampler({
+  profile,
+  cappedMaxDpr,
+  rootRef,
+  active,
+}: {
+  profile: GpuProfile;
+  cappedMaxDpr: number;
+  rootRef: React.RefObject<HTMLDivElement | null>;
+  active: boolean;
+}) {
+  const { gl } = useThree();
+  const sampleRef = useRef({
+    warmupSec: 0,
+    windowSec: 0,
+    frameCount: 0,
+    frameMsSum: 0,
+  });
+  const dprStateRef = useRef<AdaptiveDprState>({
+    currentDpr: profile.isSoftware ? 1 : cappedMaxDpr,
+    slowWindows: 0,
+    fastWindows: 0,
+    cooldownRemaining: 0,
+  });
+
+  useEffect(() => {
+    dprStateRef.current.currentDpr = profile.isSoftware ? 1 : cappedMaxDpr;
+  }, [cappedMaxDpr, profile.isSoftware]);
+
+  useFrame((_, delta) => {
+    if (!active || profile.isSoftware || (typeof document !== "undefined" && document.hidden)) return;
+    // Ignore tab-restore or breakpoint pause spikes
+    if (delta <= 0 || delta > 0.25) return;
+
+    const s = sampleRef.current;
+    if (s.warmupSec < 1.0) {
+      s.warmupSec += delta;
+      return;
+    }
+
+    s.windowSec += delta;
+    s.frameCount += 1;
+    s.frameMsSum += delta * 1000;
+
+    if (s.windowSec < 1.5 || s.frameCount < 10) return;
+
+    const avgMs = s.frameMsSum / s.frameCount;
+    const prevDpr = dprStateRef.current.currentDpr;
+    const nextDpr = stepAdaptiveDpr(dprStateRef.current, avgMs, cappedMaxDpr, s.windowSec);
+
+    s.windowSec = 0;
+    s.frameCount = 0;
+    s.frameMsSum = 0;
+
+    if (Math.abs(nextDpr - prevDpr) > 0.01) {
+      gl.setPixelRatio(nextDpr);
+      if (import.meta.env.DEV && rootRef.current) {
+        rootRef.current.dataset["graphics"] = `${profile.tier}:${nextDpr.toFixed(2)}:p${profile.particleCount}`;
+      }
+    }
+  });
+
+  return null;
+}
+
+/**
+ * Procedural PBR studio IBL rig (zero external HDR fetches, zero JSM sub-imports) + WebGL context-loss guard.
+ * Synthesizes an obsidian-and-champagne architectural softbox room from resolved semantic CSS tokens
+ * so MeshPhysicalMaterial brushed metals and obsidian glass catch crisp studio highlights.
+ */
+function StudioEnvironmentRig({
+  runtime,
+  isSoftware,
+}: {
+  runtime: React.RefObject<WorldRuntimeState>;
+  isSoftware: boolean;
+}) {
   const { gl, scene, invalidate } = useThree();
 
   useEffect(() => {
     let envTarget: THREE.WebGLRenderTarget | null = null;
     try {
+      const tokens = syncRuntimeThemeTokens(runtime.current);
       const pmrem = new THREE.PMREMGenerator(gl);
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color("#09090E");
+      envScene.background = tokens.voidColor.clone().lerp(tokens.surface, 0.55);
 
       const boxGeo = new THREE.BoxGeometry(1, 1, 1);
       const tempMaterials: THREE.Material[] = [];
 
       const addPanel = (
-        color: string,
+        baseColor: THREE.Color,
         intensity: number,
         pos: [number, number, number],
         scale: [number, number, number],
       ) => {
         const mat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color(color).multiplyScalar(intensity),
+          color: baseColor.clone().multiplyScalar(intensity),
           toneMapped: false,
         });
         tempMaterials.push(mat);
@@ -139,16 +223,19 @@ function StudioEnvironmentRig({ isSoftware }: { isSoftware: boolean }) {
         envScene.add(mesh);
       };
 
-      // Architectural 3-point softbox strips: warm champagne overhead key, alabaster fill, cool cyan-platinum rim
-      addPanel("#F5DFA9", 3.2, [5, 7, 5], [7, 0.25, 5]);
-      addPanel("#FFF8EA", 2.2, [-6, 4, 6], [4.5, 3.2, 0.25]);
-      addPanel("#A5E8F5", 2.4, [-6, -1.5, -7], [6, 2.6, 0.25]);
-      addPanel("#E2C07D", 1.8, [7, -2.5, -4], [0.25, 4.5, 6]);
-      addPanel("#1C2A32", 0.9, [0, -6.5, 0], [12, 0.25, 12]);
+      // Architectural 3-point softbox room driven strictly by semantic tokens:
+      // overhead champagne skylight, warm alabaster diffuser, smoked-bronze kicker, platinum-cyan rim
+      const coolRim = tokens.platinum.clone().lerp(tokens.cyan, 0.28);
+      const floorBounce = tokens.surface.clone().lerp(tokens.cyanEdge, 0.14);
+      addPanel(tokens.champagneSoft, 3.1, [5, 7, 5], [7.5, 0.24, 5]);
+      addPanel(tokens.alabaster, 2.0, [-6, 4, 6], [4.5, 3.2, 0.24]);
+      addPanel(coolRim, 2.3, [-6, -1.2, -7], [6.2, 2.6, 0.24]);
+      addPanel(tokens.smokedBronze, 1.9, [7, -2.2, -4], [0.24, 4.8, 6]);
+      addPanel(floorBounce, 0.75, [0, -6.5, 0], [12, 0.24, 12]);
 
       envTarget = pmrem.fromScene(envScene, 0.04);
       scene.environment = envTarget.texture;
-      scene.environmentIntensity = isSoftware ? 0.55 : 0.82;
+      scene.environmentIntensity = isSoftware ? 0.55 : 0.86;
 
       boxGeo.dispose();
       tempMaterials.forEach((m) => m.dispose());
@@ -178,13 +265,13 @@ function StudioEnvironmentRig({ isSoftware }: { isSoftware: boolean }) {
         envTarget.dispose();
       }
     };
-  }, [gl, invalidate, isSoftware, scene]);
+  }, [gl, invalidate, isSoftware, runtime, scene]);
 
   return null;
 }
 
 /**
- * Lightweight core rig: syncs directly with shared sceneState, updates the curved
+ * Core camera & lighting rig: syncs directly with shared sceneState, updates the curved
  * camera spline, pointer inertia, click shockwave, X-Ray telemetry blend, and
  * chapter mood palette once per frame before all stage layers read `runtime.current`.
  */
@@ -204,6 +291,10 @@ function WorldCameraRig({
   animated: boolean;
 }) {
   const { camera } = useThree();
+  const fogRef = useRef<THREE.FogExp2>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight>(null);
+  const rimLightRef = useRef<THREE.DirectionalLight>(null);
   const cursorLightRef = useRef<THREE.PointLight>(null);
   const camKickRef = useRef({ z: 0, pitch: 0, roll: 0 });
   const prevResonanceRef = useRef(0);
@@ -217,13 +308,13 @@ function WorldCameraRig({
       new THREE.CatmullRomCurve3(
         [
           new THREE.Vector3(0.0, 0.25, 8.0),
-          new THREE.Vector3(1.15, 0.62, 1.5),
-          new THREE.Vector3(-1.05, -0.22, -5.0),
-          new THREE.Vector3(0.95, 0.45, -11.5),
-          new THREE.Vector3(-0.85, -0.18, -18.0),
-          new THREE.Vector3(0.75, 0.38, -24.5),
-          new THREE.Vector3(-0.55, 0.12, -31.0),
-          new THREE.Vector3(0.0, 0.3, -37.5),
+          new THREE.Vector3(1.1, 0.58, 1.5),
+          new THREE.Vector3(-1.0, -0.2, -5.0),
+          new THREE.Vector3(0.9, 0.42, -11.5),
+          new THREE.Vector3(-0.82, -0.18, -18.0),
+          new THREE.Vector3(0.72, 0.36, -24.5),
+          new THREE.Vector3(-0.52, 0.12, -31.0),
+          new THREE.Vector3(0.0, 0.28, -37.5),
         ],
         false,
         "catmullrom",
@@ -231,6 +322,20 @@ function WorldCameraRig({
       ),
     [],
   );
+
+  // Sync static light & fog colors from resolved CSS tokens on mount
+  useEffect(() => {
+    const state = runtime.current;
+    fogRef.current?.color.copy(state.voidColor);
+    if (hemiRef.current) {
+      hemiRef.current.color.copy(state.champagneSoft);
+      hemiRef.current.groundColor.copy(state.voidColor).lerp(state.surfaceColor, 0.9);
+    }
+    keyLightRef.current?.color.copy(state.champagneSoft);
+    if (rimLightRef.current) {
+      rimLightRef.current.color.copy(state.platinum).lerp(state.cyan, 0.28);
+    }
+  }, [runtime]);
 
   // Cache max scroll height on resize/DOM size change so useFrame NEVER forces layout reflow
   useEffect(() => {
@@ -306,12 +411,12 @@ function WorldCameraRig({
     input.current.vy *= velDecay;
 
     const instantSpeed = Math.min(
-      Math.hypot(state.smoothVel.x, state.smoothVel.y) * 1.45,
-      2.5,
+      Math.hypot(state.smoothVel.x, state.smoothVel.y) * 1.4,
+      2.4,
     );
     state.smoothSpeed = damp(state.smoothSpeed, instantSpeed, dt, 5.2);
 
-    // 3. Smooth decay of click shockwave + cathedral resonance pulse
+    // 3. Smooth decay of click shockwave + resonance pulse
     input.current.shock = Math.max(0, input.current.shock - dt * 0.95);
     state.shock = input.current.shock;
     state.shockX = input.current.shockX;
@@ -319,11 +424,11 @@ function WorldCameraRig({
 
     const res = resonanceRef.current;
     if (res.value > prevResonanceRef.current + 0.3) {
-      camKickRef.current.z = 0.62;
-      camKickRef.current.pitch = -res.y * 0.038 + 0.02;
-      camKickRef.current.roll = -res.x * 0.032;
+      camKickRef.current.z = 0.56;
+      camKickRef.current.pitch = -res.y * 0.032 + 0.016;
+      camKickRef.current.roll = -res.x * 0.026;
     }
-    res.value = Math.max(0, res.value - dt * 0.68);
+    res.value = Math.max(0, res.value - dt * 0.72);
     prevResonanceRef.current = res.value;
     camKickRef.current.z = damp(camKickRef.current.z, 0, dt, 6.2);
     camKickRef.current.pitch = damp(camKickRef.current.pitch, 0, dt, 6.6);
@@ -331,20 +436,22 @@ function WorldCameraRig({
 
     state.aspectScale = THREE.MathUtils.clamp(size.width / 1280, 0.72, 1.28);
 
-    // 4. Synchronize WebGL lighting & shader palette with chapter mood + X-Ray Cyan
+    // 4. Synchronize WebGL lighting & shader palette with chapter mood + X-Ray cyan
     const moodAttr =
       typeof document !== "undefined"
         ? document.documentElement.dataset["chapterMood"]
         : undefined;
     const basePalette = resolveChapterMoodPalette(moodAttr);
-    _targetPrimary.copy(basePalette.primary).lerp(CYAN_OBSIDIAN_PALETTE.primary, state.xrayBlend * 0.88);
-    _targetSecondary.copy(basePalette.secondary).lerp(CYAN_OBSIDIAN_PALETTE.secondary, state.xrayBlend * 0.88);
-    _targetHighlight.copy(basePalette.highlight).lerp(CYAN_OBSIDIAN_PALETTE.highlight, state.xrayBlend * 0.78);
+    const cyanPalette = resolveCyanObsidianPalette();
+    _targetPrimary.copy(basePalette.primary).lerp(cyanPalette.primary, state.xrayBlend * 0.88);
+    _targetSecondary.copy(basePalette.secondary).lerp(cyanPalette.secondary, state.xrayBlend * 0.88);
+    _targetHighlight.copy(basePalette.highlight).lerp(cyanPalette.highlight, state.xrayBlend * 0.78);
 
     const moodBlend = 1 - Math.exp(-2.8 * dt);
     state.moodPrimary.lerp(_targetPrimary, moodBlend);
     state.moodSecondary.lerp(_targetSecondary, moodBlend);
     state.moodHighlight.lerp(_targetHighlight, moodBlend);
+    fogRef.current?.color.copy(state.voidColor);
     cursorLightRef.current?.color.copy(state.moodPrimary);
 
     // 5. Curved 3D Spline Camera Flight + Velocity-Driven FOV Warp, Banking & Resonance Micro-Kick
@@ -355,9 +462,9 @@ function WorldCameraRig({
     cameraPath.getPointAt(splineT, _camPos);
     cameraPath.getPointAt(lookT, _camLook);
 
-    const targetCamX = _camPos.x + px * 1.35;
-    const targetCamY = _camPos.y - py * 0.9 - state.scrollVel * 0.34;
-    const targetCamZ = _camPos.z - state.absScrollVel * 0.65 - camKickRef.current.z;
+    const targetCamX = _camPos.x + px * 1.25;
+    const targetCamY = _camPos.y - py * 0.85 - state.scrollVel * 0.3;
+    const targetCamZ = _camPos.z - state.absScrollVel * 0.6 - camKickRef.current.z;
 
     camera.position.x = damp(camera.position.x, targetCamX, dt, 3.8);
     camera.position.y = damp(camera.position.y, targetCamY, dt, 3.8);
@@ -365,15 +472,15 @@ function WorldCameraRig({
 
     const turnBias = _camLook.x - _camPos.x;
     const targetPitch =
-      (_camLook.y - _camPos.y) * 0.06 - state.scrollVel * 0.022 - py * 0.025 + camKickRef.current.pitch;
-    const targetYaw = -turnBias * 0.045 - px * 0.032;
+      (_camLook.y - _camPos.y) * 0.06 - state.scrollVel * 0.02 - py * 0.024 + camKickRef.current.pitch;
+    const targetYaw = -turnBias * 0.042 - px * 0.03;
     const targetRoll =
-      -turnBias * 0.028 - px * 0.026 - state.scrollVel * 0.014 + camKickRef.current.roll;
+      -turnBias * 0.024 - px * 0.022 - state.scrollVel * 0.012 + camKickRef.current.roll;
     camera.rotation.x = damp(camera.rotation.x, targetPitch, dt, 4.0);
     camera.rotation.y = damp(camera.rotation.y, targetYaw, dt, 3.6);
     camera.rotation.z = damp(camera.rotation.z, targetRoll, dt, 3.6);
 
-    const targetFov = 50 + Math.min(state.absScrollVel * 11.5, 12.5) + camKickRef.current.z * 5.2;
+    const targetFov = 50 + Math.min(state.absScrollVel * 10.5, 11.5) + camKickRef.current.z * 4.8;
     const perspective = camera as THREE.PerspectiveCamera;
     if (perspective.isPerspectiveCamera && Math.abs(perspective.fov - targetFov) > 0.01) {
       perspective.fov = damp(perspective.fov, targetFov, dt, 4.4);
@@ -383,12 +490,12 @@ function WorldCameraRig({
     // 6. Cursor-tracking accent light
     if (cursorLightRef.current) {
       cursorLightRef.current.position.set(
-        camera.position.x + px * 9.5 + 1.2,
-        camera.position.y - py * 6.2 + 1.0 - state.scrollVel * 1.4,
+        camera.position.x + px * 9.0 + 1.4,
+        camera.position.y - py * 5.8 + 1.0 - state.scrollVel * 1.2,
         camera.position.z - 3.8,
       );
       cursorLightRef.current.intensity =
-        20 + state.smoothSpeed * 8 + state.shock * 14 + res.value * 22 + state.absScrollVel * 7;
+        22 + state.smoothSpeed * 7 + state.shock * 12 + res.value * 18 + state.absScrollVel * 6;
     }
 
     // 7. Dev-only rotation telemetry attribute (throttled via string comparison)
@@ -400,7 +507,7 @@ function WorldCameraRig({
       }
     }
 
-    // Continuous silky ambient 60fps loop while visible & active; drops to 0 FPS immediately when hidden or reduced
+    // Continuous silky loop while visible & active; drops to 0 FPS immediately when hidden or reduced
     if (animated && (typeof document === "undefined" || !document.hidden)) {
       invalidate();
     }
@@ -408,15 +515,28 @@ function WorldCameraRig({
 
   return (
     <>
-      <fogExp2 attach="fog" args={["#050507", 0.019]} />
-      <hemisphereLight args={["#F5E5C2", "#0C1219", 0.96]} />
-      <directionalLight position={[5, 6, 8]} intensity={1.85} color="#FFEAC2" />
-      <directionalLight position={[-7, -2, -10]} intensity={1.15} color="#9CEBFA" />
+      <fogExp2 ref={fogRef} attach="fog" args={[runtime.current.voidColor, 0.0185]} />
+      <hemisphereLight
+        ref={hemiRef}
+        args={[runtime.current.champagneSoft, runtime.current.surfaceColor, 0.92]}
+      />
+      <directionalLight
+        ref={keyLightRef}
+        position={[5, 6, 8]}
+        intensity={1.9}
+        color={runtime.current.champagneSoft}
+      />
+      <directionalLight
+        ref={rimLightRef}
+        position={[-7, -2, -10]}
+        intensity={1.2}
+        color={runtime.current.platinum}
+      />
       <pointLight
         ref={cursorLightRef}
         position={[2, 1, 4.2]}
         color={runtime.current.moodPrimary}
-        intensity={20}
+        intensity={22}
         distance={42}
       />
     </>
@@ -426,11 +546,13 @@ function WorldCameraRig({
 /* ============================================================================
    SINGLE-CANVAS 3D WORLD ORCHESTRATOR
    Strictly mounts ONE WebGL <Canvas> across the entire app:
-     1. Interactive Topography Map Floor     (world-map chunk)
-     2. Warp Tunnel & Parting Portal Gates   (world-warp chunk)
+     1. Topographic Contour Horizon          (world-map chunk)
+     2. Instanced Portal Gates & Warp Field  (world-warp chunk)
      3. Atmosphere Engine (Dust + Cages)     (world-atmosphere chunk)
-     + ChapterWorldGroups (Ch 01-08 morphing architectural formations)
-     + VelocityPostFx (zero-dependency full-screen GLSL overlay pass)
+     + ChapterWorldGroups (Ch 01–08 morphing architectural Louvre field)
+     + MonogramSculpture (traced 3D STS relief from src/data/monogram.ts)
+     + VelocityPostFx (directional dispersion, 35mm grain, vignette, X-Ray HUD)
+     + AdaptiveDprSampler (sustained-interval rolling DPR control)
    ============================================================================ */
 
 export default function World({
@@ -466,25 +588,16 @@ export default function World({
 
   const resonanceRef = useRef<ResonancePulseState>({ value: 0, x: 0, y: 0 });
 
-  const runtime = useRef<WorldRuntimeState>({
-    time: 0,
-    scrollProgress: 0,
-    scrollVel: 0,
-    absScrollVel: 0,
-    smoothPointer: new THREE.Vector2(0, 0),
-    smoothVel: new THREE.Vector2(0, 0),
-    smoothSpeed: 0,
-    shock: 0,
-    shockX: 0,
-    shockY: -0.06,
-    aspectScale: 1,
-    moodPrimary: tokenColor("--champagne", "#E2C07D"),
-    moodSecondary: tokenColor("--smoked-bronze", "#B59460"),
-    moodHighlight: tokenColor("--foreground", "#FAFAFA"),
-    xrayBlend: sceneState.xrayMode ? 1 : 0,
-    activeChapterIndex: CHAPTER_INDEX_MAP[sceneState.activeChapter],
-    activeLeadershipIndex: sceneState.activeLeadershipIndex,
-  });
+  // Lazy-init runtime without running getComputedStyle/getImageData on re-renders
+  const runtimeRef = useRef<WorldRuntimeState | null>(null);
+  if (runtimeRef.current === null) {
+    runtimeRef.current = createInitialRuntimeState(
+      sceneState.xrayMode,
+      CHAPTER_INDEX_MAP[sceneState.activeChapter],
+      sceneState.activeLeadershipIndex,
+    );
+  }
+  const runtime = runtimeRef as React.RefObject<WorldRuntimeState>;
 
   const { active, reduce } = useActivity(root, true);
   const motion = usePortfolioMotion();
@@ -492,11 +605,20 @@ export default function World({
   const animated = active && !stopped;
   const cappedMaxDpr = Math.min(gpuProfile.maxDpr, 1.5);
 
+  const bindInvalidate = useCallback((fn: () => void) => {
+    invalidateRef.current = fn;
+  }, []);
+
   const wakeCanvas = useCallback((ms = 1400) => {
     if (typeof document !== "undefined" && document.hidden) return;
     input.current.activeUntil = Math.max(input.current.activeUntil, performance.now() + ms);
     invalidateRef.current?.();
   }, []);
+
+  // Hydrate semantic CSS tokens once on client mount (zero per-render DOM readback)
+  useEffect(() => {
+    syncRuntimeThemeTokens(runtime.current);
+  }, [runtime]);
 
   // Expose DEV-only graphics tier telemetry on root element
   useEffect(() => {
@@ -636,6 +758,7 @@ export default function World({
       data-scene-ready={sceneReady ? "true" : "false"}
       data-xray={xrayActive ? "true" : "false"}
       className="terrain-surface pointer-events-none"
+      style={{ zIndex: 0, isolation: "isolate" }}
       aria-hidden="true"
     >
       <Canvas
@@ -649,7 +772,7 @@ export default function World({
           stencil: false,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.0,
+          toneMappingExposure: 1.04,
         }}
         onCreated={({ gl, scene, camera }) => {
           gl.setPixelRatio(
@@ -667,13 +790,14 @@ export default function World({
           invalidateRef.current?.();
         }}
       >
-        <InvalidateBridge
-          onBind={(fn) => {
-            invalidateRef.current = fn;
-          }}
+        <InvalidateBridge onBind={bindInvalidate} active={animated} />
+        <AdaptiveDprSampler
+          profile={gpuProfile}
+          cappedMaxDpr={cappedMaxDpr}
+          rootRef={root}
           active={animated}
         />
-        <StudioEnvironmentRig isSoftware={gpuProfile.isSoftware} />
+        <StudioEnvironmentRig runtime={runtime} isSoftware={gpuProfile.isSoftware} />
         <WorldCameraRig
           input={input}
           runtime={runtime}
@@ -683,7 +807,7 @@ export default function World({
           animated={animated}
         />
 
-        {/* Modular Chapter 01-08 Architectural Formations inside the single Canvas */}
+        {/* Modular Chapter 01–08 Architectural Formations inside the single Canvas */}
         <StageErrorBoundary>
           <ChapterWorldGroups
             runtime={runtime}
@@ -693,7 +817,16 @@ export default function World({
           />
         </StageErrorBoundary>
 
-        {/* Stage 1: Interactive Gold-Meridian Topography Map Floor (loads first) */}
+        {/* Traced 3D STS Monogram Relief strictly from src/data/monogram.ts (Ch 01 flank) */}
+        <StageErrorBoundary>
+          <MonogramSculpture
+            runtime={runtime}
+            profile={gpuProfile}
+            reduce={stopped}
+          />
+        </StageErrorBoundary>
+
+        {/* Stage 1: Sculptural Topographic Contour Horizon (loads first) */}
         <StageErrorBoundary>
           <Suspense fallback={null}>
             <LazyTerrainMapLayer
@@ -705,7 +838,7 @@ export default function World({
           </Suspense>
         </StageErrorBoundary>
 
-        {/* Stage 2: Warp Tunnel & Parting Portal Gates (loads only after Stage 1 draws) */}
+        {/* Stage 2: Instanced Kinetic Portal Gates & Peripheral Warp Filaments */}
         {warpAllowed && (
           <StageErrorBoundary>
             <Suspense fallback={null}>
@@ -719,7 +852,7 @@ export default function World({
           </StageErrorBoundary>
         )}
 
-        {/* Stage 3: Atmosphere Engine — Dust Constellation & Architectural Polyhedron Cages */}
+        {/* Stage 3: Atmosphere Engine — Bokeh Dust Constellation & Polyhedral Monoliths */}
         {atmosphereAllowed && (
           <StageErrorBoundary>
             <Suspense fallback={null}>
@@ -733,7 +866,7 @@ export default function World({
           </StageErrorBoundary>
         )}
 
-        {/* Full-screen zero-dependency GLSL overlay pass (warp streaks, triple-ring resonance, cursor wake, X-Ray HUD) */}
+        {/* Full-screen zero-dependency GLSL optical pass (grain, vignette, edge sheen, X-Ray HUD) */}
         <StageErrorBoundary>
           <VelocityPostFx
             runtime={runtime}

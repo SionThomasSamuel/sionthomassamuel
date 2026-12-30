@@ -15,10 +15,10 @@ function getPreviewHost(url?: string): string | null {
 
 function ChessClubVisual({ project }: { project: ShowcaseProject }) {
   return (
-    <div className="border-y border-white/[0.09] py-6 sm:py-8">
+    <div className="border-y border-[var(--border)] py-6 sm:py-8">
       <div className="grid gap-7">
         {project.metrics && project.metrics.length > 0 && (
-          <div className="grid grid-cols-1 divide-y divide-white/[0.08] min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-[var(--border)] min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0">
             {project.metrics.map((metric, idx) => (
               <div
                 key={metric.label}
@@ -41,7 +41,7 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
         )}
 
         {project.features && project.features.length > 0 && (
-          <div className="grid gap-6 border-t border-white/[0.08] pt-6 sm:grid-cols-2">
+          <div className="grid gap-6 border-t border-[var(--border)] pt-6 sm:grid-cols-2">
             {project.features.map((feature, idx) => (
               <div
                 key={feature.title}
@@ -52,13 +52,13 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
                 <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground [text-wrap:balance] transition-colors duration-150 group-hover:text-primary">
                   {feature.title}
                 </h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{feature.detail}</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{feature.detail}</p>
               </div>
             ))}
           </div>
         )}
 
-        <p className="border-t border-white/[0.08] pt-4 font-mono text-[11px] text-faint">
+        <p className="border-t border-[var(--border)] pt-4 font-mono text-[11px] text-faint">
           Independent release · Paused to prioritise academics
         </p>
       </div>
@@ -127,8 +127,8 @@ export function ProjectShowcase() {
   };
 
   const renderViewportControls = () => (
-    <div className="flex h-9 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#07070B]/80 px-3.5 font-mono text-[11px]">
-      <span className="truncate text-[10px] tracking-[0.06em] text-muted-foreground">
+    <div className="flex min-h-10 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 font-mono text-[11px]">
+      <span className="truncate tracking-[0.04em] text-muted-foreground">
         {previewHost ?? activeProject.title.toLowerCase()}
       </span>
       <div className="flex shrink-0 items-center gap-3">
@@ -136,7 +136,7 @@ export function ProjectShowcase() {
           <div
             role="group"
             aria-label="Preview mode"
-            className="flex items-center gap-3 text-[10px] uppercase tracking-[0.16em]"
+            className="flex items-center gap-3 text-[11px] uppercase tracking-[0.14em]"
           >
             <button
               type="button"
@@ -146,7 +146,7 @@ export function ProjectShowcase() {
                 setPreviewMode("live");
               }}
               data-sound-own="true"
-              className={`cursor-pointer border-b pb-0.5 transition-colors duration-150 ${
+              className={`min-h-8 cursor-pointer border-b pb-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
                 previewMode === "live"
                   ? "border-primary text-primary"
                   : "border-transparent text-faint hover:text-foreground"
@@ -162,7 +162,7 @@ export function ProjectShowcase() {
                 setPreviewMode("capture");
               }}
               data-sound-own="true"
-              className={`cursor-pointer border-b pb-0.5 transition-colors duration-150 ${
+              className={`min-h-8 cursor-pointer border-b pb-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
                 previewMode === "capture"
                   ? "border-primary text-primary"
                   : "border-transparent text-faint hover:text-foreground"
@@ -187,15 +187,15 @@ export function ProjectShowcase() {
                 data-sound-own="true"
                 aria-label={`Expand ${activeProject.title} preview`}
                 title="Expand preview"
-                className="inline-flex size-6 cursor-pointer items-center justify-center text-muted-foreground transition-colors duration-150 hover:text-primary"
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
               >
                 <Maximize2 className="size-3.5" aria-hidden="true" />
               </button>
             </DialogTrigger>
             <DialogContent className="showcase-dialog">
               <DialogTitle>{activeProject.title}</DialogTitle>
-              <div className="overflow-hidden border border-white/[0.1] bg-background">
-                <div className="flex h-8 items-center justify-between border-b border-white/[0.08] bg-[#07070B] px-3.5 font-mono text-[10px] tracking-[0.06em] text-muted-foreground">
+              <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-background">
+                <div className="flex h-9 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-3.5 font-mono text-[11px] tracking-[0.04em] text-muted-foreground">
                   <span className="truncate">{previewHost ?? activeProject.title}</span>
                   <span className="tabular-nums text-faint">
                     {captureWidth}×{captureHeight}
@@ -240,8 +240,8 @@ export function ProjectShowcase() {
       className="about-showcase showcase-panel flex h-full flex-col"
     >
       {/* Single-line editorial header + clean underline switcher */}
-      <div className="flex flex-col gap-3 border-b border-white/[0.1] pb-3.5 sm:flex-row sm:items-end sm:justify-between">
-        <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-primary">
+      <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-3.5 sm:flex-row sm:items-end sm:justify-between">
+        <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-primary">
           Featured Work
         </p>
 
@@ -271,7 +271,7 @@ export function ProjectShowcase() {
                   if (!selected) soundEngine.playHarmonicHover?.();
                 }}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`relative -mb-[15px] min-h-9 cursor-pointer whitespace-nowrap border-b-2 pb-3 text-xs font-medium transition-[color,border-color] duration-200 sm:text-[13px] ${
+                className={`relative -mb-[15px] min-h-9 cursor-pointer whitespace-nowrap border-b-2 pb-3 text-xs font-medium transition-[color,border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:text-[13px] ${
                   selected
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground"
@@ -303,26 +303,26 @@ export function ProjectShowcase() {
               {activeProject.subtitle}
             </p>
           </div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary/90">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-primary">
             {activeProject.badge}
           </p>
         </div>
 
         <div className="flex-1">
           {activeProject.embedUrl || fallbackCapture ? (
-            <div className="overflow-hidden border border-white/[0.1] bg-background">
+            <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-background">
               {renderViewportControls()}
               {activeProject.embedUrl && previewMode === "live" ? (
                 <div className="relative bg-background">
                   {!iframeLoaded && (
                     <div
                       aria-live="polite"
-                      className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#08080D]/95 px-6 text-center"
+                      className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--surface)]/95 px-6 text-center"
                     >
-                      <div className="h-px w-28 overflow-hidden bg-white/[0.1]">
-                        <div className="progress-shimmer h-full w-full bg-gradient-to-r from-[#B59460] via-[#E2C07D] to-[#FFF2CE]" />
+                      <div className="h-px w-28 overflow-hidden bg-white/[0.12]">
+                        <div className="progress-shimmer h-full w-full bg-primary" />
                       </div>
-                      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
                         Connecting to live workspace…
                       </p>
                       {iframeSlow && fallbackCapture && (
@@ -333,7 +333,7 @@ export function ProjectShowcase() {
                             setPreviewMode("capture");
                           }}
                           data-sound-own="true"
-                          className="cursor-pointer border-b border-primary/70 pb-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground transition-colors hover:text-primary"
+                          className="min-h-9 cursor-pointer border-b border-primary/70 pb-0.5 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                         >
                           Switch to capture
                         </button>
@@ -374,7 +374,7 @@ export function ProjectShowcase() {
 
         <p
           style={{ "--i": 2 } as CSSProperties}
-          className="kinetic-pop mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground"
+          className="kinetic-pop mt-5 max-w-[65ch] text-sm leading-relaxed text-muted-foreground"
         >
           {activeProject.summary}
         </p>
@@ -393,8 +393,8 @@ export function ProjectShowcase() {
                   style={{ "--i": 3 + linkIdx } as CSSProperties}
                   className={
                     isPrimary
-                      ? "kinetic-pop btn-gold-primary ripple magnetic inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
-                      : "kinetic-pop btn-gold-glass ripple magnetic inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
+                      ? "kinetic-pop btn-gold-primary inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
+                      : "kinetic-pop btn-gold-glass inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                   }
                 >
                   <span>{link.label}</span>

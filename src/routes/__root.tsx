@@ -66,20 +66,20 @@ function NotFound() {
   return (
     <main
       aria-labelledby="nf-h"
-      className="flex min-h-svh flex-col items-start justify-center gap-6 bg-background px-[var(--gutter-x,1.5rem)] text-foreground"
+      className="flex min-h-svh flex-col items-start justify-center gap-6 bg-background px-[var(--gutter-x,1.5rem)] py-20 text-foreground"
     >
-      <p className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-[0.26em] text-muted-foreground">
-        <span className="font-semibold text-primary">404</span>
-        <span className="h-px w-8 bg-primary/55" aria-hidden="true" />
+      <p className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground">
+        <span className="font-semibold tabular-nums text-primary">404</span>
+        <span className="h-px w-8 bg-primary/50" aria-hidden="true" />
         Off the board
       </p>
       <h1
         id="nf-h"
-        className="max-w-3xl font-serif text-[clamp(2.75rem,7vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.02em] text-balance"
+        className="max-w-3xl font-serif text-[clamp(2.75rem,6.5vw,5.25rem)] font-semibold leading-[0.96] tracking-[-0.024em] text-balance"
       >
-        This square <span className="italic text-primary">doesn&apos;t exist.</span>
+        This square <span className="italic text-[var(--champagne-soft)]">doesn&apos;t exist.</span>
       </h1>
-      <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
+      <p className="max-w-[56ch] text-base leading-relaxed text-muted-foreground">
         The page you&apos;re looking for has moved or never existed. Head back to the main board.
       </p>
       <a
@@ -93,7 +93,7 @@ function NotFound() {
 }
 
 const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap";
 
 function GoogleFontsActivator() {
   useEffect(() => {
@@ -133,7 +133,7 @@ function RootShell({ children }: { children: ReactNode }) {
           <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
         </noscript>
       </head>
-      <body style={{ backgroundColor: "#050507", color: "#FAFAFA" }} suppressHydrationWarning>
+      <body style={{ backgroundColor: "#050507", color: "#F6F4EF" }} suppressHydrationWarning>
         {children}
         <Scripts />
       </body>

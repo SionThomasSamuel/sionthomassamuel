@@ -49,11 +49,11 @@ type ExtendedSoundEngine = typeof soundEngine & {
 const sfx = soundEngine as ExtendedSoundEngine;
 
 /**
- * Horological Universal Command Index (⌘K / Ctrl+K):
- * Instant architectural search across Chapters 01–08, live interactive tools
+ * Obsidian Monograph Universal Command Index (⌘K / Ctrl+K):
+ * Keyboard-first architectural search across Chapters 01–08, live interactive tools
  * (Stockfish Free Play, all 5 Tactical Chess Puzzles, Thriller Novel Prologue,
  * SFX toggle, Intro replay), flagship projects, olympiad medals, tournament results,
- * and verified external links.
+ * and verified external links strictly sourced from `src/data/portfolio.ts`.
  */
 export function CommandPalette({
   open,
@@ -235,25 +235,22 @@ export function CommandPalette({
     >
       <DialogContent
         aria-describedby={undefined}
-        className={`max-w-xl overflow-hidden bg-[#08080D]/96 p-0 backdrop-blur-2xl ${
-          xrayMode
-            ? "border-[#38BDF8]/45 shadow-[0_36px_100px_-16px_rgba(0,0,0,0.95),0_0_40px_-12px_rgba(56,189,248,0.28)]"
-            : "border-[#E2C07D]/30 shadow-[0_36px_100px_-16px_rgba(0,0,0,0.95),0_0_40px_-14px_rgba(226,192,125,0.28)]"
+        className={`max-w-xl overflow-hidden rounded-2xl bg-[var(--surface)]/96 p-0 shadow-[0_32px_90px_-18px_rgba(0,0,0,0.94)] backdrop-blur-2xl ${
+          xrayMode ? "border-[var(--xray-edge)]/45" : "border-[var(--border)]"
         }`}
       >
         <DialogTitle className="sr-only">{profile.name} Universal Command Index</DialogTitle>
-        <Command className="bg-transparent text-foreground [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.22em] [&_[cmdk-group-heading]]:text-primary/85 [&_[cmdk-input-wrapper]]:border-white/[0.08] [&_[cmdk-input-wrapper]]:px-4 [&_[cmdk-input]]:h-12 [&_[cmdk-input]]:font-sans [&_[cmdk-input]]:text-sm [&_[cmdk-input]]:text-foreground [&_[cmdk-input]]:placeholder:text-muted-foreground">
-          <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] bg-[#06060A]/92 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em]">
+        <Command className="bg-transparent text-foreground [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.18em] [&_[cmdk-group-heading]]:text-[var(--champagne)] [&_[cmdk-input-wrapper]]:border-[var(--border)] [&_[cmdk-input-wrapper]]:px-4 [&_[cmdk-input]]:h-12 [&_[cmdk-input]]:font-sans [&_[cmdk-input]]:text-sm [&_[cmdk-input]]:text-foreground [&_[cmdk-input]]:placeholder:text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--background)]/88 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.16em]">
             <span className="inline-flex items-center gap-2 text-muted-foreground">
               <span
                 className={`size-1.5 rounded-full ${
-                  xrayMode
-                    ? "bg-[#67E8F9] shadow-[0_0_8px_rgba(103,232,249,0.95)]"
-                    : "bg-[#E2C07D] shadow-[0_0_8px_rgba(226,192,125,0.85)]"
+                  xrayMode ? "bg-[var(--xray-cyan)]" : "bg-[var(--champagne)]"
                 }`}
                 aria-hidden="true"
               />
-              <span>INDEX // ⌘K</span>
+              <span>Command Index</span>
+              <span className="text-[var(--faint)]">⌘K</span>
             </span>
             <button
               type="button"
@@ -264,23 +261,23 @@ export function CommandPalette({
                 else soundEngine.playMechanicalSwitch();
               }}
               aria-pressed={xrayMode}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold tracking-[0.16em] transition-colors ${
+              className={`inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-[0.14em] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--xray-edge)] ${
                 xrayMode
-                  ? "border-[#38BDF8]/65 bg-[#06131C] text-[#67E8F9] shadow-[0_0_12px_-3px_rgba(56,189,248,0.65)]"
-                  : "border-white/[0.12] bg-white/[0.03] text-muted-foreground hover:border-[#38BDF8]/45 hover:text-[#67E8F9]"
+                  ? "border-[var(--xray-edge)]/60 bg-[#06131C] text-[var(--xray-cyan)]"
+                  : "border-[var(--border)] bg-white/[0.03] text-muted-foreground hover:border-[var(--xray-edge)]/45 hover:text-[var(--xray-cyan)]"
               }`}
             >
-              <ScanLine className="size-2.5" aria-hidden="true" />
+              <ScanLine className="size-3" aria-hidden="true" />
               <span>{xrayMode ? "X-RAY: ON" : "X-RAY"}</span>
             </button>
           </div>
           <CommandInput placeholder="Jump to chapter, leadership face, chess puzzle, medal, or X-Ray mode…" />
           <CommandList className="max-h-[400px] p-2">
-            <CommandEmpty className="py-8 text-center font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+            <CommandEmpty className="py-8 text-center font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
               No matching chapter, puzzle, medal, or tournament.
             </CommandEmpty>
 
-            <CommandGroup heading="Chapters · 01-08 · Keys 1–8">
+            <CommandGroup heading="Chapters · 01–08 · Keys 1–8">
               {navigation.map((chapter, idx) => {
                 const num = String(idx + 1).padStart(2, "0");
                 return (
@@ -288,12 +285,14 @@ export function CommandPalette({
                     key={chapter.id}
                     value={`${num} ${chapter.label} ${chapter.id}`}
                     onSelect={() => jumpToChapter(chapter.id)}
-                    className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                    className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                   >
-                    <Compass className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
-                    <span className="mr-2 font-mono text-[11px] tabular-nums text-primary">{num}</span>
+                    <Compass className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/85" aria-hidden="true" />
+                    <span className="mr-2 font-mono text-[11px] tabular-nums text-[var(--champagne)]">
+                      {num}
+                    </span>
                     <span className="truncate">{chapter.label}</span>
-                    <CommandShortcut className="rounded border border-white/[0.1] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-primary/85">
+                    <CommandShortcut className="rounded border border-[var(--border)] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-[var(--champagne-soft)]">
                       {idx + 1}
                     </CommandShortcut>
                   </CommandItem>
@@ -301,7 +300,7 @@ export function CommandPalette({
               })}
             </CommandGroup>
 
-            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+            <CommandSeparator className="my-1.5 bg-[var(--border)]" />
 
             <CommandGroup heading="Instruments & Experiences">
               <CommandItem
@@ -314,11 +313,11 @@ export function CommandPalette({
                     window.setTimeout(() => window.dispatchEvent(new CustomEvent("sts:chess-freeplay")), 220);
                   })
                 }
-                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
               >
-                <Cpu className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <Cpu className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]" aria-hidden="true" />
                 <span className="truncate">Play Chess vs Stockfish Engine</span>
-                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-primary">
+                <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--champagne)]">
                   05 · Chess
                 </CommandShortcut>
               </CommandItem>
@@ -332,11 +331,11 @@ export function CommandPalette({
                     window.setTimeout(() => window.dispatchEvent(new CustomEvent("sts:open-prologue")), 220);
                   })
                 }
-                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
               >
-                <BookOpen className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <BookOpen className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]" aria-hidden="true" />
                 <span className="truncate">Read Original Thriller Novel Prologue</span>
-                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-primary">
+                <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--champagne)]">
                   08 · Reader
                 </CommandShortcut>
               </CommandItem>
@@ -351,20 +350,22 @@ export function CommandPalette({
                 }}
                 className={`cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground ${
                   xrayMode
-                    ? "bg-[#38BDF8]/10 text-[#67E8F9] data-[selected=true]:bg-[#38BDF8]/18 data-[selected=true]:text-[#E0F2FE]"
-                    : "data-[selected=true]:bg-[#38BDF8]/14 data-[selected=true]:text-foreground"
+                    ? "bg-[var(--xray-edge)]/10 text-[var(--xray-cyan)] data-[selected=true]:bg-[var(--xray-edge)]/18 data-[selected=true]:text-[#E0F2FE]"
+                    : "data-[selected=true]:bg-[var(--xray-edge)]/14 data-[selected=true]:text-foreground"
                 }`}
               >
                 <ScanLine
-                  className={`mr-2.5 size-4 shrink-0 ${xrayMode ? "text-[#67E8F9]" : "text-[#38BDF8]/85"}`}
+                  className={`mr-2.5 size-4 shrink-0 ${
+                    xrayMode ? "text-[var(--xray-cyan)]" : "text-[var(--xray-edge)]/85"
+                  }`}
                   aria-hidden="true"
                 />
                 <span className="truncate">
                   {xrayMode ? "Disable X-Ray Wireframe Telemetry Mode" : "Enable X-Ray Wireframe Telemetry Mode"}
                 </span>
                 <CommandShortcut
-                  className={`font-mono text-[10px] uppercase tracking-[0.16em] ${
-                    xrayMode ? "text-[#67E8F9]" : "text-faint"
+                  className={`font-mono text-[11px] uppercase tracking-[0.12em] ${
+                    xrayMode ? "text-[var(--xray-cyan)]" : "text-[var(--faint)]"
                   }`}
                 >
                   {xrayMode ? "ON · X" : "X"}
@@ -376,17 +377,17 @@ export function CommandPalette({
                 onSelect={() => {
                   soundEngine.toggleSfx();
                 }}
-                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
               >
                 {sfxEnabled ? (
-                  <Volume2 className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <Volume2 className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]" aria-hidden="true" />
                 ) : (
                   <VolumeX className="mr-2.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 )}
                 <span className="truncate">
                   {sfxEnabled ? "Mute Interface Sound Effects" : "Enable Interface Sound Effects"}
                 </span>
-                <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                <CommandShortcut className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--faint)]">
                   M
                 </CommandShortcut>
               </CommandItem>
@@ -398,11 +399,11 @@ export function CommandPalette({
                     window.dispatchEvent(new CustomEvent("sts:replay-intro"));
                   })
                 }
-                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
               >
-                <RotateCcw className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                <span className="truncate">Replay Cinematic Intro Sequence</span>
-                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
+                <RotateCcw className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]" aria-hidden="true" />
+                <span className="truncate">Replay 6s Intro Sequence</span>
+                <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--faint)]">
                   6s
                 </CommandShortcut>
               </CommandItem>
@@ -410,11 +411,11 @@ export function CommandPalette({
               <CommandItem
                 value="Download PFP Sized Favicon GitHub Substack Avatar 512 PNG Logo"
                 onSelect={() => triggerDownload("/sion-favicon-pfp.png", "sion-favicon-pfp.png")}
-                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
               >
-                <Download className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <Download className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]" aria-hidden="true" />
                 <span className="truncate">Download PFP-Sized Favicon (GitHub / Substack)</span>
-                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-primary">
+                <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--champagne)]">
                   512px
                 </CommandShortcut>
               </CommandItem>
@@ -422,17 +423,17 @@ export function CommandPalette({
               <CommandItem
                 value="Download Favicon Image Full Size 1024 PNG Logo"
                 onSelect={() => triggerDownload("/sion-favicon-full.png", "sion-favicon-full.png")}
-                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
               >
-                <Download className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
+                <Download className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/80" aria-hidden="true" />
                 <span className="truncate">Download Full-Size Favicon (1024×1024)</span>
-                <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
+                <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--faint)]">
                   1024px
                 </CommandShortcut>
               </CommandItem>
             </CommandGroup>
 
-            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+            <CommandSeparator className="my-1.5 bg-[var(--border)]" />
 
             <CommandGroup heading="Leadership Dossier · Faces 01–04">
               {leadership.map((item, idx) => (
@@ -440,19 +441,21 @@ export function CommandPalette({
                   key={`leadership-face-${item.no}-${item.name}`}
                   value={`leadership cube face ${item.no} ${item.name} ${item.role} ${item.metric} ${item.metricLabel}`}
                   onSelect={() => jumpToLeadershipFace(idx)}
-                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                 >
-                  <Compass className="mr-2.5 size-4 shrink-0 text-primary/85" aria-hidden="true" />
-                  <span className="mr-2 font-mono text-[11px] tabular-nums text-primary">{item.no}</span>
+                  <Compass className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/85" aria-hidden="true" />
+                  <span className="mr-2 font-mono text-[11px] tabular-nums text-[var(--champagne)]">
+                    {item.no}
+                  </span>
                   <span className="truncate">{item.name}</span>
-                  <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.14em] text-faint">
+                  <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--faint)]">
                     {item.metric}
                   </CommandShortcut>
                 </CommandItem>
               ))}
             </CommandGroup>
 
-            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+            <CommandSeparator className="my-1.5 bg-[var(--border)]" />
 
             <CommandGroup heading="Tactical Chess Puzzles">
               {CHESS_PUZZLES.map((puzzle, idx) => (
@@ -460,21 +463,21 @@ export function CommandPalette({
                   key={puzzle.id}
                   value={`chess puzzle mate in 2 ${puzzle.title} ${puzzle.motif} ${puzzle.difficulty} ${puzzle.source}`}
                   onSelect={() => launchChessPuzzle(idx)}
-                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                 >
-                  <Crown className="mr-2.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="mr-2 font-mono text-[11px] tabular-nums text-primary">
+                  <Crown className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]" aria-hidden="true" />
+                  <span className="mr-2 font-mono text-[11px] tabular-nums text-[var(--champagne)]">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <span className="truncate">{puzzle.title}</span>
-                  <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
+                  <CommandShortcut className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--faint)]">
                     {puzzle.difficulty}
                   </CommandShortcut>
                 </CommandItem>
               ))}
             </CommandGroup>
 
-            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+            <CommandSeparator className="my-1.5 bg-[var(--border)]" />
 
             <CommandGroup heading="Flagship Projects & Olympiads">
               {showcaseProjects.map((project) => (
@@ -482,11 +485,11 @@ export function CommandPalette({
                   key={`project-${project.id}`}
                   value={`project build ${project.title} ${project.subtitle} ${project.badge}`}
                   onSelect={() => jumpToChapter("about")}
-                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                 >
-                  <Layers className="mr-2.5 size-4 shrink-0 text-primary/85" aria-hidden="true" />
+                  <Layers className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/85" aria-hidden="true" />
                   <span className="truncate">{project.title}</span>
-                  <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
+                  <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--faint)]">
                     02 · Work
                   </CommandShortcut>
                 </CommandItem>
@@ -497,11 +500,11 @@ export function CommandPalette({
                   key={`future-${project.id}`}
                   value={`future project ${project.title} ${project.status} ${project.latestUpdate ?? ""}`}
                   onSelect={() => jumpToChapter("projects")}
-                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                 >
-                  <BookOpen className="mr-2.5 size-4 shrink-0 text-primary/85" aria-hidden="true" />
+                  <BookOpen className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/85" aria-hidden="true" />
                   <span className="truncate">{project.title}</span>
-                  <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+                  <CommandShortcut className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--champagne)]">
                     {project.status}
                   </CommandShortcut>
                 </CommandItem>
@@ -512,18 +515,18 @@ export function CommandPalette({
                   key={entry.id}
                   value={entry.search}
                   onSelect={() => jumpToChapter("olympiads")}
-                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                 >
-                  <Award className="mr-2.5 size-4 shrink-0 text-primary/85" aria-hidden="true" />
+                  <Award className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/85" aria-hidden="true" />
                   <span className="truncate">{entry.title}</span>
-                  <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
+                  <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--faint)]">
                     {entry.meta}
                   </CommandShortcut>
                 </CommandItem>
               ))}
             </CommandGroup>
 
-            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+            <CommandSeparator className="my-1.5 bg-[var(--border)]" />
 
             <CommandGroup heading="Tournament Results">
               {chessResults.map((item, idx) => (
@@ -531,18 +534,18 @@ export function CommandPalette({
                   key={`chess-result-${idx}-${item.title}`}
                   value={`chess tournament result ${item.title} ${item.result} ${item.count}`}
                   onSelect={() => jumpToChapter("chess")}
-                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                  className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                 >
-                  <Trophy className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
+                  <Trophy className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/80" aria-hidden="true" />
                   <span className="truncate">{item.title}</span>
-                  <CommandShortcut className="font-mono text-[10px] tabular-nums uppercase tracking-[0.14em] text-primary">
+                  <CommandShortcut className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--champagne)]">
                     {item.result} {item.count}
                   </CommandShortcut>
                 </CommandItem>
               ))}
             </CommandGroup>
 
-            <CommandSeparator className="my-1.5 bg-white/[0.07]" />
+            <CommandSeparator className="my-1.5 bg-[var(--border)]" />
 
             <CommandGroup heading="Verified Profiles & Builds">
               {[...liveShowcaseLinks, ...socialLinks.map((s) => ({ title: `${s.label} Profile`, href: s.href }))].map(
@@ -551,11 +554,11 @@ export function CommandPalette({
                     key={`${item.title}-${item.href}`}
                     value={`${item.title} ${item.href}`}
                     onSelect={() => openExternalLink(item.href)}
-                    className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[#E2C07D]/14 data-[selected=true]:text-foreground"
+                    className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-muted-foreground data-[selected=true]:bg-[var(--champagne)]/12 data-[selected=true]:text-foreground"
                   >
-                    <ArrowUpRight className="mr-2.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
+                    <ArrowUpRight className="mr-2.5 size-4 shrink-0 text-[var(--champagne)]/80" aria-hidden="true" />
                     <span className="truncate">{item.title}</span>
-                    <CommandShortcut className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                    <CommandShortcut className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--faint)]">
                       Open
                     </CommandShortcut>
                   </CommandItem>
@@ -564,7 +567,7 @@ export function CommandPalette({
             </CommandGroup>
           </CommandList>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#06060A]/95 px-4 py-2 font-mono text-[10px] tabular-nums uppercase tracking-[0.16em] text-faint">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--background)]/92 px-4 py-2.5 font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--faint)]">
             <span>↑↓ Select · ↵ Run · {totalIndexedItems} Indexed</span>
             <span>1–8 Jump · X X-Ray · M SFX · ESC Close</span>
           </div>

@@ -23,13 +23,12 @@ export function resolveChapterMood(chapterId: string): ChapterMood {
 }
 
 /**
- * Museum-grade secondary atmosphere: whisper-soft volumetric studio key gradient,
- * subtle parallax hairline grid, soft horizon fade, and left readability vignette
- * complementing the live 3D Louvre Ribbon Sculpture across chapters 01–08.
+ * Museum-grade secondary atmosphere: whisper-soft volumetric studio key veil driven
+ * by semantic CSS mood tokens, soft readability vignette, and subtle chapter gleam.
+ * Wallpaper grid overlays removed in default mode per DESIGN.md.
  */
 export function AtmosphereLayers() {
-  const gridRef = useRef<HTMLDivElement>(null);
-  const horizonRef = useRef<HTMLDivElement>(null);
+  const veilRef = useRef<HTMLDivElement>(null);
   const sweepRef = useRef<HTMLDivElement>(null);
   const { paused, reduced } = usePortfolioMotion();
 
@@ -71,12 +70,9 @@ export function AtmosphereLayers() {
       parallaxRaf = 0;
       if (calm) return;
       const scrollY = window.scrollY || 0;
-      if (gridRef.current) {
-        gridRef.current.style.transform = `translate3d(0, ${(-(scrollY * 0.06) % 80).toFixed(2)}px, 0)`;
-      }
-      if (horizonRef.current) {
-        const horizonOffset = Math.min(20, scrollY * 0.012);
-        horizonRef.current.style.transform = `translate3d(0, ${horizonOffset.toFixed(2)}px, 0)`;
+      if (veilRef.current) {
+        const shiftY = Math.min(28, scrollY * 0.015);
+        veilRef.current.style.transform = `translate3d(0, ${shiftY.toFixed(2)}px, 0)`;
       }
     };
 
@@ -103,21 +99,14 @@ export function AtmosphereLayers() {
 
   return (
     <div className="atmo-layers" aria-hidden="true">
-      {/* Ultra-subtle museum studio key gradient favoring the right 3D sculpture */}
+      {/* Token-driven volumetric studio key veil favoring the right 3D sculpture */}
       <div
+        ref={veilRef}
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 68% 58% at 78% 28%, rgba(226, 192, 125, 0.09) 0%, rgba(181, 148, 96, 0.03) 42%, rgba(5, 5, 7, 0) 76%)",
+            "radial-gradient(ellipse 68% 58% at 76% 28%, var(--ambient-tint, color-mix(in srgb, var(--champagne) 10%, transparent)) 0%, transparent 72%)",
         }}
-      />
-      <div className="atmo-grid-wrap opacity-55">
-        <div ref={gridRef} className="atmo-grid" />
-      </div>
-      {/* Whisper bottom horizon fade */}
-      <div
-        ref={horizonRef}
-        className="atmo-horizon-floor pointer-events-none opacity-45"
       />
       <div className="atmo-vignette-stage pointer-events-none" />
       <div ref={sweepRef} className="atmo-sweep" />

@@ -1,112 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { INTRO_DURATION_MS, INTRO_EXIT_MS } from "@/components/experience/motion";
-import { profile } from "@/data/portfolio";
+import { navigation, profile } from "@/data/portfolio";
 import { BrandMark } from "./BrandMark";
 
-const DIAL_TICKS = Array.from({ length: 36 }, (_, i) => {
-  const angle = (i / 36) * Math.PI * 2 - Math.PI / 2;
-  const major = i % 9 === 0;
-  const mid = i % 3 === 0;
-  const rOuter = 94;
-  const rInner = major ? 82 : mid ? 87 : 91;
-  return {
-    i,
-    major,
-    mid,
-    x1: (100 + Math.cos(angle) * rInner).toFixed(2),
-    y1: (100 + Math.sin(angle) * rInner).toFixed(2),
-    x2: (100 + Math.cos(angle) * rOuter).toFixed(2),
-    y2: (100 + Math.sin(angle) * rOuter).toFixed(2),
-  };
-});
-
-// Unit octahedron vertices & edges for real-time 3D perspective wireframe projection on 2D Canvas
-const OCTA_VERTS: readonly [number, number, number][] = [
-  [0, 1.38, 0],
-  [0, -1.38, 0],
-  [1.18, 0, 0],
-  [-1.18, 0, 0],
-  [0, 0, 1.18],
-  [0, 0, -1.18],
-];
-
-const OCTA_EDGES: readonly [number, number][] = [
-  [0, 2],
-  [0, 3],
-  [0, 4],
-  [0, 5],
-  [1, 2],
-  [1, 3],
-  [1, 4],
-  [1, 5],
-  [2, 4],
-  [4, 3],
-  [3, 5],
-  [5, 2],
-];
-
-type WarpStar = {
-  x: number;
-  y: number;
-  z: number;
-  prevZ: number;
-  size: number;
-  gold: boolean;
-};
-
-function createWarpStars(count: number): WarpStar[] {
-  const stars: WarpStar[] = [];
-  for (let i = 0; i < count; i++) {
-    const angle = i * 2.399963229728653; // Golden angle distribution
-    const radius = 0.14 + Math.sqrt((i + 0.5) / count) * 1.45;
-    const z = 120 + ((i * 73.13) % 780);
-    stars.push({
-      x: Math.cos(angle) * radius * 520,
-      y: Math.sin(angle) * radius * 380,
-      z,
-      prevZ: z + 26,
-      size: 0.75 + ((i * 19.7) % 1.45),
-      gold: i % 3 !== 0,
-    });
-  }
-  return stars;
-}
-
-function drawLightningSegment(
-  ctx: CanvasRenderingContext2D,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  displacement: number,
-  seed: number,
-) {
-  const steps = 6;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  for (let s = 1; s < steps; s++) {
-    const t = s / steps;
-    const env = Math.sin(t * Math.PI);
-    const jitter = Math.sin(seed * 17.3 + s * 9.7) * displacement * env;
-    ctx.lineTo(x1 + dx * t + nx * jitter, y1 + dy * t + ny * jitter);
-  }
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-}
-
 /**
- * Post-preloader lighting & champagne lightning flash that fires right as the
- * 3D loading stage parts, bathing the Hero in a warm optical strobe bloom,
- * anamorphic horizon flare, lightning arcs, and expanding golden shockwave ring.
+ * Post-preloader anamorphic optical sweep that fires as the architectural
+ * obsidian curtain parts upward. Preserves `.reveal-flash-layer` and
+ * `.reveal-flash-bolts` selectors with a restrained horizontal light gleam
+ * (no jagged lightning bolts, no expanding circular rings).
  */
 export function RevealFlash({ active }: { active: boolean }) {
   const [visible, setVisible] = useState(false);
+  const gleamId = useId().replace(/:/g, "");
 
   useEffect(() => {
     if (!active) return;
@@ -120,11 +26,13 @@ export function RevealFlash({ active }: { active: boolean }) {
 
   if (!visible) return null;
 
+  const horizGradId = `flash-anamorphic-${gleamId}`;
+  const vertGradId = `flash-vertical-${gleamId}`;
+
   return (
     <div className="reveal-flash-layer" aria-hidden="true">
       <div className="reveal-flash-bloom" />
       <div className="reveal-flash-beam" />
-      <div className="reveal-flash-ring" />
       <svg
         className="reveal-flash-bolts"
         viewBox="0 0 1200 720"
@@ -132,39 +40,50 @@ export function RevealFlash({ active }: { active: boolean }) {
         fill="none"
       >
         <defs>
-          <linearGradient id="flash-bolt-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+          <linearGradient id={horizGradId} x1="0%" y1="50%" x2="100%" y2="50%">
             <stop offset="0%" stopColor="#E2C07D" stopOpacity="0" />
-            <stop offset="32%" stopColor="#F5E5C2" stopOpacity="0.95" />
-            <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
-            <stop offset="68%" stopColor="#E2C07D" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#B59460" stopOpacity="0" />
+            <stop offset="28%" stopColor="#E2C07D" stopOpacity="0.32" />
+            <stop offset="46%" stopColor="#F2DDB1" stopOpacity="0.88" />
+            <stop offset="50%" stopColor="#F6F4EF" stopOpacity="0.96" />
+            <stop offset="54%" stopColor="#F2DDB1" stopOpacity="0.88" />
+            <stop offset="72%" stopColor="#E2C07D" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#BFA05F" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={vertGradId} x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stopColor="#E2C07D" stopOpacity="0" />
+            <stop offset="42%" stopColor="#F2DDB1" stopOpacity="0.36" />
+            <stop offset="50%" stopColor="#F6F4EF" stopOpacity="0.62" />
+            <stop offset="58%" stopColor="#F2DDB1" stopOpacity="0.36" />
+            <stop offset="100%" stopColor="#E2C07D" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {/* Primary horizontal lightning discharge across center horizon */}
-        <path
-          className="reveal-bolt-main"
-          d="M 80 370 L 245 348 L 320 364 L 455 338 L 535 358 L 600 342 L 668 362 L 758 336 L 885 362 L 995 344 L 1120 360"
-          stroke="url(#flash-bolt-grad)"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        {/* Clean anamorphic horizontal optical horizon gleam */}
+        <line
+          x1="0"
+          y1="360"
+          x2="1200"
+          y2="360"
+          stroke={`url(#${horizGradId})`}
+          strokeWidth="1.5"
         />
-        {/* Secondary upper-left & lower-right sympathetic arc branches */}
-        <path
-          className="reveal-bolt-branch"
-          d="M 600 342 L 542 276 L 490 250 L 420 194"
-          stroke="url(#flash-bolt-grad)"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <line
+          x1="220"
+          y1="360"
+          x2="980"
+          y2="360"
+          stroke={`url(#${horizGradId})`}
+          strokeWidth="3.5"
+          opacity="0.38"
         />
-        <path
-          className="reveal-bolt-branch"
-          d="M 600 342 L 666 412 L 728 438 L 804 504"
-          stroke="url(#flash-bolt-grad)"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        {/* Subtle vertical aperture seam shimmer */}
+        <line
+          x1="600"
+          y1="140"
+          x2="600"
+          y2="580"
+          stroke={`url(#${vertGradId})`}
+          strokeWidth="1"
+          opacity="0.65"
         />
       </svg>
     </div>
@@ -172,10 +91,11 @@ export function RevealFlash({ active }: { active: boolean }) {
 }
 
 /**
- * 3D Haute-Horlogerie Gyroscope & Perspective Warp Preloader (6.0s non-blocking):
- * - Real-time 3D perspective starfield warp + rotating faceted 3D octahedron + electric gold arcs on 2D Canvas
- * - Multi-axis CSS 3D gyroscope gimbal rings, depth tunnel frames, orbiting prism shards & extruded BrandMark core
- * - Locks in at 100% and punches through in 3D Z-space into the RevealFlash lighting burst
+ * Architectural Obsidian Curtain Preloader (6.0s non-blocking sequence):
+ * - Bare official BrandMark framed by vertical brushed-brass aperture rules
+ * - Zero circular gimbal rings, SVG tick dials, orbiting shards, or medallions
+ * - Synchronized 01-08 chapter cadence and tabular 00-100% progress bar (ref-only updates)
+ * - Full Skip control, Escape dismissal, static reduced-motion fallback, and top-scroll snap
  */
 export function Preloader({
   onComplete,
@@ -188,14 +108,16 @@ export function Preloader({
   const skip = useRef<HTMLButtonElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef<HTMLSpanElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gyroStageRef = useRef<HTMLDivElement>(null);
+  const chapterNumRef = useRef<HTMLSpanElement>(null);
+  const chapterLabelRef = useRef<HTMLSpanElement>(null);
   const complete = useRef(onComplete);
   const revealStart = useRef(onRevealStart);
   const notified = useRef(false);
   const exiting = useRef(false);
   const doneRef = useRef(false);
   const teardownRef = useRef<(() => void) | null>(null);
+
+  const firstChapter = navigation[0];
 
   useEffect(() => {
     complete.current = onComplete;
@@ -205,15 +127,26 @@ export function Preloader({
     revealStart.current = onRevealStart;
   }, [onRevealStart]);
 
-  const triggerExit = () => {
-    if (exiting.current) return;
-    exiting.current = true;
+  const setFinalReadout = useCallback(() => {
+    const finalChapter = navigation[navigation.length - 1];
     if (counterRef.current) counterRef.current.textContent = "100";
     if (progressRef.current) progressRef.current.style.transform = "scaleX(1)";
+    if (chapterNumRef.current) {
+      chapterNumRef.current.textContent = String(navigation.length).padStart(2, "0");
+    }
+    if (chapterLabelRef.current && finalChapter) {
+      chapterLabelRef.current.textContent = finalChapter.label;
+    }
+  }, []);
+
+  const triggerExit = useCallback(() => {
+    if (exiting.current) return;
+    exiting.current = true;
+    setFinalReadout();
     revealStart.current?.();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setPhase(reduced ? "done" : "leaving");
-  };
+  }, [setFinalReadout]);
 
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
@@ -232,63 +165,16 @@ export function Preloader({
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      if (counterRef.current) counterRef.current.textContent = "100";
-      if (progressRef.current) progressRef.current.style.transform = "scaleX(1)";
+      setFinalReadout();
     }
 
-    // Pointer-driven 3D camera parallax (stored in refs, zero React re-renders)
-    let targetTiltX = 0;
-    let targetTiltY = 0;
-    let curTiltX = 0;
-    let curTiltY = 0;
-    const onPointerMove = (e: PointerEvent) => {
-      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-      const ny = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
-      targetTiltY = nx * 16;
-      targetTiltX = -ny * 12;
-    };
-    if (!reduced) {
-      window.addEventListener("pointermove", onPointerMove, { passive: true });
-    }
-
-    // 2D Canvas real-time 3D perspective warp tunnel, octahedron wireframe & champagne lightning arcs
-    const canvas = canvasRef.current;
-    let ctx: CanvasRenderingContext2D | null = null;
-    if (canvas && !reduced) {
-      try {
-        ctx = canvas.getContext("2d");
-      } catch {
-        ctx = null;
-      }
-    }
-
-    let width = 0;
-    let height = 0;
-    const resizeCanvas = () => {
-      if (!canvas || !ctx) return;
-      const dpr = Math.max(1, window.devicePixelRatio || 1);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    if (ctx) {
-      resizeCanvas();
-      window.addEventListener("resize", resizeCanvas, { passive: true });
-    }
-
-    const stars = createWarpStars(130);
     let rafId = 0;
+    let lastChapterIdx = 0;
     const startedAt = performance.now();
-    let lastFrame = startedAt;
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
-      lastFrame = now;
-      const elapsedSec = (now - startedAt) / 1000;
       const linear = Math.min(1, Math.max(0, (now - startedAt) / INTRO_DURATION_MS));
-      const eased = 1 - Math.pow(1 - linear, 2.35);
+      const eased = 1 - Math.pow(1 - linear, 2.25);
 
       if (!exiting.current) {
         const count = Math.min(100, Math.round(eased * 100));
@@ -298,115 +184,26 @@ export function Preloader({
         if (progressRef.current) {
           progressRef.current.style.transform = `scaleX(${eased})`;
         }
-      }
 
-      // Smooth frame-rate-independent 3D tilt damping
-      const dampFactor = 1 - Math.exp(-10 * dt);
-      curTiltX += (targetTiltX - curTiltX) * dampFactor;
-      curTiltY += (targetTiltY - curTiltY) * dampFactor;
-      if (gyroStageRef.current && !exiting.current) {
-        gyroStageRef.current.style.setProperty("--gyro-rx", `${curTiltX.toFixed(2)}deg`);
-        gyroStageRef.current.style.setProperty("--gyro-ry", `${curTiltY.toFixed(2)}deg`);
-      }
-
-      // Render 3D perspective warp tunnel, rotating faceted octahedron & electric gold arcs
-      if (ctx && width > 0 && height > 0) {
-        ctx.clearRect(0, 0, width, height);
-        const cx = width * 0.5 + curTiltY * 1.4;
-        const cy = height * 0.46 - curTiltX * 1.4;
-        const fov = Math.min(width, height) * 0.72;
-        const speed = 340 + eased * 1450 + (exiting.current ? 1900 : 0);
-
-        // 1. 3D Warp Stars streaking forward in Z-space
-        ctx.lineCap = "round";
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i]!;
-          s.prevZ = s.z;
-          s.z -= speed * dt;
-          if (s.z < 18) {
-            s.z = 860;
-            s.prevZ = 885;
+        const chapterIdx = Math.min(
+          navigation.length - 1,
+          Math.floor(linear * navigation.length),
+        );
+        if (chapterIdx !== lastChapterIdx) {
+          lastChapterIdx = chapterIdx;
+          const chapter = navigation[chapterIdx];
+          if (chapter) {
+            if (chapterNumRef.current) {
+              chapterNumRef.current.textContent = String(chapterIdx + 1).padStart(2, "0");
+            }
+            if (chapterLabelRef.current) {
+              chapterLabelRef.current.textContent = chapter.label;
+            }
           }
-          const k1 = fov / s.z;
-          const k2 = fov / (s.prevZ + 12 + eased * 42);
-          const x1 = cx + s.x * k1;
-          const y1 = cy + s.y * k1;
-          const x2 = cx + s.x * k2;
-          const y2 = cy + s.y * k2;
-          const depthAlpha = Math.max(0, Math.min(1, 1 - s.z / 860));
-          const alpha = depthAlpha * (0.28 + eased * 0.56);
-          ctx.strokeStyle = s.gold
-            ? `rgba(226, 192, 125, ${alpha.toFixed(3)})`
-            : `rgba(250, 245, 232, ${(alpha * 0.92).toFixed(3)})`;
-          ctx.lineWidth = Math.max(0.65, s.size * depthAlpha * 1.9);
-          ctx.beginPath();
-          ctx.moveTo(x2, y2);
-          ctx.lineTo(x1, y1);
-          ctx.stroke();
-        }
-
-        // 2. Rotating 3D Perspective Octahedron Cage surrounding the center crest
-        const rotY = elapsedSec * 1.55 + curTiltY * 0.03;
-        const rotX = elapsedSec * 0.95 + curTiltX * 0.03 + 0.35;
-        const cosY = Math.cos(rotY);
-        const sinY = Math.sin(rotY);
-        const cosX = Math.cos(rotX);
-        const sinX = Math.sin(rotX);
-        const cageScale = Math.min(width, height) * (0.175 + eased * 0.035 + (exiting.current ? 0.18 : 0));
-
-        const projected: Array<[number, number, number]> = OCTA_VERTS.map(([vx, vy, vz]) => {
-          const x1 = vx * cosY - vz * sinY;
-          const z1 = vx * sinY + vz * cosY;
-          const y2 = vy * cosX - z1 * sinX;
-          const z2 = vy * sinX + z1 * cosX;
-          const depth = 4.2 + z2;
-          const p = (cageScale * 3.1) / Math.max(depth, 1.2);
-          return [cx + x1 * p, cy + y2 * p, z2];
-        });
-
-        ctx.strokeStyle = `rgba(226, 192, 125, ${(0.22 + eased * 0.34).toFixed(3)})`;
-        ctx.lineWidth = 1.15;
-        for (let i = 0; i < OCTA_EDGES.length; i++) {
-          const [aIdx, bIdx] = OCTA_EDGES[i]!;
-          const a = projected[aIdx]!;
-          const b = projected[bIdx]!;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-        }
-
-        // Specular vertex nodes on the 3D octahedron
-        for (let i = 0; i < projected.length; i++) {
-          const [px, py, pz] = projected[i]!;
-          const nodeAlpha = 0.45 + (pz + 1.5) * 0.18;
-          ctx.fillStyle = `rgba(255, 246, 224, ${Math.min(1, nodeAlpha).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // 3. Electric Champagne Lightning Arcs charging up past 45% -> 100%
-        if (eased > 0.42) {
-          const charge = (eased - 0.42) / 0.58;
-          ctx.save();
-          ctx.shadowColor = "rgba(242, 221, 177, 0.9)";
-          ctx.shadowBlur = 12;
-          ctx.strokeStyle = `rgba(255, 248, 228, ${(0.35 + charge * 0.6).toFixed(3)})`;
-          ctx.lineWidth = 1.2 + charge * 0.9;
-          const arcCount = charge > 0.72 ? 3 : 2;
-          for (let k = 0; k < arcCount; k++) {
-            const edgeIdx = (Math.floor(elapsedSec * 18) + k * 4) % OCTA_EDGES.length;
-            const [aIdx, bIdx] = OCTA_EDGES[edgeIdx]!;
-            const a = projected[aIdx]!;
-            const b = projected[bIdx]!;
-            drawLightningSegment(ctx, a[0], a[1], b[0], b[1], 14 + charge * 18, elapsedSec * 12 + k);
-          }
-          ctx.restore();
         }
       }
 
-      if (!doneRef.current && (linear < 1 || exiting.current)) {
+      if (!doneRef.current && linear < 1 && !exiting.current) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -420,14 +217,12 @@ export function Preloader({
     const teardown = () => {
       cancelAnimationFrame(rafId);
       document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("resize", resizeCanvas);
       clearTimeout(end);
     };
     teardownRef.current = teardown;
 
     return teardown;
-  }, []);
+  }, [setFinalReadout, triggerExit]);
 
   useEffect(() => {
     if (phase !== "leaving") return;
@@ -457,123 +252,148 @@ export function Preloader({
 
   if (phase === "done") return null;
 
+  const isLeaving = phase === "leaving";
+
   return (
     <div
-      className={`portfolio-preloader ${phase === "leaving" ? "is-leaving" : ""}`}
+      className={`portfolio-preloader ${isLeaving ? "is-leaving" : ""}`}
       role="status"
       aria-label="Loading Sion Thomas Samuel's portfolio"
     >
-      {/* Real-time 3D Perspective Warp Starfield, Rotating Octahedron & Champagne Lightning Canvas */}
-      <canvas ref={canvasRef} className="preloader-canvas-3d" aria-hidden="true" />
-
-      {/* Subtle Obsidian Ambient Halo, Depth Tunnel & Architectural Crosshairs */}
-      <div className="preloader-aura" aria-hidden="true" />
-      <div className="preloader-vignette" aria-hidden="true" />
-      <div className="preloader-tunnel" aria-hidden="true">
-        <span className="preloader-tunnel-frame preloader-tunnel-1" />
-        <span className="preloader-tunnel-frame preloader-tunnel-2" />
-        <span className="preloader-tunnel-frame preloader-tunnel-3" />
-      </div>
-      <span className="preloader-crosshair preloader-crosshair-tl" aria-hidden="true">+</span>
-      <span className="preloader-crosshair preloader-crosshair-tr" aria-hidden="true">+</span>
-      <span className="preloader-crosshair preloader-crosshair-bl" aria-hidden="true">+</span>
-      <span className="preloader-crosshair preloader-crosshair-br" aria-hidden="true">+</span>
+      {/* Subtle overhead velvet-obsidian light falloff (zero circular rings, zero tunnel frames) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 68% 54% at 50% 42%, rgba(226, 192, 125, 0.085) 0%, rgba(10, 10, 14, 0.35) 52%, rgba(5, 5, 7, 0.96) 100%)",
+        }}
+      />
 
       {/* Quiet Editorial Top Bar */}
-      <div className="preloader-top" aria-hidden="true">
+      <div className="preloader-top !text-[11px] !tracking-[0.2em] text-muted-foreground" aria-hidden="true">
         <span>{profile.city}</span>
-        <span>Edition · 01–08</span>
+        <span className="tabular-nums">Edition · 01–08</span>
       </div>
 
-      {/* Centerpiece — 3D Multi-Axis Horological Gyroscope & Extruded Monogram Crest */}
-      <div className="preloader-content">
-        <div ref={gyroStageRef} className="preloader-stage-3d" aria-hidden="true">
-          <div className="preloader-gyro">
-            {/* Outer 3D Etched Horological Gimbal Ring */}
-            <div className="preloader-gimbal preloader-gimbal-outer">
-              <svg className="preloader-dial" viewBox="0 0 200 200" fill="none">
-                <circle cx="100" cy="100" r="94" stroke="rgba(226, 192, 125, 0.34)" strokeWidth="0.9" />
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="86"
-                  stroke="rgba(226, 192, 125, 0.16)"
-                  strokeWidth="0.6"
-                  strokeDasharray="4 6"
-                />
-                {DIAL_TICKS.map((t) => (
-                  <line
-                    key={t.i}
-                    x1={t.x1}
-                    y1={t.y1}
-                    x2={t.x2}
-                    y2={t.y2}
-                    stroke={
-                      t.major
-                        ? "#F5E5C2"
-                        : t.mid
-                          ? "rgba(226, 192, 125, 0.58)"
-                          : "rgba(250, 250, 250, 0.22)"
-                    }
-                    strokeWidth={t.major ? 1.5 : 0.85}
-                  />
-                ))}
-              </svg>
-            </div>
+      {/* Centerpiece — Bare Official BrandMark Framed by Vertical Brushed-Brass Aperture Rules */}
+      <div className="preloader-content w-full max-w-md px-6">
+        <div
+          aria-hidden="true"
+          className="relative flex w-full max-w-[300px] items-center justify-center py-10 sm:py-12"
+        >
+          {/* Horizontal folio datum hairlines */}
+          <span
+            className="pointer-events-none h-px flex-1 bg-gradient-to-l from-[var(--champagne)]/45 to-transparent transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{
+              opacity: isLeaving ? 0 : 1,
+              transform: isLeaving ? "translate3d(-24px,0,0)" : "translate3d(0,0,0)",
+            }}
+          />
 
-            {/* Middle Counter-Rotating 3D Champagne/Bronze Orbital Gimbal */}
-            <div className="preloader-gimbal preloader-gimbal-mid" />
+          {/* Vertical brass aperture seam — left */}
+          <span
+            className="pointer-events-none mx-5 h-28 w-px shrink-0 bg-gradient-to-b from-transparent via-[var(--champagne)]/65 to-transparent transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:mx-7 sm:h-32"
+            style={{
+              opacity: isLeaving ? 0 : 1,
+              transform: isLeaving ? "translate3d(-28px,0,0) scaleY(0.7)" : "translate3d(0,0,0) scaleY(1)",
+            }}
+          />
 
-            {/* Inner Sweeping Vertical 3D Meridian Ring */}
-            <div className="preloader-gimbal preloader-gimbal-inner" />
-
-            {/* 4 Orbiting 3D Faceted Gold Micro-Prisms */}
-            <span className="preloader-shard preloader-shard-1" />
-            <span className="preloader-shard preloader-shard-2" />
-            <span className="preloader-shard preloader-shard-3" />
-            <span className="preloader-shard preloader-shard-4" />
-
-            {/* Extruded 3D Obsidian Medallion with Floating Official BrandMark */}
-            <div className="preloader-medallion-back" />
-            <div className="preloader-medallion">
-              <span className="preloader-medallion-glint" />
-              <div className="preloader-brand-float">
-                <BrandMark decorative className="preloader-brand-svg" />
-              </div>
-            </div>
+          {/* Bare official traced STS monogram — zero backing circle, zero rings */}
+          <div
+            className="shrink-0 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{
+              opacity: isLeaving ? 0 : 1,
+              transform: isLeaving ? "translate3d(0,-12px,0) scale(0.96)" : "translate3d(0,0,0) scale(1)",
+            }}
+          >
+            <BrandMark decorative className="h-auto w-[78px] sm:w-[92px]" />
           </div>
+
+          {/* Vertical brass aperture seam — right */}
+          <span
+            className="pointer-events-none mx-5 h-28 w-px shrink-0 bg-gradient-to-b from-transparent via-[var(--champagne)]/65 to-transparent transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:mx-7 sm:h-32"
+            style={{
+              opacity: isLeaving ? 0 : 1,
+              transform: isLeaving ? "translate3d(28px,0,0) scaleY(0.7)" : "translate3d(0,0,0) scaleY(1)",
+            }}
+          />
+
+          {/* Horizontal folio datum hairline — right */}
+          <span
+            className="pointer-events-none h-px flex-1 bg-gradient-to-r from-[var(--champagne)]/45 to-transparent transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{
+              opacity: isLeaving ? 0 : 1,
+              transform: isLeaving ? "translate3d(24px,0,0)" : "translate3d(0,0,0)",
+            }}
+          />
         </div>
 
-        <p className="preloader-title">{profile.name}</p>
+        {/* Solid Warm Alabaster Display Name (zero gradient clip) */}
+        <p
+          className="preloader-title mt-3 font-serif text-[clamp(1.75rem,3.1vw,2.45rem)] font-semibold leading-[1.06] tracking-[-0.02em]"
+          style={{
+            background: "none",
+            WebkitBackgroundClip: "border-box",
+            backgroundClip: "border-box",
+            color: "var(--foreground)",
+          }}
+        >
+          {profile.name}
+        </p>
 
-        {/* Ultra-Thin Champagne-Gold Hairline Progress + 00 -> 100 Counter */}
-        <div className="preloader-meter" aria-hidden="true">
+        {/* Quiet 01–08 Chapter Cadence Ticker */}
+        <div
+          aria-hidden="true"
+          className="mt-3 flex items-center justify-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+        >
+          <span ref={chapterNumRef} className="font-medium tabular-nums text-[var(--champagne)]">
+            01
+          </span>
+          <span className="h-px w-4 bg-[var(--border)]" />
+          <span ref={chapterLabelRef} className="min-w-[10.5rem] text-left text-muted-foreground">
+            {firstChapter?.label ?? "Home"}
+          </span>
+        </div>
+
+        {/* Ultra-Thin Champagne Hairline Progress + Tabular 00–100% Serif Counter */}
+        <div className="preloader-meter mt-7 w-full max-w-[300px]" aria-hidden="true">
           <div className="preloader-track">
-            <span ref={progressRef} />
+            <span
+              ref={progressRef}
+              style={{
+                background: "var(--champagne)",
+                boxShadow: "none",
+              }}
+            />
           </div>
-          <div className="mt-3 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.24em] text-muted-foreground">
-            <span>Calibrating</span>
-            <span className="font-serif text-2xl font-semibold leading-none tabular-nums tracking-[-0.02em] text-primary">
+          <div className="mt-3 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            <span>Loading monograph</span>
+            <span className="font-serif text-2xl font-semibold leading-none tabular-nums tracking-[-0.02em] text-[var(--champagne-soft)]">
               <span ref={counterRef}>00</span>
-              <span className="ml-0.5 font-mono text-[10px] tracking-[0.18em] text-primary/70">%</span>
+              <span className="ml-0.5 font-mono text-[11px] tracking-[0.12em] text-[var(--champagne)]">%</span>
             </span>
           </div>
         </div>
       </div>
 
-      {/* Bottom Editorial Bar with Non-Blocking Skip Action */}
+      {/* Bottom Editorial Bar with Accessible Non-Blocking Skip Action */}
       <div className="preloader-bottom">
-        <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-faint" aria-hidden="true">
-          Obsidian · Champagne
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--faint)]" aria-hidden="true">
+          Portfolio Monograph
         </span>
         <button
           ref={skip}
           type="button"
           onClick={triggerExit}
-          className="preloader-skip group inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 font-mono text-[10px] uppercase tracking-[0.2em] text-foreground transition-all duration-200"
+          className="preloader-skip group inline-flex min-h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-4 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground transition-[border-color,color,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--champagne)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
         >
           <span>Skip to site</span>
-          <ArrowRight className="size-3 text-primary transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+          <ArrowRight
+            className="size-3.5 text-[var(--champagne)] transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
         </button>
       </div>
     </div>

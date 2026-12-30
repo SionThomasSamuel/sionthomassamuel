@@ -8,7 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { ChevronDown, ChevronUp, Trophy } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { achievements } from "@/data/portfolio";
 import { SectionHeading, toneStyle, toneVar } from "./shared";
 
@@ -284,20 +284,20 @@ export const AchievementDrum = memo(function AchievementDrum() {
               onPointerMove={handleDrumPointerMove}
               onPointerUp={finishDrumDrag}
               onPointerCancel={finishDrumDrag}
-              className={`drum-stage relative flex h-[clamp(410px,53vh,515px)] w-full items-center justify-center overflow-hidden rounded-3xl border border-white/[0.08] bg-[#09090d]/72 px-[clamp(1rem,3.5vw,3.5rem)] focus-visible:outline-none ${
+              className={`drum-stage relative flex h-[clamp(410px,53vh,515px)] w-full items-center justify-center overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)]/90 px-[clamp(1rem,3.5vw,3.5rem)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
                 dragging ? "cursor-grabbing" : "cursor-grab"
               }`}
             >
-              {/* Engraved Horological Brass Degree Rails */}
+              {/* Engraved Architectural Brass Degree Rails */}
               <div className="drum-rail drum-rail-left pointer-events-none" aria-hidden="true" />
               <div className="drum-rail drum-rail-right pointer-events-none" aria-hidden="true" />
               {/* Chamber Depth Vignettes */}
               <div
-                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-16 bg-gradient-to-b from-[#050507] via-[#050507]/65 to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-16 bg-gradient-to-b from-[var(--background)] via-[var(--background)]/65 to-transparent"
                 aria-hidden="true"
               />
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 bg-gradient-to-t from-[#050507] via-[#050507]/65 to-transparent"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/65 to-transparent"
                 aria-hidden="true"
               />
 
@@ -332,16 +332,10 @@ export const AchievementDrum = memo(function AchievementDrum() {
                       <article
                         style={toneStyle(a.tone)}
                         className={`glass-card luxury-frame relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-8 ${
-                          isFront ? "card-spotlight-active luxury-pulse-border" : "border-white/[0.08]"
+                          isFront ? "border-primary/35" : "border-[var(--border)]"
                         }`}
                       >
                         {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
-                        {idx === 0 && (
-                          <Trophy
-                            className="float-y pointer-events-none absolute -right-5 -top-5 size-36 text-primary opacity-[0.06]"
-                            aria-hidden
-                          />
-                        )}
                         <div>
                           <div className="relative flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground">
                             <div className="flex flex-wrap items-center gap-2">
@@ -358,7 +352,7 @@ export const AchievementDrum = memo(function AchievementDrum() {
                             </span>
                           </div>
 
-                          <h3 className="relative mt-3.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em] text-foreground sm:text-4xl">
+                          <h3 className="relative mt-3.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em] text-foreground [text-wrap:balance] sm:text-4xl">
                             {a.title}
                           </h3>
                           <p className="relative mt-1.5 font-sans text-sm font-medium text-primary sm:text-base">
@@ -367,7 +361,7 @@ export const AchievementDrum = memo(function AchievementDrum() {
                           <p className="relative mt-0.5 text-xs text-faint">{a.org}</p>
                         </div>
 
-                        <ul className="relative mt-3.5 grid gap-2 border-t border-white/[0.08] pt-3.5 sm:grid-cols-2">
+                        <ul className="relative mt-3.5 grid gap-2 border-t border-[var(--border)] pt-3.5 sm:grid-cols-2">
                           {a.points.map((p) => (
                             <li
                               key={p}
@@ -385,10 +379,10 @@ export const AchievementDrum = memo(function AchievementDrum() {
               </div>
 
               {/* Subtle Champagne Scroll Progress Hairline at Base of Chamber */}
-              <div className="pointer-events-none absolute inset-x-8 bottom-3 z-30 h-[2px] overflow-hidden rounded-full bg-white/[0.08]">
+              <div className="pointer-events-none absolute inset-x-8 bottom-3 z-30 h-[2px] overflow-hidden rounded-full bg-foreground/[0.08]">
                 <div
                   ref={progressBarRef}
-                  className="h-full w-full origin-left bg-gradient-to-r from-[#B59460] via-[#E2C07D] to-[#F5E5C2]"
+                  className="h-full w-full origin-left bg-primary"
                   style={{ transform: `scaleX(${maxIdx > 0 ? activeIndex / maxIdx : 1})` }}
                 />
               </div>
@@ -401,7 +395,7 @@ export const AchievementDrum = memo(function AchievementDrum() {
                   type="button"
                   aria-label="Previous achievement"
                   onClick={() => stepBy(-1, true)}
-                  className="btn-gold-glass ripple grid size-9 place-items-center rounded-full"
+                  className="btn-gold-glass grid size-10 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronUp className="size-4" aria-hidden="true" />
                 </button>
@@ -409,7 +403,7 @@ export const AchievementDrum = memo(function AchievementDrum() {
                   type="button"
                   aria-label="Next achievement"
                   onClick={() => stepBy(1, true)}
-                  className="btn-gold-glass ripple grid size-9 place-items-center rounded-full"
+                  className="btn-gold-glass grid size-10 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronDown className="size-4" aria-hidden="true" />
                 </button>
@@ -433,17 +427,17 @@ export const AchievementDrum = memo(function AchievementDrum() {
                       aria-selected={selected}
                       aria-label={`0${idx + 1} ${item.title}`}
                       onClick={() => goToIndex(idx, true)}
-                      className={`h-2 rounded-full transition-all duration-300 ${
+                      className={`h-2 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
                         selected
-                          ? "w-9 bg-primary shadow-[0_0_14px_rgba(229,193,123,0.7)]"
-                          : "w-2.5 bg-white/20 hover:bg-white/45"
+                          ? "w-8 bg-primary"
+                          : "w-2.5 bg-foreground/20 hover:bg-foreground/45"
                       }`}
                     />
                   );
                 })}
               </div>
 
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-faint">
                 Scroll to advance · ↑ / ↓ optional
               </p>
             </div>

@@ -56,7 +56,6 @@ import {
   Scramble,
   Section,
   SectionHeading,
-  Typewriter,
   toneStyle,
   toneVar,
 } from "./shared";
@@ -93,18 +92,17 @@ export const Achievements = memo(function Achievements() {
           return (
             <Reveal key={item.title} variant="cascade-ltr" delay={idx * 70} className={colSpan}>
               <article
-                data-tilt-max="3.2"
+                data-tilt-max="2"
                 data-cursor="VIEW"
                 style={toneStyle(item.tone)}
-                className={`glass-card bento-spotlight luxury-frame tilt-specular ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 transition-transform duration-200 hover:-translate-y-1.5 active:scale-[0.99] sm:p-8 ${
+                className={`glass-card luxury-frame group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 transition-[transform,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 sm:p-8 ${
                   isPrimarySpotlight
-                    ? "luxury-corners border-[#E2C07D]/36 bg-gradient-to-br from-[#19150E]/94 via-[#0F0F13]/92 to-[#0A0A0E]/95"
-                    : ""
+                    ? "border-primary/35 bg-[var(--card)]"
+                    : "border-[var(--border)] bg-[var(--surface)]/92"
                 }`}
               >
-                <span className="flash-sweep" aria-hidden="true" />
                 <div className="relative z-10">
-                  <div className="flex items-center justify-between gap-3 font-mono text-[11px] tracking-[0.2em]">
+                  <div className="flex items-center justify-between gap-3 font-mono text-[11px] tracking-[0.18em]">
                     <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
                       <span className="text-primary">{item.category}</span>
                       {item.when && (
@@ -118,7 +116,7 @@ export const Achievements = memo(function Achievements() {
                   </div>
 
                   <h3
-                    className={`stagger-child mt-5 font-serif font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] [text-wrap:balance] ${
+                    className={`stagger-child mt-5 font-serif font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[var(--champagne-soft)] [text-wrap:balance] ${
                       isPrimarySpotlight ? "text-3xl sm:text-4xl" : "text-2xl sm:text-[1.75rem]"
                     }`}
                     style={{ "--i": 0 } as CSSProperties}
@@ -126,7 +124,7 @@ export const Achievements = memo(function Achievements() {
                     {item.title}
                   </h3>
                   <p className="mt-2 font-sans text-sm font-medium text-primary sm:text-base">
-                    <Typewriter text={item.result} speed={22} delay={160 + idx * 60} caret={true} />
+                    {item.result}
                   </p>
                   <p className="stagger-child mt-1 text-xs text-faint" style={{ "--i": 1 } as CSSProperties}>
                     {item.org}
@@ -134,7 +132,7 @@ export const Achievements = memo(function Achievements() {
                 </div>
 
                 <ul
-                  className={`relative z-10 mt-6 grid gap-2.5 border-t border-white/[0.08] pt-5 text-sm leading-relaxed text-muted-foreground ${
+                  className={`relative z-10 mt-6 grid gap-2.5 border-t border-[var(--border)] pt-5 text-sm leading-relaxed text-muted-foreground ${
                     isPrimarySpotlight ? "sm:grid-cols-2 sm:gap-x-6" : "grid-cols-1"
                   }`}
                 >
@@ -142,11 +140,11 @@ export const Achievements = memo(function Achievements() {
                     <li
                       key={pt}
                       style={{ "--i": ptIdx, "--stagger-base": "140ms", "--stagger-step": "55ms" } as CSSProperties}
-                      className="stagger-row interactive-bullet flex items-start gap-2.5 rounded-lg px-1.5 py-0.5 -mx-1.5 transition-[transform,color,background-color] duration-150"
+                      className="stagger-row flex items-start gap-2.5"
                     >
                       <span
                         aria-hidden="true"
-                        className="interactive-bullet-dot mt-2 size-1.5 shrink-0 rounded-full bg-primary/80 transition-transform duration-150"
+                        className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/80"
                       />
                       <span>{pt}</span>
                     </li>
@@ -205,16 +203,16 @@ export const Olympiads = memo(function Olympiads() {
       />
 
       <Reveal variant="shutter-unfold" delay={35}>
-        {/* Sliding Champagne-Gold Grade Filter Tabs */}
+        {/* Sliding Brushed-Champagne Grade Filter Tabs */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div
             role="tablist"
             aria-label="Filter olympiads by grade"
-            className="relative grid w-full max-w-xl grid-cols-4 rounded-xl border border-white/[0.1] bg-[#08080D]/92 p-1"
+            className="relative grid w-full max-w-xl grid-cols-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(25%-0.125rem)] rounded-lg bg-gradient-to-b from-[#F2DA9E] via-[#E2C07D] to-[#C79F52] shadow-[0_10px_24px_-8px_rgba(226,192,125,0.68)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(25%-0.125rem)] rounded-lg bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
               style={{ transform: `translate3d(${activeFilterIdx * 100}%, 0, 0)` }}
             />
             {OLYMPIAD_FILTERS.map((tab, idx) => {
@@ -254,8 +252,8 @@ export const Olympiads = memo(function Olympiads() {
                       document.getElementById(`olympiad-filter-${nextTab.id}`)?.focus();
                     }
                   }}
-                  className={`relative z-10 min-h-11 cursor-pointer whitespace-nowrap rounded-lg px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:px-3 sm:text-xs ${
-                    selected ? "text-[#050507]" : "text-muted-foreground hover:text-foreground"
+                  className={`relative z-10 min-h-11 cursor-pointer whitespace-nowrap rounded-lg px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:px-3 ${
+                    selected ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {tab.label}
@@ -264,7 +262,7 @@ export const Olympiads = memo(function Olympiads() {
             })}
           </div>
 
-          <p className="font-mono text-[11px] tabular-nums uppercase tracking-[0.2em] text-faint">
+          <p className="font-mono text-[11px] tabular-nums uppercase tracking-[0.16em] text-faint">
             Showing {visibleAwards.length + (showLogiQuids ? 1 : 0)}{" "}
             {visibleAwards.length + (showLogiQuids ? 1 : 0) === 1 ? "result" : "results"}
           </p>
@@ -281,30 +279,28 @@ export const Olympiads = memo(function Olympiads() {
           {showLogiQuids && lq?.rounds && (
             <Reveal variant="shutter-unfold" delay={75}>
               <article
-                data-tilt-max="2.5"
-                className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular relative overflow-hidden rounded-2xl border border-[#E2C07D]/32 bg-gradient-to-br from-[#17130C]/92 via-[#0D0D12]/94 to-[#08080C]/96 p-6 sm:p-8"
+                className="glass-card luxury-frame relative overflow-hidden rounded-2xl border border-primary/30 bg-[var(--card)] p-6 sm:p-8"
               >
-              <span className="flash-sweep" aria-hidden="true" />
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="font-mono text-[11px] tabular-nums uppercase tracking-[0.22em] text-primary">
+                  <p className="font-mono text-[11px] tabular-nums uppercase tracking-[0.18em] text-primary">
                     Grade 6 · {lq.when} · National Logic Olympiad
                   </p>
                   <h3 className="mt-2 font-serif text-2xl font-semibold tabular-nums text-foreground [text-wrap:balance] sm:text-3xl">
                     {lq.title} {lq.when}: 89th of 75,467
                   </h3>
-                  <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground sm:text-base">
+                  <p className="mt-2 max-w-[65ch] text-sm font-normal leading-relaxed text-muted-foreground sm:text-base">
                     {lq.body}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums uppercase tracking-[0.2em] text-primary">
+                <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums uppercase tracking-[0.16em] text-primary">
                   Top 0.12% Nationally
                 </span>
               </div>
 
               {/* Interactive 3-Round Funnel */}
-              <div className="relative z-10 mt-6 border-t border-white/[0.08]">
-                <div className="grid grid-cols-1 divide-y divide-white/[0.08] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="relative z-10 mt-6 border-t border-[var(--border)]">
+                <div className="grid grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                   {lq.rounds.map((r, j) => {
                     const isSelected = activeRound === j;
                     return (
@@ -315,18 +311,18 @@ export const Olympiads = memo(function Olympiads() {
                         data-cursor="VIEW"
                         onMouseEnter={() => setActiveRound(j)}
                         onClick={() => setActiveRound(j)}
-                        className={`stat-cell tactile-surface ripple group relative cursor-pointer px-4 py-4 text-left transition-[transform,background-color] duration-200 active:scale-[0.98] sm:px-5 sm:py-5 ${
-                          isSelected ? "bg-[#E5C17B]/[0.08]" : "hover:bg-[#E5C17B]/[0.04]"
+                        className={`stat-cell group relative cursor-pointer px-4 py-4 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-5 sm:py-5 ${
+                          isSelected ? "bg-primary/[0.08]" : "hover:bg-primary/[0.04]"
                         }`}
                       >
                         <span
                           aria-hidden="true"
-                          className={`absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-200 ${
-                            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-65"
+                          className={`absolute inset-x-0 top-0 h-[1.5px] bg-primary transition-opacity duration-200 ${
+                            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-60"
                           }`}
                         />
                         <p
-                          className={`font-serif text-3xl font-semibold leading-none tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5 ${
+                          className={`font-serif text-3xl font-semibold leading-none tabular-nums ${
                             isSelected || j === 2 ? "text-primary" : "text-foreground"
                           }`}
                         >
@@ -339,9 +335,9 @@ export const Olympiads = memo(function Olympiads() {
                 </div>
               </div>
 
-              {/* Sleek Visual Percentile Bar Highlighting Top 0.12% Nationally */}
-              <div className="relative z-10 mt-1 border-t border-white/[0.08] pt-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.18em]">
+              {/* Crisp Visual Percentile Bar Highlighting Top 0.12% Nationally */}
+              <div className="relative z-10 border-t border-[var(--border)] pt-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
                   <span className="text-muted-foreground">Final-Round National Percentile</span>
                   <span className="font-semibold tabular-nums text-primary">
                     99.88th Percentile · Top 0.12% Nationally
@@ -353,14 +349,14 @@ export const Olympiads = memo(function Olympiads() {
                   aria-valuenow={99.88}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  className="relative mt-3 h-2 w-full overflow-hidden rounded-full border border-white/[0.08] bg-[#101017]"
+                  className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-foreground/[0.08]"
                 >
                   <div
-                    className="progress-shimmer h-full w-full origin-left rounded-full bg-gradient-to-r from-[#8E6F3A] via-[#E2C07D] to-[#FFF2CE] shadow-[0_0_16px_rgba(226,192,125,0.6)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
                     style={{ transform: "scaleX(0.9988)" }}
                   />
                 </div>
-                <div className="mt-2 flex items-center justify-between font-mono text-[10px] tabular-nums tracking-[0.14em] text-faint">
+                <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums tracking-[0.12em] text-faint">
                   <span>75,467 Finalists</span>
                   <span className="text-primary">Rank #89</span>
                 </div>
@@ -388,30 +384,30 @@ export const Olympiads = memo(function Olympiads() {
                 >
                   <article
                     style={toneStyle(a.tone)}
-                    className="glass-card bento-spotlight luxury-frame tilt-specular tactile-surface ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10]/82 p-6 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#E2C07D]/55 hover:bg-[#111017]/90"
+                    className="glass-card luxury-frame group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/92 p-6 transition-[transform,border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-primary/45"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.2em] text-primary">
+                        <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.16em] text-primary">
                           Grade {a.grade} · {a.headline}
                         </span>
                         <span
-                          className="grade-medal grid size-10 shrink-0 place-items-center rounded-xl border bg-[#0A0A0F] font-serif text-base font-semibold tracking-wider transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
+                          className="grade-medal grid size-9 shrink-0 place-items-center rounded-lg border bg-[var(--background)] font-serif text-sm font-semibold tracking-wider"
                           style={{ borderColor: c, color: c }}
                           aria-hidden="true"
                         >
-                          {a.medal.includes("Silver") ? "II" : a.medal.includes("Bronze") ? "III" : "★"}
+                          {a.medal.includes("Silver") ? "II" : a.medal.includes("Bronze") ? "III" : "I"}
                         </span>
                       </div>
 
-                      <h3 className="mt-4 font-serif text-2xl font-semibold text-foreground [text-wrap:balance] transition-colors group-hover:text-[#FFF8E8]">
+                      <h3 className="mt-4 font-serif text-2xl font-semibold text-foreground [text-wrap:balance] transition-colors group-hover:text-[var(--champagne-soft)]">
                         {a.name}
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-faint">{a.full}</p>
                     </div>
 
                     <p
-                      className="mt-5 border-t border-white/[0.08] pt-3.5 font-mono text-xs uppercase tracking-[0.18em]"
+                      className="mt-5 border-t border-[var(--border)] pt-3.5 font-mono text-[11px] uppercase tracking-[0.14em]"
                       style={{ color: c }}
                     >
                       {a.medal}
@@ -487,20 +483,9 @@ export const Projects = memo(function Projects() {
           return (
             <Reveal key={project.id} variant="rise-below" delay={80 + idx * 90} className="h-full">
               <article
-                data-tilt-max="2.2"
-                data-cursor="VIEW"
                 style={toneStyle(project.tone)}
-                className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#14120D]/92 via-[#0B0B10]/94 to-[#07070B]/96 p-6 transition-[transform,border-color] duration-300 hover:-translate-y-1.5 hover:border-[#E2C07D]/65 active:scale-[0.99] sm:p-8 lg:p-10"
+                className="glass-card luxury-frame group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 transition-[transform,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-primary/45 sm:p-8 lg:p-10"
               >
-                <span className="flash-sweep" aria-hidden="true" />
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                  style={{
-                    background: "radial-gradient(560px circle at 18% 0%, rgba(226, 192, 125, 0.14), transparent 68%)",
-                  }}
-                  aria-hidden="true"
-                />
-
                 <div
                   className={`relative z-10 ${
                     hasDossier ? "grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10" : ""
@@ -508,21 +493,21 @@ export const Projects = memo(function Projects() {
                 >
                   <div className={hasDossier ? "lg:col-span-7" : ""}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
+                      <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
                         <span
-                          className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(226,192,125,0.75)]"
+                          className="h-1.5 w-1.5 rounded-full bg-primary"
                           aria-hidden="true"
                         />
                         {project.status}
                       </span>
                       <Scramble
                         text={`0${idx + 1} / 0${futureProjects.length}`}
-                        className="shrink-0 font-mono text-[11px] tabular-nums tracking-[0.2em] text-faint"
+                        className="shrink-0 font-mono text-[11px] tabular-nums tracking-[0.18em] text-faint"
                       />
                     </div>
 
                     <h3
-                      className="stagger-child mt-5 font-serif text-[clamp(1.7rem,2.6vw,2.35rem)] font-semibold leading-[1.12] tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] [text-wrap:balance]"
+                      className="stagger-child mt-5 font-serif text-[clamp(1.7rem,2.6vw,2.35rem)] font-semibold leading-[1.12] tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[var(--champagne-soft)] [text-wrap:balance]"
                       style={{ "--i": 0 } as CSSProperties}
                     >
                       {project.title}
@@ -530,7 +515,7 @@ export const Projects = memo(function Projects() {
 
                     {project.description && (
                       <p
-                        className="stagger-child mt-4 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
+                        className="stagger-child mt-4 max-w-[65ch] text-sm font-normal leading-relaxed text-muted-foreground sm:text-base"
                         style={{ "--i": 1 } as CSSProperties}
                       >
                         {project.description}
@@ -539,7 +524,7 @@ export const Projects = memo(function Projects() {
 
                     {project.milestone && (
                       <p
-                        className="stagger-child mt-3 max-w-2xl text-sm font-light leading-relaxed text-[#E4E4E7]/90"
+                        className="stagger-child mt-3 max-w-[65ch] text-sm font-normal leading-relaxed text-foreground/85"
                         style={{ "--i": 1 } as CSSProperties}
                       >
                         {project.milestone}
@@ -548,7 +533,7 @@ export const Projects = memo(function Projects() {
 
                     {project.latestUpdate && !hasProgress && (
                       <p
-                        className="stagger-child mt-4 font-mono text-xs tabular-nums tracking-[0.12em] text-primary/95"
+                        className="stagger-child mt-4 font-mono text-xs tabular-nums tracking-[0.08em] text-primary/95"
                         style={{ "--i": 1 } as CSSProperties}
                       >
                         {project.latestUpdate}
@@ -557,17 +542,17 @@ export const Projects = memo(function Projects() {
 
                     {project.metrics && project.metrics.length > 0 && (
                       <div
-                        className="stagger-child mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-xs"
+                        className="stagger-child mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border)] pt-4 font-mono text-xs"
                         style={{ "--i": 2 } as CSSProperties}
                       >
                         {project.metrics.map((metric, mIdx) => (
                           <span key={metric.label} className="inline-flex items-center gap-4">
                             {mIdx > 0 && (
-                              <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+                              <span className="h-3 w-px bg-foreground/15" aria-hidden="true" />
                             )}
-                            <span className="uppercase tracking-[0.14em] text-faint">
+                            <span className="uppercase tracking-[0.12em] text-faint">
                               {metric.label}{" "}
-                              <span className="ml-1 font-semibold normal-case tracking-[0.04em] tabular-nums text-foreground">
+                              <span className="ml-1 font-semibold normal-case tracking-[0.02em] tabular-nums text-foreground">
                                 {metric.value}
                               </span>
                             </span>
@@ -575,10 +560,10 @@ export const Projects = memo(function Projects() {
                         ))}
                         {hasProgress && !project.progress?.milestones && remainingCount > 0 && (
                           <span className="inline-flex items-center gap-4">
-                            <span className="h-3 w-px bg-white/15" aria-hidden="true" />
-                            <span className="uppercase tracking-[0.14em] text-faint">
+                            <span className="h-3 w-px bg-foreground/15" aria-hidden="true" />
+                            <span className="uppercase tracking-[0.12em] text-faint">
                               Remaining{" "}
-                              <span className="ml-1 font-semibold normal-case tracking-[0.04em] tabular-nums text-primary">
+                              <span className="ml-1 font-semibold normal-case tracking-[0.02em] tabular-nums text-primary">
                                 {remainingCount} {remainingCount === 1 ? "course" : "courses"}
                               </span>
                             </span>
@@ -597,11 +582,10 @@ export const Projects = memo(function Projects() {
                           data-sound-own="true"
                           aria-haspopup="dialog"
                           aria-expanded={prologueOpen}
-                          className="btn-gold-primary ripple magnetic group/read relative inline-flex min-h-11 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-6 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E0B3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B10]"
+                          className="btn-gold-primary group/read relative inline-flex min-h-11 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-6 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--champagne-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
                         >
-                          <span className="btn-shine" aria-hidden="true" />
                           <BookOpen
-                            className="size-4 shrink-0 transition-transform duration-200 group-hover/read:-rotate-6"
+                            className="size-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/read:-rotate-6"
                             aria-hidden="true"
                           />
                           <span>{project.prologueCta}</span>
@@ -612,10 +596,10 @@ export const Projects = memo(function Projects() {
 
                   {marginNotes.length > 0 && (
                     <div
-                      className="space-y-2.5 border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+                      className="space-y-2.5 border-t border-[var(--border)] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
                       aria-label="Classified author margin notes"
                     >
-                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
+                      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-primary/90">
                         {project.dossierHeading ?? "Manuscript Dossier · Author Margin Notes"}
                       </p>
                       {marginNotes.map((note) => (
@@ -626,30 +610,30 @@ export const Projects = memo(function Projects() {
 
                   {hasBreakdown && project.breakdown && (
                     <div
-                      className="border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+                      className="border-t border-[var(--border)] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
                       aria-label="Puzzle rating categories"
                     >
-                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
+                      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-primary/90">
                         {project.dossierHeading ?? "Puzzle Rating Categories"}
                       </p>
-                      <dl className="space-y-2">
+                      <dl className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
                         {project.breakdown.map((item, bIdx) => (
                           <div
                             key={item.label}
-                            className="group/tier rounded-xl border border-[#E2C07D]/26 bg-[#E2C07D]/[0.055] px-4 py-2.5 transition-[border-color,background-color] duration-200 hover:border-[#E2C07D]/60 hover:bg-[#E2C07D]/[0.1]"
+                            className="py-3 transition-colors duration-200"
                           >
                             <div className="flex items-center justify-between gap-3">
                               <dt className="flex items-baseline gap-2.5">
                                 {item.code && (
-                                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary/85">
+                                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-primary/85">
                                     {item.code}
                                   </span>
                                 )}
-                                <span className="font-mono text-xs font-semibold tabular-nums tracking-[0.06em] text-foreground">
+                                <span className="font-mono text-xs font-semibold tabular-nums tracking-[0.04em] text-foreground">
                                   {item.label}
                                 </span>
                               </dt>
-                              <dd className="font-mono text-[11px] tabular-nums tracking-[0.06em] text-primary">
+                              <dd className="font-mono text-[11px] tabular-nums tracking-[0.04em] text-primary">
                                 {item.value}
                               </dd>
                             </div>
@@ -662,10 +646,10 @@ export const Projects = memo(function Projects() {
                                   key={segIdx}
                                   className={`h-1 rounded-full transition-colors duration-200 ${
                                     segIdx === bIdx
-                                      ? "bg-gradient-to-r from-[#C9A259] via-[#E2C07D] to-[#F2DDB1] shadow-[0_0_8px_rgba(226,192,125,0.45)]"
+                                      ? "bg-primary"
                                       : segIdx < bIdx
-                                        ? "bg-[#E2C07D]/28"
-                                        : "bg-white/[0.07]"
+                                        ? "bg-primary/30"
+                                        : "bg-foreground/[0.08]"
                                   }`}
                                 />
                               ))}
@@ -678,25 +662,25 @@ export const Projects = memo(function Projects() {
 
                   {hasProgress && project.progress && progressPct !== null && (
                     <div
-                      className="border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+                      className="border-t border-[var(--border)] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
                       aria-label={project.progress.milestones ? "Title prerequisites tracker" : "Course completion tracker"}
                     >
-                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/90">
+                      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-primary/90">
                         {project.dossierHeading ?? "Curriculum Tracker"}
                       </p>
-                      <div className="rounded-xl border border-[#E2C07D]/32 bg-[#E2C07D]/[0.06] p-5 transition-[border-color,background-color] duration-200 group-hover:border-[#E2C07D]/55 group-hover:bg-[#E2C07D]/[0.085]">
+                      <div className="pt-1">
                         <div className="flex items-end justify-between gap-4">
                           <div>
                             <p className="font-serif text-4xl font-semibold leading-none tabular-nums text-foreground sm:text-[2.65rem]">
                               <span className="text-primary">{project.progress.current}</span>
-                              <span className="mx-1.5 text-2xl font-normal text-white/35">/</span>
+                              <span className="mx-1.5 text-2xl font-normal text-foreground/35">/</span>
                               <span>{project.progress.total}</span>
                             </p>
-                            <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                            <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                               {project.progress.unit}
                             </p>
                           </div>
-                          <span className="rounded-full border border-[#E2C07D]/35 bg-[#E2C07D]/[0.12] px-3 py-1 font-mono text-xs font-semibold tabular-nums tracking-[0.12em] text-primary">
+                          <span className="font-mono text-xs font-semibold tabular-nums tracking-[0.12em] text-primary">
                             {progressPct}%
                           </span>
                         </div>
@@ -708,34 +692,30 @@ export const Projects = memo(function Projects() {
                             aria-valuemin={0}
                             aria-valuemax={project.progress.total}
                             aria-label={`${project.title}: ${project.progress.current} of ${project.progress.total} ${project.progress.unit}`}
-                            className="mt-5 space-y-2.5"
+                            className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)]"
                           >
                             {project.progress.milestones.map((req) => (
                               <div
                                 key={req.code}
-                                className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 transition-colors duration-200 ${
-                                  req.done
-                                    ? "border-[#E2C07D]/55 bg-[#E2C07D]/[0.12]"
-                                    : "border-white/[0.1] bg-[#07070B]/55"
-                                }`}
+                                className="flex items-center justify-between gap-3 py-3"
                               >
                                 <div className="flex min-w-0 items-center gap-3">
                                   <span
-                                    className={`flex size-6 shrink-0 items-center justify-center rounded border font-mono text-[10px] tabular-nums ${
+                                    className={`flex size-6 shrink-0 items-center justify-center rounded border font-mono text-[11px] tabular-nums ${
                                       req.done
-                                        ? "border-[#F2DDB1]/75 bg-gradient-to-b from-[#F2DDB1] via-[#E2C07D] to-[#C9A259] font-semibold text-[#050507]"
-                                        : "border-[#E2C07D]/35 bg-[#E2C07D]/[0.06] text-primary/85"
+                                        ? "border-primary bg-primary font-semibold text-primary-foreground"
+                                        : "border-primary/35 bg-primary/[0.06] text-primary/90"
                                     }`}
                                     aria-hidden="true"
                                   >
                                     {req.code}
                                   </span>
-                                  <span className="text-xs font-light leading-snug text-foreground sm:text-[13px]">
+                                  <span className="text-[13px] font-normal leading-snug text-foreground">
                                     {req.label}
                                   </span>
                                 </div>
                                 <span
-                                  className={`shrink-0 font-mono text-[9px] uppercase tracking-[0.18em] ${
+                                  className={`shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] ${
                                     req.done ? "font-semibold text-primary" : "text-faint"
                                   }`}
                                 >
@@ -758,10 +738,10 @@ export const Projects = memo(function Projects() {
                               return (
                                 <span
                                   key={segIdx}
-                                  className={`flex h-7 items-center justify-center rounded border font-mono text-[9px] tabular-nums transition-colors duration-300 ${
+                                  className={`flex h-7 items-center justify-center rounded font-mono text-[10px] tabular-nums transition-colors duration-300 sm:text-[11px] ${
                                     done
-                                      ? "border-[#F2DDB1]/70 bg-gradient-to-b from-[#F2DDB1] via-[#E2C07D] to-[#C9A259] font-semibold text-[#050507] shadow-[0_0_12px_rgba(226,192,125,0.45)]"
-                                      : "border-white/[0.1] bg-[#07070B]/55 text-faint/65"
+                                      ? "bg-primary font-semibold text-primary-foreground"
+                                      : "bg-foreground/[0.06] text-faint"
                                   }`}
                                   aria-hidden="true"
                                 >
@@ -773,7 +753,7 @@ export const Projects = memo(function Projects() {
                         )}
 
                         {project.progress.caption && (
-                          <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E2C07D]/18 pt-3 font-mono text-[10px] tracking-[0.12em] text-muted-foreground">
+                          <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3 font-mono text-[11px] tracking-[0.08em] text-muted-foreground">
                             <span>{project.progress.caption}</span>
                           </div>
                         )}
@@ -784,7 +764,7 @@ export const Projects = memo(function Projects() {
 
                 <div className="relative z-10 mt-8 pt-1">
                   <div
-                    className="gold-hairline h-px w-full opacity-55 transition-opacity duration-300 group-hover:opacity-100"
+                    className="gold-hairline h-px w-full opacity-50 transition-opacity duration-300 group-hover:opacity-90"
                     aria-hidden="true"
                   />
                 </div>
@@ -1012,31 +992,17 @@ export const Beyond = memo(function Beyond() {
                     >
                       <article
                         style={toneStyle(item.tone)}
-                        data-tilt-max={isFront ? "5" : "0"}
+                        data-tilt-max={isFront ? "3" : "0"}
                         className={`glass-card luxury-frame relative overflow-hidden rounded-2xl p-7 sm:p-9 ${
-                          isFront ? "tilt-specular card-spotlight-active luxury-pulse-border" : "hover:border-primary/40"
+                          isFront ? "border-primary/35" : "border-[var(--border)] hover:border-primary/40"
                         }`}
                       >
                       {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
-                      {item.id === "basketball" && (
-                        <svg
-                          viewBox="0 0 200 200"
-                          className="pointer-events-none absolute -bottom-16 -right-16 size-56 text-primary opacity-[0.07]"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          aria-hidden="true"
-                        >
-                          <circle cx="100" cy="100" r="90" />
-                          <path d="M10 100 H190 M100 10 V190" />
-                          <path d="M36 36 C70 70 70 130 36 164 M164 36 C130 70 130 130 164 164" />
-                        </svg>
-                      )}
                       <div className="relative flex items-center justify-between gap-3">
-                        <span className={isFront ? "icon-float inline-flex" : "inline-flex"}>
+                        <span className="inline-flex">
                           <BeyondIcon icon={item.icon} />
                         </span>
-                        <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.22em] text-primary">
+                        <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.2em] text-primary">
                           0{idx + 1} / 0{total}
                         </span>
                       </div>
@@ -1049,27 +1015,20 @@ export const Beyond = memo(function Beyond() {
                       >
                         {item.title}
                       </h3>
-                      <p className="relative mt-1.5 font-mono text-[11px] uppercase tracking-[0.22em] text-primary/90">
-                        <Typewriter
-                          text={item.subtitle}
-                          active={isFront}
-                          triggerKey={`${item.id}-${flashTick}`}
-                          speed={22}
-                          delay={80}
-                          caret={true}
-                        />
+                      <p className="relative mt-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
+                        {item.subtitle}
                       </p>
                       <p
                         key={isFront ? `body-${flashTick}` : "body-idle"}
                         style={{ "--i": 1 } as CSSProperties}
-                        className={`relative mt-5 text-sm leading-relaxed text-muted-foreground sm:text-base ${
+                        className={`relative mt-5 max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base ${
                           isFront ? "kinetic-pop" : ""
                         }`}
                       >
                         {item.body}
                       </p>
                       {item.tags && item.tags.length > 0 && (
-                        <ul className="relative mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-white/[0.08] pt-4 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
+                        <ul className="relative mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-[var(--border)] pt-4 font-mono text-[11px] tracking-[0.12em] text-muted-foreground">
                           {item.tags.map((t, tagIdx) => (
                             <li
                               key={isFront ? `${t}-${flashTick}` : t}
@@ -1079,7 +1038,7 @@ export const Beyond = memo(function Beyond() {
                               }`}
                             >
                               {tagIdx > 0 && (
-                                <span aria-hidden="true" className="text-white/25">
+                                <span aria-hidden="true" className="text-foreground/25">
                                   ·
                                 </span>
                               )}
@@ -1108,7 +1067,7 @@ export const Beyond = memo(function Beyond() {
                     sfx.playMicroClick?.(panFromPointer(e.clientX));
                     goToCard(deckIndex - 1);
                   }}
-                  className="btn-gold-glass ripple magnetic grid size-11 place-items-center rounded-full active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
+                  className="btn-gold-glass grid size-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
                 </button>
@@ -1136,14 +1095,14 @@ export const Beyond = memo(function Beyond() {
                           goToCard(idx);
                         }}
                         onKeyDown={(e) => handleDeckTabKeyDown(e, idx)}
-                        className="group inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-1 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-w-8"
+                        className="group inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-w-8"
                       >
                         <span
                           aria-hidden="true"
-                          className={`block h-2 rounded-full transition-[transform,background-color] duration-300 ${
+                          className={`block h-2 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                             selected
-                              ? "w-8 bg-primary shadow-[0_0_14px_rgba(229,193,123,0.65)]"
-                              : "w-2 bg-white/25 group-hover:bg-white/50"
+                              ? "w-8 bg-primary"
+                              : "w-2 bg-foreground/25 group-hover:bg-foreground/50"
                           }`}
                         />
                       </button>
@@ -1162,7 +1121,7 @@ export const Beyond = memo(function Beyond() {
                     sfx.playMicroClick?.(panFromPointer(e.clientX));
                     goToCard(deckIndex + 1);
                   }}
-                  className="btn-gold-glass ripple magnetic grid size-11 place-items-center rounded-full active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
+                  className="btn-gold-glass grid size-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronRight className="size-4" aria-hidden="true" />
                 </button>
@@ -1177,7 +1136,7 @@ export const Beyond = memo(function Beyond() {
                   ? `Beyond Academics card ${deckIndex + 1} of ${total}: ${activeBeyond.title} — ${activeBeyond.subtitle}`
                   : ""}
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-faint">
                 ← / → Arrow keys, swipe, or click side cards to rotate
               </p>
             </div>
@@ -1190,36 +1149,36 @@ export const Beyond = memo(function Beyond() {
 
 export const Footer = memo(function Footer() {
   return (
-    <footer className="below-fold-section relative overflow-hidden border-t border-white/[0.08] bg-[#040406]/90 px-[var(--gutter-x)] pb-8 pt-[clamp(3rem,6vw,5.5rem)]">
+    <footer className="below-fold-section relative overflow-hidden border-t border-[var(--border)] bg-[#040406]/92 px-[var(--gutter-x)] pb-8 pt-[clamp(3rem,6vw,5.5rem)]">
       <div className="gold-hairline pointer-events-none absolute inset-x-0 top-0 h-px opacity-75" aria-hidden="true" />
 
       <Reveal variant="pop">
         <div className="mx-auto w-full max-w-[var(--container-max)]">
           {/* Clean Utility Actions Bar */}
-          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-6">
             <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
               {profile.city}
             </span>
 
-            <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+            <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent("sts:open-command-palette"))}
                 data-cursor="OPEN"
-                className="btn-champagne inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#0B0B10]/90 px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                className="btn-champagne inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
               >
-                <Command className="size-3 text-primary" aria-hidden="true" />
+                <Command className="size-3.5 text-primary" aria-hidden="true" />
                 <span>Index</span>
-                <kbd className="rounded bg-white/[0.07] px-1.5 py-0.5 text-[9px] text-primary">⌘K</kbd>
+                <kbd className="rounded bg-foreground/[0.08] px-1.5 py-0.5 text-[10px] text-primary">⌘K</kbd>
               </button>
 
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent("sts:replay-intro"))}
                 data-cursor="VIEW"
-                className="btn-champagne inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#0B0B10]/90 px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                className="btn-champagne inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
               >
-                <RotateCcw className="size-3 text-primary" aria-hidden="true" />
+                <RotateCcw className="size-3.5 text-primary" aria-hidden="true" />
                 <span>Replay Intro</span>
               </button>
 
@@ -1227,9 +1186,9 @@ export const Footer = memo(function Footer() {
                 href="/sion-favicon-pfp.png"
                 download="sion-favicon-pfp.png"
                 data-cursor="OPEN"
-                className="btn-champagne inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-[#0B0B10]/90 px-3 py-1.5 text-primary/90 transition-colors hover:border-primary/65 hover:text-primary"
+                className="btn-champagne inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-[var(--surface)] px-3.5 py-1.5 text-primary transition-colors hover:border-primary/60 hover:text-[var(--champagne-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
               >
-                <Download className="size-3 text-primary" aria-hidden="true" />
+                <Download className="size-3.5 text-primary" aria-hidden="true" />
                 <span>Download Favicon PFP</span>
               </a>
             </div>
@@ -1247,14 +1206,14 @@ export const Footer = memo(function Footer() {
                   e.preventDefault();
                   inertialScrollTo(0);
                 }}
-                className="magnetic ripple rounded-full p-1 transition-transform duration-200 hover:scale-110 active:scale-95"
+                className="rounded-full p-1 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
               >
                 <BrandMark decorative className="w-11 shrink-0" />
               </a>
               <div>
                 <p className="font-serif text-2xl font-semibold text-foreground sm:text-3xl">{profile.name}</p>
-                <p className="mt-1.5 font-mono text-[10px] tracking-[0.18em] text-primary">
-                  <Typewriter text={branding.tagline} speed={26} delay={120} caret={true} />
+                <p className="mt-1.5 font-mono text-[11px] tracking-[0.16em] text-primary">
+                  {branding.tagline}
                 </p>
               </div>
             </div>
@@ -1263,7 +1222,7 @@ export const Footer = memo(function Footer() {
               {socialLinks.length > 0 && (
                 <ul
                   aria-label="External profiles"
-                  className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+                  className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
                 >
                   {socialLinks.map((s, idx) => (
                     <li
@@ -1277,7 +1236,7 @@ export const Footer = memo(function Footer() {
                         rel="noopener noreferrer"
                         aria-label={`${s.label} profile`}
                         data-cursor="OPEN"
-                        className="btn-champagne interactive-chip ripple inline-flex rounded-full border border-white/[0.08] bg-[#0B0B10]/85 px-3 py-1 transition-[transform,border-color,color] duration-150 hover:-translate-y-0.5 hover:border-primary/55 hover:text-primary active:scale-95"
+                        className="btn-champagne inline-flex min-h-9 items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1 transition-colors duration-150 hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                       >
                         {s.label}
                       </a>
@@ -1286,7 +1245,7 @@ export const Footer = memo(function Footer() {
                 </ul>
               )}
               <div
-                className="stagger-child flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono uppercase tracking-[0.2em] text-faint"
+                className="stagger-child flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono uppercase tracking-[0.18em] text-faint"
                 style={{ "--i": socialLinks.length + 1 } as CSSProperties}
               >
                 <a
@@ -1298,7 +1257,7 @@ export const Footer = memo(function Footer() {
                     e.preventDefault();
                     inertialScrollTo(0);
                   }}
-                  className="magnetic ripple rounded-full px-2.5 py-1 text-primary/90 transition-colors hover:text-primary"
+                  className="rounded-full px-2.5 py-1 text-primary/90 transition-colors hover:text-[var(--champagne-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   Back to top ↑
                 </a>
@@ -1309,9 +1268,9 @@ export const Footer = memo(function Footer() {
           {/* Oversized Architectural Wordmark Finale */}
           <div
             aria-hidden="true"
-            className="mt-12 overflow-hidden border-t border-white/[0.06] pt-6 select-none"
+            className="mt-12 overflow-hidden border-t border-[var(--border)] pt-6 select-none"
           >
-            <p className="text-center font-serif text-[clamp(2.4rem,9.2vw,8.4rem)] font-semibold leading-[0.88] tracking-[-0.03em] text-transparent [-webkit-text-stroke:1px_rgba(226,192,125,0.22)]">
+            <p className="text-center font-serif text-[clamp(2.4rem,9.2vw,8.4rem)] font-semibold leading-[0.88] tracking-[-0.03em] text-transparent [-webkit-text-stroke:1px_rgba(226,192,125,0.2)]">
               {profile.name.toUpperCase()}
             </p>
           </div>

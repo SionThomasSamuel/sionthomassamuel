@@ -1064,17 +1064,17 @@ export const ChessBoard = memo(function ChessBoard() {
     feedback.tone === "success"
       ? "text-primary"
       : feedback.tone === "error"
-        ? "text-[#e5a07b]"
+        ? "text-[var(--copper)]"
         : feedback.tone === "hint"
           ? "text-foreground"
           : "text-muted-foreground";
 
   return (
     <div className="chess-board-shell luxury-frame w-full rounded-2xl p-5 sm:p-6">
-      {/* Header + Spring-Animated Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+      {/* Header + Expo-Out Mode Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-primary">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
             {mode === "puzzle"
               ? activePuzzle.source
               : `Stockfish Engine · ${activePreset.label} · ${activePreset.elo}`}
@@ -1088,13 +1088,13 @@ export const ChessBoard = memo(function ChessBoard() {
           <div
             role="group"
             aria-label="Board view perspective"
-            className="inline-flex items-center rounded-full border border-white/[0.09] bg-[#070709]/85 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+            className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--background)] p-1"
           >
             <button
               type="button"
               aria-pressed={boardView === "2d"}
               onClick={() => setBoardView("2d")}
-              className={`min-h-11 rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
+              className={`min-h-11 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
                 boardView === "2d"
                   ? "bg-primary/18 text-primary ring-1 ring-primary/45"
                   : "text-muted-foreground hover:text-foreground"
@@ -1106,7 +1106,7 @@ export const ChessBoard = memo(function ChessBoard() {
               type="button"
               aria-pressed={boardView === "3d"}
               onClick={() => setBoardView("3d")}
-              className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
+              className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9 ${
                 boardView === "3d"
                   ? "bg-primary/18 text-primary ring-1 ring-primary/45"
                   : "text-muted-foreground hover:text-foreground"
@@ -1120,11 +1120,11 @@ export const ChessBoard = memo(function ChessBoard() {
           <div
             role="tablist"
             aria-label="Chessboard mode"
-            className="relative grid grid-cols-2 items-center rounded-full border border-white/[0.09] bg-[#070709]/85 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+            className="relative grid grid-cols-2 items-center rounded-full border border-[var(--border)] bg-[var(--background)] p-1"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/28 to-[#D4AF37]/14 ring-1 ring-[#E5C17B]/58 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-6px_rgba(212,175,55,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)] will-change-transform"
+              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary/18 ring-1 ring-primary/45 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform"
               style={{ transform: `translate3d(${mode === "puzzle" ? 0 : 100}%, 0, 0)` }}
             />
             <button
@@ -1159,23 +1159,23 @@ export const ChessBoard = memo(function ChessBoard() {
       {mode === "puzzle" && (
         <div
           aria-label="Tactical puzzle gallery"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.07] pb-3.5"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border)] pb-3.5"
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em]">
             <span className="tabular-nums text-primary">
               {String(activePuzzleIndex + 1).padStart(2, "0")} / {String(CHESS_PUZZLES.length).padStart(2, "0")}
             </span>
-            <span className="text-white/25" aria-hidden="true">
+            <span className="text-foreground/25" aria-hidden="true">
               ·
             </span>
             <span className="text-foreground/90">{activePuzzle.difficulty}</span>
-            <span className="text-white/25" aria-hidden="true">
+            <span className="text-foreground/25" aria-hidden="true">
               ·
             </span>
             <span className="text-muted-foreground">{activePuzzle.motif}</span>
             {activePuzzleSolved && (
               <>
-                <span className="text-white/25" aria-hidden="true">
+                <span className="text-foreground/25" aria-hidden="true">
                   ·
                 </span>
                 <span className="inline-flex items-center gap-1 text-primary">
@@ -1189,7 +1189,7 @@ export const ChessBoard = memo(function ChessBoard() {
           <div className="flex items-center gap-2">
             <span
               aria-label={`Puzzles solved: ${solvedPuzzleIds.length} of ${CHESS_PUZZLES.length}`}
-              className="font-mono text-[10px] uppercase tabular-nums tracking-[0.16em] text-faint"
+              className="font-mono text-[11px] uppercase tabular-nums tracking-[0.12em] text-faint"
             >
               {solvedPuzzleIds.length}/{CHESS_PUZZLES.length} Solved
             </span>
@@ -1198,7 +1198,7 @@ export const ChessBoard = memo(function ChessBoard() {
                 type="button"
                 aria-label="Previous puzzle"
                 onClick={() => loadPuzzleByIndex(activePuzzleIndex - 1)}
-                className="inline-flex size-11 items-center justify-center rounded-lg border border-white/[0.1] bg-[#0B0B10] text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-9"
+                className="inline-flex size-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--background)] text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-9"
               >
                 <ChevronLeft className="size-4 sm:size-3.5" aria-hidden="true" />
               </button>
@@ -1206,7 +1206,7 @@ export const ChessBoard = memo(function ChessBoard() {
                 type="button"
                 aria-label="Next puzzle"
                 onClick={() => loadPuzzleByIndex(activePuzzleIndex + 1)}
-                className="inline-flex size-11 items-center justify-center rounded-lg border border-white/[0.1] bg-[#0B0B10] text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-9"
+                className="inline-flex size-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--background)] text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-9"
               >
                 <ChevronRight className="size-4 sm:size-3.5" aria-hidden="true" />
               </button>
@@ -1215,18 +1215,18 @@ export const ChessBoard = memo(function ChessBoard() {
         </div>
       )}
 
-      {/* Free Play Stockfish Match Setup: Color Picker + Difficulty Selector */}
+      {/* Free Play Stockfish Match Setup: Color Picker + Difficulty Selector (flat hairline row) */}
       {mode === "sandbox" && (
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#070709]/70 px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-3 border-b border-[var(--border)] py-3 sm:flex-row sm:items-center sm:justify-between">
           {/* Play As Color Selector */}
           <div className="flex items-center gap-2.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
               Play as
             </span>
             <div
               role="group"
               aria-label="Choose your piece color"
-              className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0D0D12] p-0.5"
+              className="inline-flex items-center gap-1 rounded-lg bg-[var(--background)] p-0.5"
             >
               <button
                 type="button"
@@ -1265,13 +1265,13 @@ export const ChessBoard = memo(function ChessBoard() {
 
           {/* Difficulty Selector */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
               Level
             </span>
             <div
               role="group"
               aria-label="Stockfish difficulty level"
-              className="flex flex-wrap items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0D0D12] p-0.5"
+              className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--background)] p-0.5"
             >
               {DIFFICULTY_PRESETS.map((preset) => {
                 const active = difficulty === preset.id;
@@ -1297,13 +1297,13 @@ export const ChessBoard = memo(function ChessBoard() {
         </div>
       )}
 
-      {/* Free Play Material Balance & Live SAN Move History */}
+      {/* Free Play Material Balance & Live SAN Move History (flat hairline row) */}
       {mode === "sandbox" && materialState && (
-        <div className="mt-3 grid gap-2.5 rounded-xl border border-white/[0.08] bg-[#070709]/65 px-3.5 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-4">
+        <div className="grid gap-2.5 border-b border-[var(--border)] py-2.5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-4">
           {/* Captured Pieces & Net Material Counter */}
           <div
             aria-label="Captured pieces and material advantage"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em]"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.12em]"
           >
             <span className="text-muted-foreground">Material</span>
             <span className="tabular-nums text-primary">
@@ -1340,7 +1340,7 @@ export const ChessBoard = memo(function ChessBoard() {
             className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground sm:justify-end"
           >
             {sandboxMovePairs.length === 0 ? (
-              <span className="text-[10px] uppercase tracking-[0.16em] text-faint">
+              <span className="text-[11px] uppercase tracking-[0.14em] text-faint">
                 SAN Log · Awaiting first move
               </span>
             ) : (
@@ -1356,12 +1356,12 @@ export const ChessBoard = memo(function ChessBoard() {
         </div>
       )}
 
-      {/* Horological Live Status Readout */}
+      {/* Precision Live Status Readout */}
       <div
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className="mt-4 flex min-h-11 items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#070709]/80 px-3.5 py-2.5 text-xs leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+        className="mt-4 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-[var(--background)] px-3.5 py-2.5 text-xs leading-relaxed"
       >
         <div className={`flex items-start gap-2 ${feedbackColor}`}>
           {feedback.tone === "success" ? (
@@ -1373,31 +1373,31 @@ export const ChessBoard = memo(function ChessBoard() {
               aria-hidden="true"
               className={`mt-1.5 size-1.5 shrink-0 rounded-full ${
                 feedback.tone === "error"
-                  ? "bg-[#e5a07b]"
+                  ? "bg-[var(--copper)]"
                   : feedback.tone === "hint"
-                    ? "bg-[#f3dfb3]"
-                    : "bg-primary/70"
+                    ? "bg-[var(--champagne-soft)]"
+                    : "bg-primary/75"
               }`}
             />
           )}
           <span>{feedback.text}</span>
         </div>
-        <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums text-faint">
+        <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums text-faint">
           {moveLog.length > 0 ? (
-            <span className="rounded border border-primary/20 bg-primary/[0.06] px-2 py-0.5 text-primary/90">
+            <span className="rounded bg-primary/[0.08] px-2 py-0.5 text-primary/90">
               {moveLog.slice(-4).join(" ")}
             </span>
           ) : (
-            <span className="uppercase tracking-[0.18em] text-faint">
+            <span className="uppercase tracking-[0.14em] text-faint">
               {turn === "w" ? "White" : "Black"}
             </span>
           )}
         </div>
       </div>
 
-      {/* 8x8 Bespoke Smoked-Glass Collector's Board + Live Stockfish Evaluation Bar */}
+      {/* 8x8 Bespoke Obsidian & Walnut Collector's Board + Live Stockfish Evaluation Bar */}
       <div className="relative mt-5 flex items-stretch justify-center gap-2.5 sm:gap-3.5">
-        {/* Vertical Horological Evaluation Bar */}
+        {/* Vertical Precision Evaluation Bar */}
         <div
           role="meter"
           aria-label="Position evaluation"
@@ -1412,12 +1412,12 @@ export const ChessBoard = memo(function ChessBoard() {
           }
           aria-valuetext={`${evalDisplay.whiteFavored ? "White" : "Black"} ${evalDisplay.label}`}
           title={`Engine Eval: ${evalDisplay.label}`}
-          className="relative flex w-6 shrink-0 flex-col items-center justify-between overflow-hidden rounded-lg border border-white/[0.1] bg-[#0B0B10] py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:w-7"
+          className="relative flex w-7 shrink-0 flex-col items-center justify-between overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 sm:w-8"
         >
           {/* Black Fill / White Fill with smooth scaleY transition */}
           <div className="relative h-full w-full overflow-hidden rounded-[5px] bg-[#141218]">
             <div
-              className={`absolute inset-x-0 w-full bg-gradient-to-t from-[#E5C17B] via-[#EFE0BC] to-[#FAF6EE] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`absolute inset-x-0 w-full bg-gradient-to-t from-[#E2C07D] via-[#EFE0BC] to-[#FAF6EE] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 flipped ? "top-0 origin-top" : "bottom-0 origin-bottom"
               }`}
               style={{
@@ -1432,8 +1432,8 @@ export const ChessBoard = memo(function ChessBoard() {
             />
           </div>
           <span
-            className={`pointer-events-none absolute z-20 rounded bg-[#07070B]/90 px-1 py-0.5 font-mono text-[8px] font-semibold tabular-nums tracking-tight ${
-              evalDisplay.whiteFavored ? "bottom-1.5 text-[#F5E5C2]" : "top-1.5 text-muted-foreground"
+            className={`pointer-events-none absolute z-20 rounded bg-[var(--background)]/92 px-1 py-0.5 font-mono text-[10px] font-semibold tabular-nums tracking-tight ${
+              evalDisplay.whiteFavored ? "bottom-1.5 text-[var(--champagne-soft)]" : "top-1.5 text-muted-foreground"
             }`}
           >
             {evalDisplay.label}
@@ -1581,7 +1581,7 @@ export const ChessBoard = memo(function ChessBoard() {
                         } ${isLast ? "chess-sq-last" : ""} ${isSelected ? "chess-sq-selected" : ""} ${
                           isHint ? "chess-sq-hint" : ""
                         } ${isDragHover ? "ring-2 ring-inset ring-primary bg-primary/20" : ""} ${
-                          isCheckedKing ? "ring-2 ring-inset ring-[#e58b7b] shadow-[inset_0_0_14px_rgba(229,120,100,0.45)]" : ""
+                          isCheckedKing ? "ring-2 ring-inset ring-destructive bg-destructive/20" : ""
                         }`}
                       >
                         {piece && (
@@ -1598,15 +1598,15 @@ export const ChessBoard = memo(function ChessBoard() {
                         {isTarget && !piece && (
                           <span
                             aria-hidden="true"
-                            className={`pointer-events-none size-[30%] rounded-full shadow-[0_0_12px_rgba(229,193,123,0.55)] ${
-                              isLight ? "bg-[#211D19]/60" : "bg-[#E5C17B]/85"
+                            className={`pointer-events-none size-[28%] rounded-full ${
+                              isLight ? "bg-[#211D19]/55" : "bg-primary/80"
                             }`}
                           />
                         )}
                         {isTarget && piece && (
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-[6%] rounded-full border-[3px] border-[#E5C17B] shadow-[0_0_12px_rgba(229,193,123,0.6)]"
+                            className="pointer-events-none absolute inset-[6%] rounded-full border-[3px] border-primary"
                           />
                         )}
                       </button>
@@ -1620,10 +1620,10 @@ export const ChessBoard = memo(function ChessBoard() {
                 <div
                   role="dialog"
                   aria-label="Choose pawn promotion piece"
-                  className="absolute inset-0 z-20 flex items-center justify-center rounded-[5px] bg-[#070709]/85 p-4"
+                  className="absolute inset-0 z-20 flex items-center justify-center rounded-[5px] bg-[var(--background)]/88 p-4"
                 >
-                  <div className="rounded-xl border border-primary/35 bg-[#111116] p-4 text-center shadow-2xl">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
+                  <div className="rounded-xl border border-primary/35 bg-[var(--card)] p-4 text-center shadow-2xl">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
                       Promote Pawn
                     </p>
                     <div className="mt-3 flex items-center gap-2">
@@ -1635,7 +1635,7 @@ export const ChessBoard = memo(function ChessBoard() {
                           onClick={() =>
                             commitSandboxMove(pendingPromotion.from, pendingPromotion.to, pType)
                           }
-                          className="flex size-12 items-center justify-center rounded-lg border border-white/[0.12] bg-[#1A1A22] transition-colors hover:border-primary/60 hover:bg-primary/15"
+                          className="flex size-12 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-primary/60 hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                         >
                           <PieceSvg piece={{ color: playerColor, type: pType as PieceType }} />
                         </button>
@@ -1672,12 +1672,12 @@ export const ChessBoard = memo(function ChessBoard() {
         )}</div>
 
       {/* Compact Utility Controls */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => resetForMode(mode)}
-            className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9"
+            className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9"
           >
             <RotateCcw className="size-3.5 text-muted-foreground" aria-hidden="true" />
             <span>{mode === "sandbox" && sandboxGameOver ? "Play Again" : "Reset Board"}</span>
@@ -1686,7 +1686,7 @@ export const ChessBoard = memo(function ChessBoard() {
           <button
             type="button"
             onClick={() => setFlipped((prev) => !prev)}
-            className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9"
+            className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-9"
           >
             <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
             <span>Flip Board</span>
@@ -1710,7 +1710,7 @@ export const ChessBoard = memo(function ChessBoard() {
                   type="button"
                   onClick={handleHint}
                   disabled={solved}
-                  className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
+                  className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/35 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
                 >
                   <Lightbulb className="size-3.5 text-primary" aria-hidden="true" />
                   <span>Hint</span>
@@ -1719,7 +1719,7 @@ export const ChessBoard = memo(function ChessBoard() {
                   type="button"
                   onClick={handleSolution}
                   disabled={solved}
-                  className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
+                  className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
                 >
                   <Eye className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   <span>Solution</span>
@@ -1733,7 +1733,7 @@ export const ChessBoard = memo(function ChessBoard() {
               type="button"
               onClick={handleCopyPgn}
               disabled={moveLog.length === 0}
-              className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/25 bg-primary/[0.08] px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
+              className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/[0.08] px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
             >
               {pgnCopied ? (
                 <Check className="size-3.5 text-primary" aria-hidden="true" />
@@ -1746,7 +1746,7 @@ export const ChessBoard = memo(function ChessBoard() {
               type="button"
               onClick={handleUndoSandboxMove}
               disabled={!canUndo}
-              className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.1] bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
+              className="btn-champagne inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 disabled:pointer-events-none disabled:opacity-40 sm:min-h-9"
             >
               <Undo2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
               <span>Undo Move</span>

@@ -7,17 +7,17 @@ import type { ResonancePulseState } from "./VelocityPostFx";
 import type { WorldRuntimeState } from "./worldRuntime";
 
 /* ============================================================================
-   UNIFIED SCULPTURAL GPU LOUVRE RIBBON FIELD — ROUND 6 (ARCHITECTURAL RESET)
-   One cohesive, museum-grade InstancedMesh sculpture (high: 260, medium: 160,
-   low: 90) morphing seamlessly across Chapters 01-08 entirely on the GPU via
-   custom GLSL vertex + fragment shaders (zero CPU matrix loops in useFrame):
-     - Ch 01 (home):         Obsidian light horizon sweeping right/lower flank
-     - Ch 02 (about):        Flowing diagonal molten-gold cascade stream
-     - Ch 03-04 (ach/oly):   Calm ascending harmonic podium terraces
+   UNIFIED SCULPTURAL GPU LOUVRE RIBBON FIELD — THE OBSIDIAN MONOGRAPH
+   Single InstancedMesh sculpture (high: 260, medium: 160, low: 90) morphing
+   seamlessly across Chapters 01–08 entirely on the GPU via custom GLSL shaders:
+     - Ch 01 (home):         Obsidian light horizon framing the traced STS relief
+     - Ch 02 (about):        Flowing diagonal champagne-bronze cascade
+     - Ch 03–04 (ach/oly):   Ascending harmonic architectural podium terraces
      - Ch 05 (chess):        8x8 brutalist amphitheater + 4 knight-tour arcs
-     - Ch 06 (leadership):   Poised 4-slab obsidian gallery framing DOM cube
-     - Ch 07-08 (bey/proj):  Symmetrical infinity light aperture toward finale
-   Zero human imagery, zero TorusGeometry/circular rings, GLSL ES 1.0 safe.
+     - Ch 06 (leadership):   Poised outer obsidian gallery framing DOM monolith
+     - Ch 07–08 (bey/proj):  Symmetrical infinity light aperture toward finale
+   All colors derive from semantic CSS tokens in linear space; normals account
+   for non-uniform blade scaling. Zero TorusGeometry/circular rings.
    ============================================================================ */
 
 const louvreVertexShader = `
@@ -75,45 +75,45 @@ void main() {
   float w67 = smoothstep(5.38, 6.25, uMorph);
   float wSum = max(w0 + w1 + w23 + w4 + w5 + w67, 0.0001);
 
-  // --- Ch 01 (home): Monumental Obsidian Light Horizon (right flank, clearing bottom proof ledger) ---
-  float arc = pow(max(u, 0.0001), 0.9);
-  float breath0 = sin(arc * 4.2 - uTime * 0.42 + row * 1.4);
+  // --- Ch 01 (home): Calm recessed Obsidian Light Horizon behind the traced STS monogram relief ---
+  float arc = pow(max(u, 0.0001), 0.92);
+  float breath0 = sin(arc * 3.8 - uTime * 0.34 + row * 1.25);
   vec3 p0 = vec3(
-    mix(1.35, 10.6, arc) * asp + (row - 0.5) * 1.25 * asp,
-    sin(arc * 3.2 - 0.35 + uTime * 0.24) * 2.25 + 0.35 + (row - 0.5) * 0.76,
-    -6.0 - arc * 5.2 - abs(row - 0.5) * 3.2 + breath0 * 0.5
+    mix(3.2, 13.6, arc) * asp + (row - 0.5) * 1.05 * asp,
+    sin(arc * 2.8 - 0.35 + uTime * 0.2) * 1.45 - 0.65 + (row - 0.5) * 0.56,
+    -14.6 - arc * 5.8 - abs(row - 0.5) * 2.6 + breath0 * 0.32
   );
-  vec3 r0 = vec3(0.14 + (row - 0.5) * 0.16, -0.44 + arc * 0.78, 0.34 - arc * 0.62 + breath0 * 0.08);
-  vec3 s0 = vec3(1.0, 0.74 + (1.0 - abs(row - 0.5) * 1.45) * 1.2 + sin(arc * 3.14159) * 0.35, 1.02);
+  vec3 r0 = vec3(0.14 + (row - 0.5) * 0.12, -0.44 + arc * 0.7, 0.26 - arc * 0.52 + breath0 * 0.05);
+  vec3 s0 = vec3(0.84, 0.54 + (1.0 - abs(row - 0.5) * 1.4) * 0.72 + sin(arc * 3.14159) * 0.18, 0.92);
 
-  // --- Ch 02 (about): Flowing Diagonal Molten-Gold Cascade Stream ---
+  // --- Ch 02 (about): Flowing Diagonal Champagne-Bronze Cascade ---
   float diag = col * 2.0 - 1.0;
-  float streamWave = sin(diag * 3.1 + row * 2.4 - uTime * 0.45);
+  float streamWave = sin(diag * 3.0 + row * 2.2 - uTime * 0.4);
   vec3 p1 = vec3(
-    diag * 10.2 * asp,
-    -3.2 + row * 6.8 + streamWave * 0.95 + diag * 1.25,
-    -10.6 - abs(diag) * 4.4 - row * 2.8
+    diag * 10.4 * asp,
+    -3.2 + row * 6.8 + streamWave * 0.9 + diag * 1.2,
+    -10.8 - abs(diag) * 4.5 - row * 2.9
   );
-  vec3 r1 = vec3(0.24, 0.38 * diag, 1.12 + streamWave * 0.18);
-  vec3 s1 = vec3(0.8, 1.48, 0.86);
+  vec3 r1 = vec3(0.24, 0.36 * diag, 1.1 + streamWave * 0.16);
+  vec3 s1 = vec3(0.82, 1.44, 0.86);
 
-  // --- Ch 03-04 (achievements/olympiads): Calm Ascending Harmonic Terraces ---
+  // --- Ch 03–04 (achievements/olympiads): Calm Ascending Harmonic Terraces ---
   float rankX = col;
   float stepH = floor(rankX * 7.0) / 7.0;
   vec3 p23 = vec3(
-    side * (4.1 + rankX * 6.8) * asp,
-    -3.6 + stepH * 5.8 + (row - 0.5) * 1.4 + sin(uTime * 0.32 + u * 6.2831) * 0.18,
-    -8.4 - rankX * 4.8 - row * 3.4
+    side * (4.2 + rankX * 6.8) * asp,
+    -3.5 + stepH * 5.7 + (row - 0.5) * 1.35 + sin(uTime * 0.3 + u * 6.2831) * 0.16,
+    -8.6 - rankX * 4.8 - row * 3.5
   );
   vec3 r23 = vec3(0.06, -side * 0.36, side * -0.05);
-  vec3 s23 = vec3(1.32, 0.65 + stepH * 1.1, 1.14);
+  vec3 s23 = vec3(1.28, 0.65 + stepH * 1.08, 1.12);
 
-  // --- Ch 05 (chess): Sculptural 8x8 Brutalist Amphitheater (dropped lower/deeper to clear rating ledger) ---
+  // --- Ch 05 (chess): Brutalist 8x8 Amphitheater ---
   float isBoard = step(aIndex, 63.5);
   float c8 = mod(aIndex, 8.0);
   float r8 = floor(aIndex / 8.0);
   float checker = mod(c8 + r8, 2.0);
-  float evalRipple = sin((c8 + r8) * 0.65 - uTime * 1.15) * 0.12;
+  float evalRipple = sin((c8 + r8) * 0.65 - uTime * 1.05) * 0.1;
   vec3 pBoard = vec3(
     (c8 - 3.5) * 1.32 * asp,
     -2.9 + (r8 - 3.5) * 0.24 + checker * 0.38 + evalRipple,
@@ -124,7 +124,7 @@ void main() {
 
   float flankSlot = (aIndex - 64.0) / max(1.0, 200.0);
   vec3 pFlank = vec3(
-    side * (8.4 + fract(flankSlot * 3.7) * 4.4) * asp,
+    side * (8.5 + fract(flankSlot * 3.7) * 4.2) * asp,
     -4.0 + fract(flankSlot * 7.1) * 6.2,
     -14.2 - flankSlot * 8.0
   );
@@ -132,76 +132,84 @@ void main() {
   vec3 r4 = mix(vec3(0.0, -side * 0.38, 0.0), rBoard, isBoard);
   vec3 s4 = mix(vec3(0.62, 0.42, 0.56), sBoard, isBoard);
 
-  // --- Ch 06 (leadership): Poised Outer Obsidian Gallery Framing Cube & Dossier ---
+  // --- Ch 06 (leadership): Poised Outer Obsidian Gallery Framing Monolith Cube ---
   float slabIdx = mod(aIndex, 4.0);
   float isFocus = 1.0 - smoothstep(0.0, 0.8, abs(slabIdx - uLeadership));
-  float outerX = side * (8.8 + row * 3.8 + (slabIdx - 1.5) * 0.25) * asp;
+  float outerX = side * (9.0 + row * 3.8 + (slabIdx - 1.5) * 0.25) * asp;
   vec3 p5 = vec3(
     outerX,
-    -0.4 + (slabIdx - 1.5) * 1.45 + sin(uTime * 0.35 + slabIdx) * 0.16,
-    -13.2 + isFocus * 0.9 - row * 4.2
+    -0.4 + (slabIdx - 1.5) * 1.45 + sin(uTime * 0.32 + slabIdx) * 0.15,
+    -13.4 + isFocus * 0.88 - row * 4.2
   );
   vec3 r5 = vec3(0.04, -side * (0.36 + isFocus * 0.2), (uLeadership - 1.5) * 0.04);
-  vec3 s5 = vec3(0.95, 0.72 + isFocus * 0.48, 1.05);
+  vec3 s5 = vec3(0.95, 0.72 + isFocus * 0.46, 1.05);
 
-  // --- Ch 07-08 (beyond/projects): Infinity Light Aperture ---
+  // --- Ch 07–08 (beyond/projects): Infinity Light Aperture ---
   float corridor = pow(max(u, 0.0001), 0.78);
   vec3 p67 = vec3(
-    side * (4.1 + (1.0 - corridor) * 5.8 + row * 2.2) * asp,
-    (row - 0.5) * 7.2 + sin(corridor * 4.5 + uTime * 0.3) * 0.42,
-    -5.4 - corridor * 24.0
+    side * (4.2 + (1.0 - corridor) * 5.8 + row * 2.2) * asp,
+    (row - 0.5) * 7.2 + sin(corridor * 4.5 + uTime * 0.28) * 0.4,
+    -5.6 - corridor * 24.0
   );
-  vec3 r67 = vec3(0.0, -side * 0.48, side * (row - 0.5) * 0.26);
-  vec3 s67 = vec3(0.95, 1.32 + (1.0 - corridor) * 0.35, 1.1);
+  vec3 r67 = vec3(0.0, -side * 0.48, side * (row - 0.5) * 0.24);
+  vec3 s67 = vec3(0.95, 1.3 + (1.0 - corridor) * 0.34, 1.1);
 
   // Weighted continuous morph across all 8 chapters
   vec3 pos = (p0 * w0 + p1 * w1 + p23 * w23 + p4 * w4 + p5 * w5 + p67 * w67) / wSum;
   vec3 rot = (r0 * w0 + r1 * w1 + r23 * w23 + r4 * w4 + r5 * w5 + r67 * w67) / wSum;
   vec3 scl = (s0 * w0 + s1 * w1 + s23 * w23 + s4 * w4 + s5 * w5 + s67 * w67) / wSum;
 
-  // Magnetic silk cursor force-field (smooth parting + graceful tilt toward pointer)
+  // Magnetic silk cursor force-field (smooth parting + subtle tilt)
   float depthPlane = max(6.0 - pos.z, 3.0);
   float halfH = depthPlane * 0.466;
   vec2 ptrWorld = vec2(uPointer.x * halfH * asp, -uPointer.y * halfH);
   vec2 toBlade = pos.xy - ptrWorld;
   float dist2 = dot(toBlade, toBlade);
-  float silkField = exp(-dist2 / max(halfH * halfH * 0.36, 4.0));
+  float silkField = exp(-dist2 / max(halfH * halfH * 0.38, 4.0));
   vec2 awayDir = normalize(toBlade + vec2(0.0001));
-  pos.xy += awayDir * silkField * (0.68 + uScrollVel * 0.14);
-  pos.z += silkField * 0.92;
-  rot.y += silkField * (uPointer.x - pos.x * 0.04) * 0.42;
-  rot.x += silkField * (-uPointer.y * 0.35) + uPointerVel.y * silkField * 0.06;
+  pos.xy += awayDir * silkField * (0.58 + uScrollVel * 0.12);
+  pos.z += silkField * 0.78;
+  rot.y += silkField * (uPointer.x - pos.x * 0.04) * 0.36;
+  rot.x += silkField * (-uPointer.y * 0.3) + uPointerVel.y * silkField * 0.05;
 
   // Subtle concentric resonance wave on viewport click / double-click
   float dWave = length(pos.xy - ptrWorld) * 0.18;
   float shockT = dWave - (1.0 - uShock) * 2.4;
   float resT = dWave - (1.0 - uResonance) * 3.1;
-  float pulse = exp(-(shockT * shockT) * 5.0) * uShock * 0.65 + exp(-(resT * resT) * 4.2) * uResonance * 1.15;
-  pos.z += pulse * 1.35;
-  rot.y += pulse * 0.28 * side;
+  float pulse = exp(-(shockT * shockT) * 5.0) * uShock * 0.56 + exp(-(resT * resT) * 4.2) * uResonance * 0.96;
+  pos.z += pulse * 1.15;
+  rot.y += pulse * 0.24 * side;
 
   // Apply local tapered blade transform completely on the GPU
   mat3 R = eulerMat(rot.x, rot.y, rot.z);
-  vec3 localScaled = position * scl;
+  vec3 safeScl = max(scl, vec3(0.001));
+  vec3 localScaled = position * safeScl;
   vec3 worldOffset = R * localScaled;
   vec3 finalPos = pos + worldOffset;
+
+  // Correct inverse-transpose normal transform for non-uniform scale (fixes skewed chess-slab highlights)
+  vec3 correctedLocalNormal = normalize(normal / safeScl);
+  vec3 correctedLocalTangent = normalize(vec3(0.0, 1.0, 0.0) * safeScl);
 
   vec4 mvPos = modelViewMatrix * vec4(finalPos, 1.0);
   vWorldPos = (modelMatrix * vec4(finalPos, 1.0)).xyz;
   vViewPos = -mvPos.xyz;
   vFogDepth = -mvPos.z;
-  vNormalView = normalize(normalMatrix * (R * normal));
-  vTangentView = normalize(normalMatrix * (R * vec3(0.0, 1.0, 0.0)));
+  vNormalView = normalize(normalMatrix * (R * correctedLocalNormal));
+  vTangentView = normalize(normalMatrix * (R * correctedLocalTangent));
   vBladeUv = uv;
   vAccent = clamp(checker * isBoard * w4 + isFocus * w5 * 0.42 + (1.0 - u) * w0 * 0.45 + rnd * 0.18, 0.0, 1.0);
-  vEdgeEnergy = clamp(silkField * 0.72 + pulse * 1.15 + abs(uScrollVel) * 0.25 + uXray * 0.35, 0.0, 1.4);
+  vEdgeEnergy = clamp(silkField * 0.65 + pulse * 1.0 + abs(uScrollVel) * 0.22 + uXray * 0.35, 0.0, 1.35);
 
-  // Per-chapter readability dimming behind editorial typography zones
-  float dim0 = 1.0 - smoothstep(-2.4, -0.6, -pos.y) * smoothstep(2.8, -0.5, pos.x) * 0.62;
-  float dim1 = mix(0.46, 0.86, smoothstep(-3.0, 4.2, pos.x));
-  float dim4 = mix(0.76, 0.36, (1.0 - isBoard) * smoothstep(-1.5, 4.8, pos.x));
-  float dim5 = mix(0.38, 0.24, smoothstep(-1.0, 5.5, pos.x));
-  vReadDim = clamp((dim0 * w0 + dim1 * w1 + 0.88 * w23 + dim4 * w4 + dim5 * w5 + 0.86 * w67) / wSum, 0.2, 1.0);
+  // Per-chapter readability dimming behind editorial typography, top nav, bottom ledger, and Ch 01 STS centerpiece
+  float topCalm0 = 1.0 - smoothstep(1.2, 2.8, pos.y) * 0.55;
+  float botCalm0 = 1.0 - smoothstep(-1.4, -2.9, pos.y) * 0.65;
+  float leftCalm0 = smoothstep(1.6, 5.4, pos.x);
+  float dim0 = mix(0.18, 0.56, leftCalm0) * topCalm0 * botCalm0;
+  float dim1 = mix(0.42, 0.88, smoothstep(-3.0, 4.2, pos.x));
+  float dim4 = mix(0.78, 0.34, (1.0 - isBoard) * smoothstep(-1.5, 4.8, pos.x));
+  float dim5 = mix(0.36, 0.24, smoothstep(-1.0, 5.5, pos.x));
+  vReadDim = clamp((dim0 * w0 + dim1 * w1 + 0.88 * w23 + dim4 * w4 + dim5 * w5 + 0.86 * w67) / wSum, 0.16, 1.0);
 
   gl_Position = projectionMatrix * mvPos;
 }
@@ -210,6 +218,8 @@ void main() {
 const louvreFragmentShader = `
 uniform float uTime;
 uniform float uXray;
+uniform vec3 uVoidColor;
+uniform vec3 uSurfaceColor;
 uniform vec3 uChampagne;
 uniform vec3 uBronze;
 uniform vec3 uPlatinum;
@@ -229,49 +239,53 @@ void main() {
   vec3 T = normalize(vTangentView + vec3(0.0, 0.0, 0.0001));
   vec3 V = normalize(vViewPos + vec3(0.0, 0.0, 0.0001));
 
-  // Studio 3-point softbox directions (Apple Titanium / Lusion lighting)
-  vec3 Lkey = normalize(vec3(0.55, 0.72, 0.62));
-  vec3 Lrim = normalize(vec3(-0.78, 0.24, -0.58));
+  // Architectural 3-point softbox directions
+  vec3 Lkey = normalize(vec3(0.58, 0.72, 0.62));
+  vec3 Lrim = normalize(vec3(-0.78, 0.26, -0.58));
   vec3 Hkey = normalize(Lkey + V);
   vec3 Hrim = normalize(Lrim + V);
 
-  // Anisotropic brushed-champagne metal streak along blade length
+  // Anisotropic brushed-champagne metal streak aligned along blade length
   float tdhKey = dot(T, Hkey);
   float tdhRim = dot(T, Hrim);
-  float anisoKey = pow(max(1.0 - abs(tdhKey), 0.0001), 16.0);
-  float anisoTight = pow(max(1.0 - abs(tdhKey), 0.0001), 54.0);
-  float anisoRim = pow(max(1.0 - abs(tdhRim), 0.0001), 22.0);
+  float anisoKey = pow(max(1.0 - abs(tdhKey), 0.0001), 18.0);
+  float anisoTight = pow(max(1.0 - abs(tdhKey), 0.0001), 58.0);
+  float anisoRim = pow(max(1.0 - abs(tdhRim), 0.0001), 24.0);
 
   float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
-  float fresnel = pow(max(1.0 - ndv, 0.0001), 2.8);
-  float diffKey = smoothstep(-0.15, 0.92, dot(N, Lkey));
+  float fresnel = pow(max(1.0 - ndv, 0.0001), 3.0);
+  float diffKey = smoothstep(-0.12, 0.92, dot(N, Lkey));
 
-  // Crisp blade wireframe bevel border for architectural sharpness & X-Ray CAD slices
+  // Architectural bevel edge sheen & X-Ray CAD elevation slices
   vec2 bDist = min(vBladeUv, 1.0 - vBladeUv);
-  float edgeLine = 1.0 - smoothstep(0.015, 0.065, min(bDist.x, bDist.y));
-  float cadSlice = 1.0 - smoothstep(0.0, 0.06, abs(fract(vWorldPos.y * 1.15 - uTime * 0.22) - 0.5));
+  float edgeLine = 1.0 - smoothstep(0.012, 0.056, min(bDist.x, bDist.y));
+  float cadSlice = 1.0 - smoothstep(0.0, 0.055, abs(fract(vWorldPos.y * 1.15 - uTime * 0.2) - 0.5));
 
-  // Velvety obsidian body + brushed champagne-gold reflection + cool platinum rim
-  vec3 obsidian = mix(vec3(0.022, 0.024, 0.032), vec3(0.056, 0.058, 0.072), diffKey * 0.75 + vAccent * 0.25);
-  vec3 warmMetal = mix(uBronze, uChampagne, clamp(0.45 + vAccent * 0.55, 0.0, 1.0));
+  // True linear-space deep obsidian body (fixes prior sRGB-in-linear slate wash!)
+  vec3 obsidianLow = uVoidColor * 1.15;
+  vec3 obsidianHigh = uSurfaceColor * 1.85 + uVoidColor * 0.35;
+  vec3 obsidian = mix(obsidianLow, obsidianHigh, diffKey * 0.7 + vAccent * 0.3);
+
+  vec3 warmMetal = mix(uBronze, uChampagne, clamp(0.42 + vAccent * 0.52, 0.0, 1.0));
   vec3 litNormal = obsidian
-    + (warmMetal * (anisoKey * 0.56 + diffKey * vAccent * 0.26 + edgeLine * (0.28 + vEdgeEnergy * 0.42))
-    + uPlatinum * (anisoTight * 0.72 + anisoRim * 0.48 + fresnel * 0.34)
-    + warmMetal * smoothstep(-4.8, -0.4, -vWorldPos.y) * 0.14) * vReadDim;
+    + (warmMetal * (anisoKey * 0.4 + diffKey * vAccent * 0.18 + edgeLine * (0.18 + vEdgeEnergy * 0.3))
+    + uPlatinum * (anisoTight * 0.52 + anisoRim * 0.34 + fresnel * 0.24)
+    + warmMetal * smoothstep(-4.8, -0.4, -vWorldPos.y) * 0.07) * vReadDim;
 
-  // Surgical cyan CAD elevation slices in X-Ray mode
-  vec3 litXray = vec3(0.018, 0.042, 0.056)
-    + (uCyan * (fresnel * 0.85 + edgeLine * 1.1 + cadSlice * 0.52 + anisoKey * 0.35)
-    + vec3(0.92, 0.99, 1.0) * (edgeLine * 0.35 + anisoTight * 0.5)) * mix(0.45, 1.0, vReadDim);
+  // Surgical cyan CAD elevation slices strictly in X-Ray telemetry mode
+  vec3 xrayBase = mix(uVoidColor, uCyan * 0.08, 0.45);
+  vec3 litXray = xrayBase
+    + (uCyan * (fresnel * 0.8 + edgeLine * 1.0 + cadSlice * 0.46 + anisoKey * 0.3)
+    + uPlatinum * (edgeLine * 0.28 + anisoTight * 0.42)) * mix(0.45, 1.0, vReadDim);
 
   vec3 col = mix(litNormal, litXray, uXray);
 
-  // Seamless exponential depth fog fading straight into #050507 obsidian
-  float fogAmt = 1.0 - exp(-vFogDepth * vFogDepth * 0.00145);
-  col = mix(col, vec3(0.0196, 0.0196, 0.0274), clamp(fogAmt, 0.0, 1.0));
+  // Seamless linear-space exponential depth fog tuned for recessed Ch 01 louvers
+  float fogAmt = 1.0 - exp(-vFogDepth * vFogDepth * 0.00105);
+  col = mix(col, uVoidColor, clamp(fogAmt, 0.0, 1.0));
 
-  float alpha = mix(0.96, clamp(0.24 + edgeLine * 0.74 + fresnel * 0.58 + cadSlice * 0.32, 0.0, 0.95), uXray);
-  alpha *= (1.0 - smoothstep(28.0, 44.0, vFogDepth)) * mix(0.42, 1.0, vReadDim);
+  float alpha = mix(0.92, clamp(0.24 + edgeLine * 0.72 + fresnel * 0.56 + cadSlice * 0.3, 0.0, 0.94), uXray);
+  alpha *= (1.0 - smoothstep(32.0, 48.0, vFogDepth)) * mix(0.38, 1.0, vReadDim);
   if (alpha < 0.01) discard;
 
   gl_FragColor = vec4(col, alpha);
@@ -297,27 +311,28 @@ uniform float uTime;
 uniform float uOpacity;
 uniform float uXray;
 uniform vec3 uChampagne;
+uniform vec3 uHighlight;
 uniform vec3 uCyan;
 varying vec2 vUv;
 varying float vSeed;
 
 void main() {
   float across = abs(vUv.y - 0.5) * 2.0;
-  float core = exp(-across * across * 14.0);
+  float core = exp(-across * across * 16.0);
   float endFade = smoothstep(0.0, 0.06, vUv.x) * (1.0 - smoothstep(0.94, 1.0, vUv.x));
-  float head = fract(uTime * 0.42 + vSeed * 3.17);
+  float head = fract(uTime * 0.38 + vSeed * 3.17);
   float d = head - vUv.x;
-  float comet = exp(-(d * d) * 65.0) + step(0.0, d) * exp(-d * 6.5) * 0.42;
+  float comet = exp(-(d * d) * 70.0) + step(0.0, d) * exp(-d * 6.5) * 0.38;
   vec3 col = mix(uChampagne, uCyan, uXray * 0.92);
-  float alpha = core * endFade * (0.24 + comet * 1.1) * uOpacity;
+  float alpha = core * endFade * (0.22 + comet * 1.0) * uOpacity;
   if (alpha < 0.004) discard;
-  gl_FragColor = vec4(mix(col, vec3(0.98, 0.96, 0.9), comet * 0.65), clamp(alpha, 0.0, 0.92));
+  gl_FragColor = vec4(mix(col, uHighlight, comet * 0.55), clamp(alpha, 0.0, 0.9));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
 
-// 4 razor-sharp valid L-shaped knight-tour parabolic leaps (b1 -> c3 -> d5 -> e7 -> f5)
+// 4 valid L-shaped knight-tour parabolic leaps (b1 -> c3 -> d5 -> e7 -> f5)
 const KNIGHT_HOPS: readonly [number, number, number, number][] = [
   [1, 0, 2, 2],
   [2, 2, 3, 4],
@@ -332,7 +347,6 @@ function createTaperedBladeGeometry(): THREE.BufferGeometry {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    // Taper gently at top/bottom tips and knife-edge front/back for machined titanium louver glint
     const tipTaper = 1 - Math.abs(y / 1.375) * 0.28;
     const edgeTaper = 1 - Math.abs(z / 0.29) * 0.36;
     pos.setX(i, x * edgeTaper);
@@ -352,7 +366,7 @@ function buildKnightTourGeometry(aspScale = 1): THREE.BufferGeometry {
   const tangent = new THREE.Vector3();
   const side = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
-  const halfW = 0.024;
+  const halfW = 0.022;
   const segs = 26;
   let vOff = 0;
 
@@ -445,10 +459,12 @@ export default function ChapterWorldGroups({
       uPointer: { value: new THREE.Vector2(0, 0) },
       uPointerVel: { value: new THREE.Vector2(0, 0) },
       uXray: { value: 0 },
+      uVoidColor: { value: runtime.current.voidColor.clone() },
+      uSurfaceColor: { value: runtime.current.surfaceColor.clone() },
       uChampagne: { value: runtime.current.moodPrimary.clone() },
       uBronze: { value: runtime.current.moodSecondary.clone() },
-      uPlatinum: { value: new THREE.Color("#E5EBF5") },
-      uCyan: { value: new THREE.Color("#67E8F9") },
+      uPlatinum: { value: runtime.current.platinum.clone() },
+      uCyan: { value: runtime.current.cyan.clone() },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -465,7 +481,8 @@ export default function ChapterWorldGroups({
       uOpacity: { value: 0 },
       uXray: { value: 0 },
       uChampagne: { value: runtime.current.moodPrimary.clone() },
-      uCyan: { value: new THREE.Color("#67E8F9") },
+      uHighlight: { value: runtime.current.moodHighlight.clone() },
+      uCyan: { value: runtime.current.cyan.clone() },
     };
     const arcMat = new THREE.ShaderMaterial({
       uniforms: arcUniforms,
@@ -504,13 +521,15 @@ export default function ChapterWorldGroups({
     const state = runtime.current;
     const m = morphRef.current;
 
-    // Smoothly blend continuous scroll progress [0..7] with active discrete chapter anchor
     const targetMorph = THREE.MathUtils.lerp(state.scrollProgress * 7, state.activeChapterIndex, 0.35);
     m.value = damp(m.value, targetMorph, dt, 4.4);
     m.leadership = damp(m.leadership, state.activeLeadershipIndex, dt, 5.8);
 
     const chessDist = Math.abs(m.value - 4);
-    const targetChess = state.activeChapterIndex === 4 ? 1 : Math.max(0, 1 - THREE.MathUtils.smoothstep(chessDist, 0.25, 0.72));
+    const targetChess =
+      state.activeChapterIndex === 4
+        ? 1
+        : Math.max(0, 1 - THREE.MathUtils.smoothstep(chessDist, 0.25, 0.72));
     m.chessOpacity = damp(m.chessOpacity, targetChess, dt, 6.2);
 
     if (rootGroupRef.current) {
@@ -528,16 +547,22 @@ export default function ChapterWorldGroups({
     u.uPointer.value.copy(state.smoothPointer);
     u.uPointerVel.value.copy(state.smoothVel);
     u.uXray.value = state.xrayBlend;
+    u.uVoidColor.value.copy(state.voidColor);
+    u.uSurfaceColor.value.copy(state.surfaceColor);
     u.uChampagne.value.copy(state.moodPrimary);
     u.uBronze.value.copy(state.moodSecondary);
+    u.uPlatinum.value.copy(state.platinum);
+    u.uCyan.value.copy(state.cyan);
 
     if (arcsGroupRef.current) {
       arcsGroupRef.current.visible = m.chessOpacity > 0.01;
       arcsGroupRef.current.scale.set(Math.max(0.75, state.aspectScale), 1, 1);
       assets.arcUniforms.uTime.value = state.time;
-      assets.arcUniforms.uOpacity.value = m.chessOpacity * 0.92;
+      assets.arcUniforms.uOpacity.value = m.chessOpacity * 0.9;
       assets.arcUniforms.uXray.value = state.xrayBlend;
       assets.arcUniforms.uChampagne.value.copy(state.moodPrimary);
+      assets.arcUniforms.uHighlight.value.copy(state.moodHighlight);
+      assets.arcUniforms.uCyan.value.copy(state.cyan);
     }
   });
 

@@ -43,7 +43,7 @@ function AchievementDrumSkeleton() {
             />
           </div>
           <div className="mx-auto w-full max-w-[min(100%,900px)]">
-            <div className="h-[clamp(410px,53vh,515px)] w-full rounded-3xl border border-white/[0.08] bg-[#09090d]/72" />
+            <div className="h-[clamp(410px,53vh,515px)] w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)]/90" />
             <div className="mt-4 h-9 w-full" />
           </div>
         </div>
@@ -59,34 +59,34 @@ function BelowFoldTopFallback() {
       <section
         id="achievements"
         aria-labelledby="achievements-h"
-        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+        className="below-fold-section relative scroll-mt-24 border-t border-[var(--border)] px-[var(--gutter-x)] pb-24 pt-28 md:pb-28 md:pt-36"
       >
         <div className="mx-auto w-full max-w-[var(--container-max)]">
           <h2
             id="achievements-h"
-            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
           >
             Five flagship results across code, olympiads and chess.
           </h2>
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-6 lg:gap-6">
-            <div className="h-64 rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80 md:col-span-6 lg:col-span-4" />
-            <div className="h-64 rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80 md:col-span-6 lg:col-span-2" />
+            <div className="h-64 rounded-2xl border border-[var(--border)] bg-[var(--card)]/90 md:col-span-6 lg:col-span-4" />
+            <div className="h-64 rounded-2xl border border-[var(--border)] bg-[var(--card)]/90 md:col-span-6 lg:col-span-2" />
           </div>
         </div>
       </section>
       <section
         id="olympiads"
         aria-labelledby="olympiads-h"
-        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+        className="below-fold-section relative scroll-mt-24 border-t border-[var(--border)] px-[var(--gutter-x)] pb-24 pt-28 md:pb-28 md:pt-36"
       >
         <div className="mx-auto w-full max-w-[var(--container-max)]">
           <h2
             id="olympiads-h"
-            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
           >
             Grade by grade, medal by medal.
           </h2>
-          <div className="mt-10 h-72 rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80" />
+          <div className="mt-10 h-72 rounded-2xl border border-[var(--border)] bg-[var(--card)]/90" />
         </div>
       </section>
     </>
@@ -100,31 +100,31 @@ function BelowFoldBottomFallback() {
       <section
         id="beyond"
         aria-labelledby="beyond-h"
-        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+        className="below-fold-section relative scroll-mt-24 border-t border-[var(--border)] px-[var(--gutter-x)] pb-24 pt-28 md:pb-28 md:pt-36"
       >
         <div className="mx-auto w-full max-w-[var(--container-max)]">
           <h2
             id="beyond-h"
-            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
           >
             Debate tables and basketball courts.
           </h2>
-          <div className="mt-10 h-[clamp(395px,46vh,470px)] rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80" />
+          <div className="mt-10 h-[clamp(395px,46vh,470px)] rounded-2xl border border-[var(--border)] bg-[var(--card)]/90" />
         </div>
       </section>
       <section
         id="projects"
         aria-labelledby="projects-h"
-        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+        className="below-fold-section relative scroll-mt-24 border-t border-[var(--border)] px-[var(--gutter-x)] pb-24 pt-28 md:pb-28 md:pt-36"
       >
         <div className="mx-auto w-full max-w-[var(--container-max)]">
           <h2
             id="projects-h"
-            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
           >
             What's next is still being built.
           </h2>
-          <div className="mt-10 h-64 rounded-2xl border border-dashed border-white/[0.08] bg-[#0f0f13]/80" />
+          <div className="mt-10 h-64 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]/90" />
         </div>
       </section>
     </>
@@ -139,14 +139,14 @@ function ChessBoardSkeleton() {
       aria-label="Loading interactive chessboard"
       className="chess-board-shell w-full rounded-2xl p-5 sm:p-6"
     >
-      <div className="h-[58px] border-b border-white/[0.08]" />
-      <div className="mt-4 h-11 rounded-xl border border-white/[0.08] bg-[#070709]/75" />
+      <div className="h-[58px] border-b border-[var(--border)]" />
+      <div className="mt-4 h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)]/80" />
       <div className="mt-5">
         <div className="chess-board-frame mx-auto max-w-[min(100%,480px)]">
           <div className="aspect-square w-full rounded-[6px] bg-[#161412]" />
         </div>
       </div>
-      <div className="mt-5 h-[53px] border-t border-white/[0.08]" />
+      <div className="mt-5 h-[53px] border-t border-[var(--border)]" />
     </div>
   );
 }
@@ -174,15 +174,15 @@ function LeadershipCubeSkeleton() {
           <div className="leadership-split grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="flex flex-col items-center lg:col-span-7">
               <div className="monolith-cube-stage mx-auto flex flex-col items-center justify-center">
-                <div className="h-[var(--cube-h)] w-[var(--cube-w)] rounded-2xl border border-white/[0.08] bg-[#101016]/85" />
+                <div className="h-[var(--cube-h)] w-[var(--cube-w)] rounded-2xl border border-[var(--border)] bg-[var(--card)]/90" />
                 <div className="h-[clamp(44px,6vw,72px)] w-full" />
               </div>
-              <div className="mt-2 h-[76px] w-full max-w-[min(100%,520px)]" />
+              <div className="mt-4 h-[76px] w-full max-w-[min(100%,520px)] xl:mt-5" />
             </div>
             <div className="flex flex-col gap-2.5 lg:col-span-5">
-              <div className="mb-1 h-4 w-36 rounded bg-white/[0.06]" />
+              <div className="mb-1 h-4 w-36 rounded bg-foreground/[0.06]" />
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-[108px] rounded-xl border border-white/[0.08] bg-[#0B0B10]/82" />
+                <div key={i} className="h-[108px] rounded-xl border border-[var(--border)] bg-[var(--surface)]/90" />
               ))}
             </div>
           </div>
@@ -220,7 +220,7 @@ export const LazyAchievementsSection = memo(function LazyAchievementsSection() {
     <section
       id="achievements"
       aria-labelledby="achievements-h"
-      className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
+      className="relative scroll-mt-0 overflow-x-clip border-t border-[var(--border)]"
     >
       <SectionCrosshairs />
       <ClientOnly fallback={fallback}>
@@ -252,12 +252,11 @@ export const LazyChessSection = memo(function LazyChessSection() {
 
       <Reveal variant="split-left" delay={0}>
         <div
-          data-tilt-max="3"
-          className="glass-card luxury-frame tilt-specular grid divide-y divide-white/[0.08] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+          className="glass-card luxury-frame grid divide-y divide-[var(--border)] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
         >
           {chessStats.map((s) => (
             <div key={s.label} className="stat-cell group p-6 md:p-8">
-              <p className="font-serif text-[clamp(2.25rem,3.6vw,3.1rem)] font-semibold leading-none tabular-nums text-primary transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
+              <p className="font-serif text-[clamp(2.25rem,3.6vw,3.1rem)] font-semibold leading-none tabular-nums text-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
                 {s.display ? <span>{s.display}</span> : <CountUp value={s.value} suffix={s.suffix} />}
               </p>
               <p className="mt-3 text-sm font-medium text-foreground">{s.label}</p>
@@ -307,7 +306,7 @@ export const LazyLeadershipSection = memo(function LazyLeadershipSection() {
       id="leadership"
       data-choreography="iris-aperture"
       aria-labelledby="leadership-h"
-      className={`relative scroll-mt-0 border-t border-white/[0.06] ${
+      className={`relative scroll-mt-0 border-t border-[var(--border)] ${
         inView ? "section-in-view" : ""
       }`}
     >

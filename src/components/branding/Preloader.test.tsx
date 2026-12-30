@@ -106,10 +106,21 @@ describe("Initial portfolio loading", () => {
     rerender(<RevealFlash active={true} />);
     expect(container.querySelector(".reveal-flash-layer")).not.toBeNull();
     expect(container.querySelector(".reveal-flash-bolts")).not.toBeNull();
+    expect(container.querySelector(".reveal-flash-ring")).toBeNull();
 
     act(() => {
       vi.advanceTimersByTime(950);
     });
     expect(container.querySelector(".reveal-flash-layer")).toBeNull();
+  });
+
+  it("renders the bare official BrandMark with zero circular gimbals, dials, shards, or medallions", () => {
+    const { container } = render(<Preloader />);
+    expect(container.querySelectorAll(".official-brand-mark")).toHaveLength(1);
+    expect(container.querySelector(".preloader-gimbal")).toBeNull();
+    expect(container.querySelector(".preloader-dial")).toBeNull();
+    expect(container.querySelector(".preloader-shard")).toBeNull();
+    expect(container.querySelector(".preloader-medallion")).toBeNull();
+    expect(container.querySelector(".preloader-canvas-3d")).toBeNull();
   });
 });

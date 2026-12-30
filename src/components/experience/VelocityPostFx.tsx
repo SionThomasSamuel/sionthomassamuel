@@ -4,12 +4,14 @@ import * as THREE from "three";
 import type { WorldRuntimeState } from "./worldRuntime";
 
 /* ============================================================================
-   VELOCITY POST-FX OVERLAY PASS — ROUND 6 (REFINED CINEMA)
-   Full-screen clip-space GLSL pass inside the single World.tsx <Canvas>:
-     - Subtle luminance-aware 35mm analog film grain (~0.028 strength)
-     - Liquid directional velocity chromatic prism split along viewport edges
-     - Warm champagne click / double-click resonance vignette bloom (no harsh rings)
-     - Surgical cyan X-Ray blueprint pass (thin scan sweep + hairline corner brackets)
+   VELOCITY POST-FX OPTICAL PASS — THE OBSIDIAN MONOGRAPH
+   Single clip-space GLSL pass inside the sole World.tsx <Canvas>:
+     - Subtle neutral luminance-aware 35mm analog film grain (~0.022 strength)
+     - Directional vertical-edge chromatic sheen driven by scroll velocity
+       (zero radial pinwheel spokes / zero circular ring motifs)
+     - Soft obsidian cinema edge vignette
+     - Restrained champagne click / double-click resonance light wash
+     - Mode-gated surgical cyan X-Ray CAD scan line & hairline corner brackets
    Zero extra dependencies, zero per-frame allocations, GLSL ES 1.0/WebGL2 safe.
    ============================================================================ */
 
@@ -38,7 +40,9 @@ uniform vec2 uResonancePos;
 uniform float uXray;
 uniform float uAspect;
 uniform vec3 uPrimary;
+uniform vec3 uHighlight;
 uniform vec3 uCyan;
+uniform vec3 uVoidColor;
 varying vec2 vUv;
 
 float hash12(vec2 p) {
@@ -51,66 +55,77 @@ void main() {
   vec2 centered = vUv - 0.5;
   vec2 aspectCoord = vec2(centered.x * uAspect, centered.y);
   float dist = length(aspectCoord);
-  float edgeMask = smoothstep(0.32, 0.92, dist);
+  float edgeMask = smoothstep(0.36, 1.04, dist);
   float absVel = clamp(abs(uScrollVel), 0.0, 1.8);
 
-  // 1. Subtle 35mm analog film grain (~0.028 strength, animated per frame phase)
-  float grainPhase = fract(uTime * 17.3);
-  float grain = (hash12(gl_FragCoord.xy + vec2(grainPhase * 317.0, grainPhase * 193.0)) - 0.5) * 2.0;
-  float grainAlpha = abs(grain) * 0.028 * (0.65 + edgeMask * 0.55);
-  vec3 grainCol = grain > 0.0 ? vec3(0.92, 0.9, 0.85) : vec3(0.02, 0.022, 0.03);
+  // 1. Soft obsidian cinema vignette pulling focus gently toward center
+  float vigAlpha = smoothstep(0.46, 1.18, dist) * 0.28;
+  vec3 vigRgb = uVoidColor * vigAlpha;
 
-  // 2. Liquid velocity chromatic prism split strictly hugging outer margins
-  float speedAmt = smoothstep(0.05, 1.25, absVel);
-  float angle = atan(centered.y, centered.x + 0.0001);
-  float prismSep = 0.022 * speedAmt + uResonance * 0.028;
-  float waveR = pow(max(0.0001, sin((angle + prismSep) * 24.0 + uTime * 2.6)), 8.0);
-  float waveG = pow(max(0.0001, sin(angle * 24.0 + uTime * 2.6)), 8.0);
-  float waveB = pow(max(0.0001, sin((angle - prismSep) * 24.0 + uTime * 2.6)), 8.0);
-  float margin = smoothstep(0.42, 0.96, dist);
-  float prismGain = (speedAmt * 0.72 + uResonance * 0.42) * margin;
-  vec3 prismTint = mix(uPrimary, uCyan, 0.25 + uXray * 0.72);
-  vec3 prismRgb = vec3(waveR, waveG * 0.9, waveB * 1.04) * prismTint * prismGain * 0.9;
-  float prismAlpha = clamp((waveR + waveG + waveB) * 0.12 * prismGain, 0.0, 0.28);
+  // 2. Subtle neutral luminance-aware 35mm film grain (~0.022 strength, zero muddy tint wash)
+  float grainPhase = fract(uTime * 15.7);
+  float gRaw = hash12(gl_FragCoord.xy + vec2(grainPhase * 317.0, grainPhase * 193.0)) - 0.5;
+  float grainAlpha = abs(gRaw) * 0.044 * (0.55 + edgeMask * 0.6);
+  vec3 grainRgb = gRaw > 0.0 ? uHighlight * grainAlpha * 0.32 : uVoidColor * grainAlpha;
 
-  // 3. Warm champagne click / double-click resonance vignette bloom (soft, museum-grade)
+  // 3. Directional edge chromatic dispersion strictly hugging left/right margins (zero radial spokes)
+  float speedAmt = smoothstep(0.08, 1.35, absVel);
+  float xEdge = smoothstep(0.32, 0.5, abs(centered.x));
+  float flowY = vUv.y * 2.2 - uScrollVel * 0.65 + uTime * 0.18;
+  float sBase = sin(flowY * 3.14159);
+  float bandBase = exp(-(sBase * sBase) * 1.8);
+  float dispShift = 0.04 * (speedAmt + uResonance * 0.5);
+  float sR = sin((flowY + dispShift) * 3.14159);
+  float sB = sin((flowY - dispShift) * 3.14159);
+  float dispR = exp(-(sR * sR) * 2.4);
+  float dispB = exp(-(sB * sB) * 2.4);
+  float chromaGain = (speedAmt * 0.16 + uResonance * 0.08) * xEdge;
+  vec3 dispTint = mix(uPrimary, uCyan, 0.22 + uXray * 0.72);
+  vec3 chromaRgb = vec3(dispR * 1.05, bandBase * 0.88, dispB * 1.08) * dispTint * chromaGain;
+  float chromaAlpha = clamp((dispR + bandBase + dispB) * 0.08 * chromaGain, 0.0, 0.16);
+
+  // 4. Restrained champagne click / double-click resonance light wash (soft gaussian, no harsh rings)
   vec2 resUv = vec2(uResonancePos.x * 0.5 + 0.5, -uResonancePos.y * 0.5 + 0.5);
   vec2 shockUv = vec2(uShockPos.x * 0.5 + 0.5, -uShockPos.y * 0.5 + 0.5);
   float dShock = length(vec2((vUv.x - shockUv.x) * uAspect, vUv.y - shockUv.y));
   float dRes = length(vec2((vUv.x - resUv.x) * uAspect, vUv.y - resUv.y));
 
-  float softClickGlow = exp(-dShock * dShock * 9.5) * uShock * 0.18;
-  float rw = (dRes - (1.0 - uResonance) * 1.35) * 3.8;
-  float softResWave = exp(-(rw * rw)) * uResonance * 0.24;
-  float vigBloom = edgeMask * (uShock * 0.14 + uResonance * 0.34);
-  vec3 bloomTint = mix(uPrimary, uCyan, uXray * 0.85);
-  vec3 bloomRgb = bloomTint * (softClickGlow + softResWave + vigBloom) + vec3(0.98, 0.96, 0.9) * softResWave * 0.22;
-  float bloomAlpha = clamp((softClickGlow * 0.65 + softResWave * 0.72 + vigBloom * 0.52), 0.0, 0.34);
+  float clickGlow = exp(-dShock * dShock * 8.5) * uShock * 0.14;
+  float rw = (dRes - (1.0 - uResonance) * 1.25) * 3.2;
+  float resWave = exp(-(rw * rw)) * uResonance * 0.18;
+  float vigBloom = edgeMask * (uShock * 0.08 + uResonance * 0.22);
+  vec3 bloomTint = mix(uPrimary, uCyan, uXray * 0.84);
+  float bloomWeight = clickGlow + resWave + vigBloom;
+  vec3 bloomRgb = bloomTint * bloomWeight + uHighlight * resWave * 0.18;
+  float bloomAlpha = clamp(bloomWeight * 0.58, 0.0, 0.26);
 
-  // 4. Surgical X-Ray CAD blueprint pass (strictly active when xrayMode is ON)
-  float laserY = fract(1.0 - uTime * 0.2);
-  float laserD = (vUv.y - laserY) * 210.0;
-  float laserLine = exp(-(laserD * laserD));
-  float scanTail = smoothstep(0.1, 0.0, vUv.y - laserY) * step(laserY, vUv.y) * 0.18;
+  // 5. Surgical X-Ray CAD blueprint overlay (strictly active when xrayMode is ON)
+  float xraySignal = 0.0;
+  vec3 xrayRgb = vec3(0.0);
+  if (uXray > 0.005) {
+    float laserY = fract(1.0 - uTime * 0.18);
+    float laserD = (vUv.y - laserY) * 220.0;
+    float laserLine = exp(-(laserD * laserD));
+    float scanTail = smoothstep(0.09, 0.0, vUv.y - laserY) * step(laserY, vUv.y) * 0.15;
 
-  vec2 corner = min(vUv, 1.0 - vUv);
-  float cxScaled = corner.x * uAspect;
-  float pad = 0.026;
-  float bLen = 0.056;
-  float thick = 0.0018;
-  float hBar = (1.0 - smoothstep(0.0, thick, abs(corner.y - pad))) * step(pad, cxScaled) * (1.0 - step(pad + bLen, cxScaled));
-  float vBar = (1.0 - smoothstep(0.0, thick, abs(cxScaled - pad))) * step(pad, corner.y) * (1.0 - step(pad + bLen, corner.y));
-  float brackets = max(hBar, vBar);
+    vec2 corner = min(vUv, 1.0 - vUv);
+    float cxScaled = corner.x * uAspect;
+    float pad = 0.026;
+    float bLen = 0.052;
+    float thick = 0.0016;
+    float hBar = (1.0 - smoothstep(0.0, thick, abs(corner.y - pad))) * step(pad, cxScaled) * (1.0 - step(pad + bLen, cxScaled));
+    float vBar = (1.0 - smoothstep(0.0, thick, abs(cxScaled - pad))) * step(pad, corner.y) * (1.0 - step(pad + bLen, corner.y));
+    float brackets = max(hBar, vBar);
 
-  float subtleScan = (0.5 + 0.5 * sin(vUv.y * 340.0)) * 0.018;
-  float xraySignal = (laserLine * 0.28 + scanTail + brackets * 0.62 + subtleScan + edgeMask * 0.12) * uXray;
-  vec3 xrayRgb = uCyan * xraySignal + vec3(0.9, 0.99, 1.0) * laserLine * 0.22 * uXray;
+    float subtleScan = (0.5 + 0.5 * sin(vUv.y * 320.0)) * 0.014;
+    xraySignal = (laserLine * 0.26 + scanTail + brackets * 0.58 + subtleScan + edgeMask * 0.1) * uXray;
+    xrayRgb = uCyan * xraySignal + uHighlight * laserLine * 0.16 * uXray;
+  }
 
-  // Composite: silky film grain + peripheral prism + warm vignette bloom + surgical X-Ray
-  vec3 outRgb = grainCol * 0.55 + prismRgb + bloomRgb + xrayRgb;
-  float outAlpha = clamp(grainAlpha + prismAlpha + bloomAlpha + xraySignal * 0.52, 0.0, 0.48);
+  float outAlpha = clamp(vigAlpha + grainAlpha + chromaAlpha + bloomAlpha + xraySignal * 0.48, 0.0, 0.46);
   if (outAlpha < 0.002) discard;
 
+  vec3 outRgb = (vigRgb + grainRgb + chromaRgb + bloomRgb + xrayRgb) / max(outAlpha, 0.002);
   gl_FragColor = vec4(outRgb, outAlpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -138,7 +153,9 @@ export default function VelocityPostFx({
       uXray: { value: 0 },
       uAspect: { value: 1.6 },
       uPrimary: { value: runtime.current.moodPrimary.clone() },
-      uCyan: { value: new THREE.Color("#67E8F9") },
+      uHighlight: { value: runtime.current.moodHighlight.clone() },
+      uCyan: { value: runtime.current.cyan.clone() },
+      uVoidColor: { value: runtime.current.voidColor.clone() },
     };
     const material = new THREE.ShaderMaterial({
       uniforms,
@@ -171,6 +188,9 @@ export default function VelocityPostFx({
     fx.uniforms.uXray.value = state.xrayBlend;
     fx.uniforms.uAspect.value = size.width / Math.max(size.height, 1);
     fx.uniforms.uPrimary.value.copy(state.moodPrimary);
+    fx.uniforms.uHighlight.value.copy(state.moodHighlight);
+    fx.uniforms.uCyan.value.copy(state.cyan);
+    fx.uniforms.uVoidColor.value.copy(state.voidColor);
   });
 
   return (

@@ -7,10 +7,10 @@ import { usePortfolioMotion } from "./MotionProvider";
 /* ============================================================================
    ZERO-WEBGL CSS 3D ISOMETRIC PERSPECTIVE CHESSBOARD
    Enforces strictly ONE WebGL <Canvas> across the entire portfolio (World.tsx).
-   Delivers tactile pointer-drag orbit, gentle cursor tilt, beveled obsidian &
-   champagne-walnut squares, extruded architectural slab skirts, standing
-   geometric Staunton pieces with layered elevation shadows, and 100% parity
-   with ChessBoard3DProps.
+   Delivers tactile horizontal-aware pointer orbit (touch-pan-y safe so mobile
+   scroll never traps), milled obsidian & champagne-walnut bevels driven by
+   semantic CSS tokens, standing geometric Staunton pieces with angle-coupled
+   elevation shadows, and full ChessBoard3DProps parity.
    ============================================================================ */
 
 export type CameraPreset = "broadcast" | "player" | "top";
@@ -47,8 +47,7 @@ const PIECE_NAMES: Record<PieceType, string> = {
 
 /**
  * Pure architectural geometric Staunton silhouettes (zero human imagery).
- * Rendered with alabaster-ivory or smoked-obsidian metallic lacquer gradients
- * plus brushed champagne collar accents for unmistakable figure-ground clarity.
+ * Uses semantic token CSS custom properties with alabaster/obsidian lacquered contrast.
  */
 const ArchitecturalStauntonSvg = memo(function ArchitecturalStauntonSvg({
   piece,
@@ -62,9 +61,9 @@ const ArchitecturalStauntonSvg = memo(function ArchitecturalStauntonSvg({
   const rimGradId = `${uid}-${piece.color}-rim`;
   const fillUrl = `url(#${bodyGradId})`;
   const rimUrl = `url(#${rimGradId})`;
-  const stroke = isWhite ? "#6E5630" : "#E2C07D";
-  const strokeOpacity = isWhite ? 0.52 : 0.45;
-  const collarFill = isWhite ? "#C8A462" : "#E2C07D";
+  const stroke = isWhite ? "var(--smoked-bronze, #A88754)" : "var(--champagne, #E2C07D)";
+  const strokeOpacity = isWhite ? 0.56 : 0.44;
+  const collarFill = isWhite ? "var(--champagne-deep, #BFA05F)" : "var(--champagne, #E2C07D)";
 
   return (
     <svg
@@ -77,21 +76,21 @@ const ArchitecturalStauntonSvg = memo(function ArchitecturalStauntonSvg({
         <linearGradient id={bodyGradId} x1="0%" y1="0%" x2="100%" y2="100%">
           {isWhite ? (
             <>
-              <stop offset="0%" stopColor="#FFFDF7" />
-              <stop offset="48%" stopColor="#E9DEC8" />
-              <stop offset="100%" stopColor="#B8A17A" />
+              <stop offset="0%" stopColor="var(--alabaster, #F6F4EF)" />
+              <stop offset="50%" stopColor="#E6DCC6" />
+              <stop offset="100%" stopColor="#B8A079" />
             </>
           ) : (
             <>
-              <stop offset="0%" stopColor="#434554" />
-              <stop offset="45%" stopColor="#1A1923" />
-              <stop offset="100%" stopColor="#09090D" />
+              <stop offset="0%" stopColor="#3F4150" />
+              <stop offset="46%" stopColor="#181820" />
+              <stop offset="100%" stopColor="var(--obsidian-void, #050507)" />
             </>
           )}
         </linearGradient>
         <linearGradient id={rimGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#F5E1B1" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#9C7B41" stopOpacity="0.7" />
+          <stop offset="0%" stopColor="var(--champagne-soft, #F2DDB1)" stopOpacity="0.92" />
+          <stop offset="100%" stopColor="var(--smoked-bronze, #A88754)" stopOpacity="0.65" />
         </linearGradient>
       </defs>
 
@@ -124,7 +123,7 @@ const ArchitecturalStauntonSvg = memo(function ArchitecturalStauntonSvg({
             fill={fillUrl}
           />
           <path d="M29 22c6 3 9 9.5 9.5 18.5" fill="none" stroke={rimUrl} strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
-          <circle cx="26.5" cy="24.5" r="1.4" fill={isWhite ? "#6E5630" : "#E2C07D"} stroke="none" />
+          <circle cx="26.5" cy="24.5" r="1.4" fill={stroke} stroke="none" />
         </g>
       )}
 
@@ -134,7 +133,7 @@ const ArchitecturalStauntonSvg = memo(function ArchitecturalStauntonSvg({
           <path d="M21 65c3-9 4.5-17 5-25h12c.5 8 2 16 5 25z" fill={fillUrl} />
           <rect x="22.5" y="38.5" width="19" height="4" rx="2" fill={collarFill} stroke="none" />
           <path d="M32 13c7.5 6 11 13.5 10 25.5H22C21 26.5 24.5 19 32 13z" fill={fillUrl} />
-          <line x1="36.5" y1="21.5" x2="29" y2="29" stroke={isWhite ? "#6E5630" : "#E2C07D"} strokeWidth="2" strokeLinecap="round" />
+          <line x1="36.5" y1="21.5" x2="29" y2="29" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
           <circle cx="32" cy="11" r="3.4" fill={collarFill} stroke={stroke} strokeWidth="1" />
         </g>
       )}
@@ -182,6 +181,7 @@ export default function ChessBoard3D({
 
   const stageRef = useRef<HTMLDivElement>(null);
   const dragMovedRef = useRef(false);
+  const dragResetTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number>(0);
 
@@ -213,6 +213,11 @@ export default function ChessBoard3D({
     const shadowY = Math.cos((rotX * Math.PI) / 180) * 10 + 7;
     el.style.setProperty("--piece-shx", `${shadowX.toFixed(1)}px`);
     el.style.setProperty("--piece-shy", `${shadowY.toFixed(1)}px`);
+    // Couple subtle key-light sheen shift to board tilt angle
+    const sheenX = 50 + Math.sin((rotZ * Math.PI) / 180) * 28;
+    const sheenY = 30 + (52 - rotX) * 0.45;
+    el.style.setProperty("--board-sheen-x", `${sheenX.toFixed(1)}%`);
+    el.style.setProperty("--board-sheen-y", `${sheenY.toFixed(1)}%`);
   }, []);
 
   const ensureLoop = useCallback(() => {
@@ -271,7 +276,7 @@ export default function ChessBoard3D({
     ensureLoop();
   }, [ensureLoop, flipped, preset]);
 
-  // Cleanup animation frame on unmount
+  // Cleanup animation frame and pending drag-reset timer on unmount
   useEffect(() => {
     applyPoseToDom();
     return () => {
@@ -279,26 +284,32 @@ export default function ChessBoard3D({
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      if (dragResetTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(dragResetTimerRef.current);
+        dragResetTimerRef.current = null;
+      }
     };
   }, [applyPoseToDom]);
 
-  // Pointer drag orbit & subtle cursor parallax tilt
+  // Pointer drag orbit (touch-pan-y friendly: ignores vertical touch swipes so page scroll never traps)
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
 
     let pointerId = -1;
+    let pointerType = "mouse";
     let startX = 0;
     let startY = 0;
     let lastX = 0;
     let lastY = 0;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 && e.pointerType === "mouse") return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("[data-controls-bar]")) return;
       draggingRef.current = true;
       pointerId = e.pointerId;
+      pointerType = e.pointerType;
       startX = e.clientX;
       startY = e.clientY;
       lastX = e.clientX;
@@ -308,28 +319,38 @@ export default function ChessBoard3D({
 
     const onPointerMove = (e: PointerEvent) => {
       if (draggingRef.current && e.pointerId === pointerId) {
+        const totalDx = Math.abs(e.clientX - startX);
+        const totalDy = Math.abs(e.clientY - startY);
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
-        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+
+        // On touchscreens, yield vertical-dominant gestures to native page scrolling
+        if (pointerType === "touch" && !dragMovedRef.current && totalDy > 6 && totalDy > totalDx * 1.15) {
+          draggingRef.current = false;
+          pointerId = -1;
+          return;
+        }
+
+        if (Math.hypot(totalDx, totalDy) > 6) {
           dragMovedRef.current = true;
         }
         if (dragMovedRef.current) {
           tgtPoseRef.current.rotZ -= dx * 0.42;
-          tgtPoseRef.current.rotX = Math.max(10, Math.min(68, tgtPoseRef.current.rotX - dy * 0.34));
+          tgtPoseRef.current.rotX = Math.max(10, Math.min(68, tgtPoseRef.current.rotX - dy * 0.32));
           ensureLoop();
         }
         return;
       }
 
-      if (!reduced) {
+      if (!reduced && e.pointerType === "mouse") {
         const rect = el.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
           const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-          hoverOffsetRef.current.dz = -nx * 3.8;
-          hoverOffsetRef.current.dx = -ny * 3.2;
+          hoverOffsetRef.current.dz = -nx * 3.6;
+          hoverOffsetRef.current.dx = -Math.max(-1, Math.min(1, ny)) * 3.0;
           ensureLoop();
         }
       }
@@ -340,7 +361,11 @@ export default function ChessBoard3D({
         draggingRef.current = false;
         pointerId = -1;
         if (dragMovedRef.current) {
-          window.setTimeout(() => {
+          if (dragResetTimerRef.current !== null) {
+            window.clearTimeout(dragResetTimerRef.current);
+          }
+          dragResetTimerRef.current = window.setTimeout(() => {
+            dragResetTimerRef.current = null;
             dragMovedRef.current = false;
           }, 0);
         }
@@ -413,21 +438,19 @@ export default function ChessBoard3D({
       data-scene-ready="true"
       data-renderer="css-3d"
       data-camera-preset={preset}
-      className="relative flex aspect-square w-full select-none items-center justify-center overflow-hidden rounded-xl border border-white/[0.1] bg-[radial-gradient(circle_at_50%_38%,rgba(226,192,125,0.11)_0%,rgba(12,13,20,0.96)_58%,#06060A_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] touch-none"
+      className="relative flex aspect-square w-full select-none items-center justify-center overflow-hidden rounded-lg border border-border bg-[radial-gradient(ellipse_78%_58%_at_var(--board-sheen-x,50%)_var(--board-sheen-y,32%),color-mix(in_srgb,var(--champagne,#E2C07D)_12%,transparent)_0%,var(--surface,#0A0A0E)_58%,var(--obsidian-void,#050507)_100%)] shadow-[inset_0_1px_0_rgba(246,244,239,0.06)] touch-pan-y"
       style={{
-        perspective: "1180px",
+        perspective: "1200px",
         perspectiveOrigin: "50% 42%",
       }}
     >
-      {/* Subtle architectural cyan-obsidian ambient grid aura beneath the plinth */}
+      {/* Subtle architectural overhead spotlight pool (replaces wallpaper grid overlay) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-35"
+        className="pointer-events-none absolute inset-0 opacity-75"
         style={{
-          backgroundImage:
-            "linear-gradient(rgba(56,225,245,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(226,192,125,0.06) 1px, transparent 1px)",
-          backgroundSize: "36px 36px",
-          maskImage: "radial-gradient(circle at 50% 46%, black 22%, transparent 74%)",
+          background:
+            "radial-gradient(ellipse 64% 48% at var(--board-sheen-x, 50%) 36%, color-mix(in srgb, var(--champagne-soft, #F2DDB1) 7%, transparent) 0%, transparent 72%)",
         }}
       />
 
@@ -443,35 +466,35 @@ export default function ChessBoard3D({
         {/* Ground contact drop shadow beneath elevated obsidian slab */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-4 rounded-xl bg-black/80 blur-2xl"
+          className="pointer-events-none absolute -inset-4 rounded-lg bg-black/80 blur-2xl"
           style={{ transform: "translateZ(-28px)" }}
         />
 
         {/* Thick Architectural Plinth Side Skirts (4 extruded 3D bevel walls) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-[-10px] bottom-[-10px] h-[22px] origin-bottom border-t border-[#E2C07D]/40 bg-gradient-to-b from-[#171620] via-[#0B0B11] to-[#050507]"
+          className="pointer-events-none absolute inset-x-[-10px] bottom-[-10px] h-[22px] origin-bottom border-t border-[color-mix(in_srgb,var(--champagne,#E2C07D)_42%,transparent)] bg-gradient-to-b from-[#171620] via-[var(--surface,#0A0A0E)] to-[var(--obsidian-void,#050507)]"
           style={{ transform: "rotateX(-90deg)" }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-[-10px] top-[-10px] h-[22px] origin-top border-b border-[#E2C07D]/30 bg-gradient-to-t from-[#14131B] to-[#06060A]"
+          className="pointer-events-none absolute inset-x-[-10px] top-[-10px] h-[22px] origin-top border-b border-[color-mix(in_srgb,var(--champagne,#E2C07D)_28%,transparent)] bg-gradient-to-t from-[#14131B] to-[var(--obsidian-void,#050507)]"
           style={{ transform: "rotateX(90deg)" }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-[-10px] left-[-10px] w-[22px] origin-left border-r border-[#E2C07D]/35 bg-gradient-to-l from-[#171620] to-[#06060A]"
+          className="pointer-events-none absolute inset-y-[-10px] left-[-10px] w-[22px] origin-left border-r border-[color-mix(in_srgb,var(--champagne,#E2C07D)_32%,transparent)] bg-gradient-to-l from-[#171620] to-[var(--obsidian-void,#050507)]"
           style={{ transform: "rotateY(90deg)" }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-[-10px] right-[-10px] w-[22px] origin-right border-l border-[#E2C07D]/35 bg-gradient-to-r from-[#171620] to-[#06060A]"
+          className="pointer-events-none absolute inset-y-[-10px] right-[-10px] w-[22px] origin-right border-l border-[color-mix(in_srgb,var(--champagne,#E2C07D)_32%,transparent)] bg-gradient-to-r from-[#171620] to-[var(--obsidian-void,#050507)]"
           style={{ transform: "rotateY(-90deg)" }}
         />
 
         {/* Outer Brushed Champagne-Gold & Honed Obsidian Bevel Frame */}
         <div
-          className="relative grid h-full w-full grid-cols-8 grid-rows-8 rounded-[6px] border-2 border-[#E2C07D]/55 bg-[#0A0A10] p-[2.2%] shadow-[0_0_0_6px_#0D0D14,0_0_0_7px_rgba(226,192,125,0.28),inset_0_2px_10px_rgba(0,0,0,0.85)]"
+          className="relative grid h-full w-full grid-cols-8 grid-rows-8 rounded-[4px] border border-[color-mix(in_srgb,var(--champagne,#E2C07D)_52%,transparent)] bg-[var(--obsidian-plate,#0F0F14)] p-[2.2%] shadow-[0_0_0_6px_var(--surface,#0A0A0E),0_0_0_7px_color-mix(in_srgb,var(--champagne,#E2C07D)_24%,transparent),inset_0_2px_10px_rgba(0,0,0,0.85)]"
           style={{ transformStyle: "preserve-3d" }}
         >
           {squareCells.map(({ sq, fileIdx, rankIdx, file, rank, isLight }) => {
@@ -486,17 +509,17 @@ export default function ChessBoard3D({
             const showRankLabel = flipped ? fileIdx === 7 : fileIdx === 0;
 
             const baseBg = isLight
-              ? "linear-gradient(145deg, #DAC39C 0%, #BFA378 55%, #A3865B 100%)"
-              : "linear-gradient(145deg, #252533 0%, #161620 55%, #0E0E15 100%)";
+              ? "linear-gradient(145deg, color-mix(in srgb, var(--champagne-soft, #F2DDB1) 76%, var(--smoked-bronze, #A88754)) 0%, color-mix(in srgb, var(--champagne, #E2C07D) 52%, var(--smoked-bronze, #A88754)) 55%, color-mix(in srgb, var(--smoked-bronze, #A88754) 88%, var(--obsidian-void, #050507)) 100%)"
+              : "linear-gradient(145deg, color-mix(in srgb, var(--secondary, #15151B) 92%, var(--platinum, #D8DFE8) 8%) 0%, var(--obsidian-plate, #0F0F14) 55%, var(--obsidian-void, #050507) 100%)";
 
             const stateOverlay = isChecked
-              ? "radial-gradient(circle, rgba(220,68,58,0.68) 0%, rgba(127,29,29,0.82) 100%)"
+              ? "radial-gradient(circle, rgba(217,101,94,0.72) 0%, rgba(127,29,29,0.82) 100%)"
               : isSelected
-                ? "linear-gradient(145deg, rgba(242,209,138,0.9) 0%, rgba(188,144,68,0.88) 100%)"
+                ? "linear-gradient(145deg, color-mix(in srgb, var(--champagne-soft, #F2DDB1) 88%, transparent) 0%, color-mix(in srgb, var(--champagne-deep, #BFA05F) 88%, transparent) 100%)"
                 : isHint
-                  ? "linear-gradient(145deg, rgba(56,225,245,0.42) 0%, rgba(226,192,125,0.52) 100%)"
+                  ? "linear-gradient(145deg, color-mix(in srgb, var(--xray-cyan, #67E8F9) 38%, transparent) 0%, color-mix(in srgb, var(--champagne, #E2C07D) 48%, transparent) 100%)"
                   : isLast
-                    ? "linear-gradient(145deg, rgba(226,192,125,0.34) 0%, rgba(110,84,38,0.42) 100%)"
+                    ? "linear-gradient(145deg, color-mix(in srgb, var(--champagne, #E2C07D) 32%, transparent) 0%, color-mix(in srgb, var(--smoked-bronze, #A88754) 40%, transparent) 100%)"
                     : undefined;
 
             const pieceLabel = occupant
@@ -510,23 +533,23 @@ export default function ChessBoard3D({
                 aria-label={`${sq}, ${pieceLabel}${isSelected ? ", selected" : ""}${isTarget ? ", legal move" : ""}${isChecked ? ", in check" : ""}`}
                 aria-pressed={isSelected}
                 onClick={() => handleSquareClick(sq)}
-                className="group relative flex h-full w-full items-center justify-center border border-white/[0.04] p-0 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/90"
+                className="group relative flex h-full w-full items-center justify-center border border-white/[0.035] p-0 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/90"
                 style={{
                   backgroundImage: stateOverlay ? `${stateOverlay}, ${baseBg}` : baseBg,
                   boxShadow: isSelected
-                    ? "inset 0 0 0 2px rgba(255,248,225,0.85), inset 0 -4px 8px rgba(0,0,0,0.28)"
+                    ? "inset 0 0 0 2px rgba(246,244,239,0.86), inset 0 -4px 8px rgba(0,0,0,0.28)"
                     : isLight
-                      ? "inset 0 1px 0 rgba(255,250,235,0.45), inset 0 -2px 4px rgba(45,32,12,0.25)"
-                      : "inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 5px rgba(0,0,0,0.65)",
+                      ? "inset 0 1px 0 rgba(255,250,235,0.42), inset 0 -2px 4px rgba(45,32,12,0.26)"
+                      : "inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -2px 5px rgba(0,0,0,0.68)",
                   transformStyle: "preserve-3d",
                 }}
               >
-                {/* Engraved coordinate markings along edges */}
+                {/* Engraved coordinate markings along outer edges */}
                 {showFileLabel && (
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute bottom-0.5 right-0.5 font-mono text-[8px] font-semibold uppercase leading-none ${
-                      isLight ? "text-[#3D2E15]/80" : "text-[#E2C07D]/65"
+                    className={`pointer-events-none absolute bottom-0.5 right-0.5 font-mono text-[11px] font-medium uppercase leading-none ${
+                      isLight ? "text-[#3D2E15]/85" : "text-[color-mix(in_srgb,var(--champagne,#E2C07D)_72%,transparent)]"
                     }`}
                     style={{ transform: "rotateZ(var(--board-neg-rz, 16deg))" }}
                   >
@@ -536,8 +559,8 @@ export default function ChessBoard3D({
                 {showRankLabel && (
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute left-0.5 top-0.5 font-mono text-[8px] font-semibold leading-none ${
-                      isLight ? "text-[#3D2E15]/80" : "text-[#E2C07D]/65"
+                    className={`pointer-events-none absolute left-0.5 top-0.5 font-mono text-[11px] font-medium leading-none ${
+                      isLight ? "text-[#3D2E15]/85" : "text-[color-mix(in_srgb,var(--champagne,#E2C07D)_72%,transparent)]"
                     }`}
                     style={{ transform: "rotateZ(var(--board-neg-rz, 16deg))" }}
                   >
@@ -549,42 +572,40 @@ export default function ChessBoard3D({
                 {isTarget && !occupant && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute h-[28%] w-[28%] rounded-full bg-[#F2D28B]/90 shadow-[0_0_10px_rgba(226,192,125,0.85),0_2px_4px_rgba(0,0,0,0.65)] transition-transform group-hover:scale-125"
+                    className="pointer-events-none absolute h-[26%] w-[26%] rounded-full bg-[var(--champagne-soft,#F2DDB1)] shadow-[0_2px_6px_rgba(0,0,0,0.72)] transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125"
                     style={{ transform: "translateZ(3px)" }}
                   />
                 )}
                 {isTarget && occupant && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-[8%] rounded-full border-[3px] border-[#F5D692]/90 shadow-[0_0_10px_rgba(226,192,125,0.75)]"
+                    className="pointer-events-none absolute inset-[8%] rounded-full border-[2.5px] border-[var(--champagne-soft,#F2DDB1)]/90 shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
                     style={{ transform: "translateZ(2px)" }}
                   />
                 )}
 
-                {/* Standing Geometric Piece + Layered Elevation Shadow */}
+                {/* Standing Geometric Piece + Angle-Coupled Elevation Shadow */}
                 {occupant && (
                   <>
-                    {/* Ground contact ambient shadow */}
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute h-[44%] w-[64%] rounded-full bg-black/60 blur-[3px] transition-all duration-200"
+                      className="pointer-events-none absolute h-[44%] w-[64%] rounded-full bg-black/62 blur-[3px] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
                       style={{
                         transform: isSelected
                           ? "translate(calc(var(--piece-shx, 6px) * 1.15), calc(var(--piece-shy, 8px) * 1.15)) scale(0.86) translateZ(1px)"
                           : "translate(calc(var(--piece-shx, 6px) * 0.45), calc(var(--piece-shy, 8px) * 0.45)) translateZ(1px)",
-                        opacity: isSelected ? 0.36 : 0.62,
+                        opacity: isSelected ? 0.36 : 0.64,
                       }}
                     />
 
-                    {/* Upright Counter-Rotated Standing Architectural Staunton Piece */}
                     <span
-                      className={`pointer-events-none relative flex h-[112%] w-[88%] items-end justify-center transition-transform duration-200 ${
+                      className={`pointer-events-none relative flex h-[112%] w-[88%] items-end justify-center transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         isSelected ? "drop-shadow-[0_14px_12px_rgba(0,0,0,0.78)]" : "drop-shadow-[0_6px_5px_rgba(0,0,0,0.72)]"
                       }`}
                       style={{
                         transformOrigin: "50% 78%",
                         transform: isSelected
-                          ? "translateZ(22px) rotateZ(var(--board-neg-rz, 16deg)) rotateX(var(--board-neg-rx, -52deg)) translateY(-14%) scale(1.1)"
+                          ? "translateZ(22px) rotateZ(var(--board-neg-rz, 16deg)) rotateX(var(--board-neg-rx, -52deg)) translateY(-14%) scale(1.08)"
                           : "translateZ(3px) rotateZ(var(--board-neg-rz, 16deg)) rotateX(var(--board-neg-rx, -52deg)) translateY(-8%)",
                       }}
                     >
@@ -598,7 +619,7 @@ export default function ChessBoard3D({
         </div>
       </div>
 
-      {/* Collapsible Floating Camera Preset & Orbit Control Bar */}
+      {/* Collapsible Architectural Camera Control Strip */}
       <div
         data-controls-bar="true"
         className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 flex flex-col items-center gap-1.5"
@@ -607,7 +628,7 @@ export default function ChessBoard3D({
           <div
             role="group"
             aria-label="3D camera presets"
-            className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/[0.12] bg-[#08080C]/90 px-1.5 py-1 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.92)] backdrop-blur-md"
+            className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-sm border border-border bg-[var(--obsidian-void,#050507)]/92 px-1.5 py-1 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.9)]"
           >
             {(Object.keys(CAMERA_PRESETS) as CameraPreset[]).map((key) => {
               const active = preset === key;
@@ -617,9 +638,9 @@ export default function ChessBoard3D({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setPreset(key)}
-                  className={`min-h-9 rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-7 ${
+                  className={`min-h-9 rounded-[3px] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-7 ${
                     active
-                      ? "bg-primary/20 text-primary ring-1 ring-primary/50"
+                      ? "bg-primary/18 text-primary"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -632,7 +653,7 @@ export default function ChessBoard3D({
               aria-label="Reset 3D camera view"
               title="Reset camera"
               onClick={handleReset}
-              className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-7"
+              className="inline-flex size-9 items-center justify-center rounded-[3px] text-muted-foreground transition-colors duration-150 hover:bg-white/[0.06] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:size-7"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
             </button>
@@ -641,15 +662,15 @@ export default function ChessBoard3D({
               aria-label="Switch to 2D Board"
               title="2D View"
               onClick={onFallbackTo2D}
-              className="inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-7"
+              className="inline-flex min-h-9 items-center gap-1 rounded-[3px] px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-150 hover:bg-white/[0.06] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-h-7"
             >
-              <Grid2x2 className="size-3" aria-hidden="true" />
+              <Grid2x2 className="size-3.5" aria-hidden="true" />
               <span>2D</span>
             </button>
           </div>
         )}
 
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#08080C]/82 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-faint backdrop-blur-sm">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-sm border border-border bg-[var(--obsidian-void,#050507)]/88 px-2.5 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint sm:text-[11px]">
           <span className="hidden sm:inline">Drag to orbit · Click piece &amp; square to move</span>
           <span className="sm:hidden">Drag orbit · Tap to move</span>
           <button
@@ -657,13 +678,13 @@ export default function ChessBoard3D({
             aria-expanded={controlsOpen}
             aria-label={controlsOpen ? "Collapse 3D camera controls" : "Expand 3D camera controls"}
             onClick={() => setControlsOpen((prev) => !prev)}
-            className="inline-flex min-h-7 items-center gap-1 rounded-full px-1.5 text-primary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
+            className="inline-flex min-h-7 items-center gap-1 rounded-[3px] px-1.5 text-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
           >
-            <Camera className="size-3" aria-hidden="true" />
+            <Camera className="size-3.5" aria-hidden="true" />
             {controlsOpen ? (
-              <ChevronDown className="size-3" aria-hidden="true" />
+              <ChevronDown className="size-3.5" aria-hidden="true" />
             ) : (
-              <ChevronUp className="size-3" aria-hidden="true" />
+              <ChevronUp className="size-3.5" aria-hidden="true" />
             )}
           </button>
         </div>

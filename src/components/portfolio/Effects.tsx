@@ -616,20 +616,6 @@ export function Effects() {
       };
       ring.addEventListener("animationend", removeRing, { once: true });
       window.setTimeout(removeRing, 600);
-
-      const burst = document.createElement("span");
-      burst.className = "tap-spark-burst";
-      burst.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      for (let i = 0; i < 6; i += 1) {
-        const spark = document.createElement("i");
-        const angle = (i / 6) * 360 + (i % 2 === 0 ? 12 : -10);
-        spark.style.setProperty("--sa", `${angle}deg`);
-        burst.appendChild(spark);
-      }
-      document.body.appendChild(burst);
-      window.setTimeout(() => {
-        if (burst.isConnected) burst.remove();
-      }, 500);
     };
 
     const onMove = (event: PointerEvent) => {
@@ -697,18 +683,15 @@ export function Effects() {
     };
 
     const spawnTripleResonance = (x: number, y: number) => {
-      for (let i = 0; i < 3; i += 1) {
-        const ring = document.createElement("span");
-        ring.className = "triple-resonance-ring";
-        ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        ring.style.animationDelay = `${i * 110}ms`;
-        document.body.appendChild(ring);
-        const removeRing = () => {
-          if (ring.isConnected) ring.remove();
-        };
-        ring.addEventListener("animationend", removeRing, { once: true });
-        window.setTimeout(removeRing, 1100);
-      }
+      const ring = document.createElement("span");
+      ring.className = "triple-resonance-ring";
+      ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      document.body.appendChild(ring);
+      const removeRing = () => {
+        if (ring.isConnected) ring.remove();
+      };
+      ring.addEventListener("animationend", removeRing, { once: true });
+      window.setTimeout(removeRing, 1000);
     };
 
     const onDblClick = (e: MouseEvent) => {
@@ -805,17 +788,17 @@ export function Effects() {
         aria-hidden="true"
       />
 
-      {/* Cinematic Chapter Title Stamp Flash (tracking collapse + laser underline, zero layout shift) */}
+      {/* Cinematic Chapter Title Stamp Flash (tracking collapse + hairline rule, zero layout shift) */}
       <div
         ref={chapterStampRef}
         data-active="false"
-        className="chapter-stamp pointer-events-none fixed left-1/2 top-[4.5rem] z-30 flex -translate-x-1/2 flex-col items-center gap-1 select-none"
+        className="chapter-stamp pointer-events-none fixed left-1/2 top-[4.5rem] z-30 flex -translate-x-1/2 select-none flex-col items-center gap-1"
         aria-hidden="true"
       >
-        <span ref={chapterStampCodeRef} className="chapter-stamp-code font-mono text-[9px] uppercase text-primary/90">
+        <span ref={chapterStampCodeRef} className="chapter-stamp-code font-mono text-[11px] uppercase text-[var(--champagne)]">
           01 // CHAPTER
         </span>
-        <span ref={chapterStampTitleRef} className="chapter-stamp-title font-mono text-[11px] font-semibold uppercase text-foreground">
+        <span ref={chapterStampTitleRef} className="chapter-stamp-title font-mono text-xs font-semibold uppercase text-foreground">
           MONOLITH STAGE
         </span>
         <span className="chapter-stamp-rule" />
@@ -828,7 +811,7 @@ export function Effects() {
         aria-hidden="true"
       />
 
-      {/* Horological Precision Magnetic Cursor */}
+      {/* Precision Magnetic Cursor */}
       <div ref={cursorRingRef} className="magnetic-cursor-ring" aria-hidden="true">
         <span className="cursor-tick cursor-tick-n" />
         <span className="cursor-tick cursor-tick-s" />
@@ -841,23 +824,23 @@ export function Effects() {
       </div>
       <div ref={cursorDotRef} className="magnetic-cursor-dot" aria-hidden="true" />
 
-      {/* Whisper-Quiet Floating Bottom-Right Micro-HUD (zero full-width bar, zero hero overlap) */}
+      {/* Whisper-Quiet Floating Bottom-Right Micro-HUD */}
       <div
         role="region"
         aria-label="Viewport quick controls"
-        className="micro-hud fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-1 rounded-full border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] sm:right-5"
+        className="micro-hud fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)]/92 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.14em] sm:right-5"
       >
         <span
           ref={hudChapterRef}
           aria-hidden="true"
           className={`px-1.5 tabular-nums whitespace-nowrap ${
-            xrayMode ? "text-[#67E8F9]" : "text-muted-foreground"
+            xrayMode ? "text-[var(--xray-cyan)]" : "text-muted-foreground"
           }`}
         >
           01 / 08
         </span>
 
-        <span className="h-3 w-px bg-white/[0.12]" aria-hidden="true" />
+        <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden="true" />
 
         <button
           type="button"
@@ -872,9 +855,9 @@ export function Effects() {
             else if (sfx.playMicroClick) sfx.playMicroClick(0);
             else soundEngine.playMechanicalSwitch();
           }}
-          className={`micro-hud-btn grid size-7 cursor-pointer place-items-center rounded-full border transition-[color,border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] ${
+          className={`micro-hud-btn grid size-8 cursor-pointer place-items-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--xray-edge)] ${
             xrayMode
-              ? "border-[#38BDF8]/70 bg-[#061C2A] text-[#67E8F9] shadow-[0_0_14px_-3px_rgba(56,189,248,0.7)]"
+              ? "border-[var(--xray-edge)]/60 bg-[#061C2A] text-[var(--xray-cyan)]"
               : "border-transparent bg-transparent text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
           }`}
         >
@@ -891,9 +874,9 @@ export function Effects() {
           aria-label={sfxActive ? "Mute cursor sound effects" : "Enable cursor sound effects"}
           title={sfxActive ? "Sound effects on (click or press M to mute)" : "Sound effects off (click or press M to enable)"}
           data-cursor={sfxActive ? "MUTE" : "SFX"}
-          className={`micro-hud-btn grid size-7 cursor-pointer place-items-center rounded-full border transition-[transform,color,border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/80 ${
+          className={`micro-hud-btn grid size-8 cursor-pointer place-items-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--champagne)] ${
             sfxActive
-              ? "border-primary/40 bg-primary/10 text-primary"
+              ? "border-[var(--champagne)]/40 bg-[var(--champagne)]/10 text-[var(--champagne-soft)]"
               : "border-transparent bg-transparent text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
           }`}
         >
@@ -905,7 +888,7 @@ export function Effects() {
         </button>
       </div>
 
-      {/* Back to Top Floating Button — floats cleanly above the whisper micro-HUD */}
+      {/* Back to Top Floating Button — floats cleanly above the micro-HUD */}
       <a
         ref={topBtnRef}
         href="#home"
@@ -919,9 +902,12 @@ export function Effects() {
           e.preventDefault();
           inertialScrollTo(0);
         }}
-        className="back-to-top-btn glass-card ripple magnetic fixed bottom-[4.25rem] right-4 z-40 grid size-10 place-items-center rounded-full text-primary transition-[transform,opacity,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/60 sm:right-5 sm:size-11"
+        className="back-to-top-btn ripple magnetic group fixed bottom-[4.5rem] right-4 z-40 grid size-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)]/92 text-[var(--champagne)] shadow-[0_14px_32px_-16px_rgba(0,0,0,0.88)] transition-[opacity,border-color,color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-[var(--champagne)]/50 hover:text-[var(--champagne-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--champagne)] sm:right-5 sm:size-11"
       >
-        <ArrowUp className="size-4" aria-hidden="true" />
+        <ArrowUp
+          className="size-4 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5"
+          aria-hidden="true"
+        />
       </a>
     </>
   );

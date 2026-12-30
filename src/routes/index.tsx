@@ -160,23 +160,12 @@ function Index() {
               <div className="ambient-mood ambient-mood-copper" data-mood-layer="copper" />
             </div>
             <Surface mode="terrain" />
-            <div className="noise" />
           </div>
           <AtmosphereLayers />
 
-          {/* Swiss Architectural Vertical Grid Lines Framing the Monograph Layout */}
-          <div className="arch-grid-overlay" aria-hidden="true">
-            <div className="arch-grid-inner">
-              <span className="arch-grid-col" />
-              <span className="arch-grid-col hidden md:block" />
-              <span className="arch-grid-col hidden lg:block" />
-              <span className="arch-grid-col" />
-            </div>
-          </div>
-
           <a
             href="#about"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:inline-flex focus:min-h-10 focus:items-center focus:rounded-full focus:bg-primary focus:px-5 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
           >
             Skip to content
           </a>

@@ -29,16 +29,16 @@ export const RedactedNote = memo(function RedactedNote({ note, compact = false }
       data-revealed={pinnedOpen ? "true" : "false"}
       data-cursor="INSPECT"
       data-sound-own="true"
-      className={`redacted-note-bar group/redacted relative block min-h-11 w-full cursor-pointer overflow-hidden rounded-xl border border-[#E2C07D]/35 bg-[#E2C07D]/[0.07] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
+      className={`redacted-note-bar group/redacted relative block min-h-11 w-full cursor-pointer overflow-hidden rounded-lg border border-primary/25 bg-primary/[0.045] text-left transition-colors duration-200 hover:border-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 ${
         compact ? "px-3.5 py-2.5" : "px-4 py-3"
       }`}
     >
-      <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.18em]">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
         <span className="inline-flex items-center gap-1.5 text-foreground">
           {pinnedOpen ? (
-            <Unlock className="size-3 shrink-0 text-primary" aria-hidden="true" />
+            <Unlock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           ) : (
-            <Lock className="size-3 shrink-0 text-primary" aria-hidden="true" />
+            <Lock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           )}
           <span>{note.label}</span>
         </span>
@@ -46,22 +46,22 @@ export const RedactedNote = memo(function RedactedNote({ note, compact = false }
       </div>
 
       <div className="relative mt-2">
-        {/* Classified blackout ink veil that parts smoothly on hover/tap */}
+        {/* Clean obsidian redaction ink veil that parts smoothly on hover/focus/tap */}
         <span
           aria-hidden="true"
-          className="redacted-ink-veil pointer-events-none absolute inset-0 origin-left rounded bg-[#07070B]/92 ring-1 ring-[#E2C07D]/25"
+          className="redacted-ink-veil pointer-events-none absolute inset-0 origin-left rounded bg-[var(--surface)]"
         >
-          <span className="flex h-full items-center justify-between px-2.5 font-mono text-[10px] tracking-[0.22em] text-foreground/45">
-            <span>██████████████████</span>
-            <span className="hidden text-[9px] uppercase tracking-[0.18em] text-primary/90 sm:inline">
-              Hover / tap to un-redact
+          <span className="flex h-full items-center justify-between gap-3 px-2.5">
+            <span className="h-1.5 flex-1 rounded-sm bg-foreground/[0.12]" />
+            <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-primary/90">
+              Un-redact
             </span>
           </span>
         </span>
 
         <p
-          className={`redacted-copy font-sans leading-relaxed text-[#E4E4E7] ${
-            compact ? "text-xs" : "text-xs sm:text-[13px]"
+          className={`redacted-copy font-sans leading-relaxed text-foreground/90 ${
+            compact ? "text-[13px]" : "text-[13px] sm:text-sm"
           }`}
         >
           {note.note}
