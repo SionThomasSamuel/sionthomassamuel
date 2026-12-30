@@ -14,6 +14,7 @@ import { leadership } from "@/data/portfolio";
 import { registerRafTask, type RafTaskHandle } from "@/lib/rafTicker";
 import { inertialScrollTo } from "@/lib/scrollPhysics";
 import { soundEngine } from "@/lib/sound";
+import { subscribeSceneState, updateSceneState } from "@/types/sceneState";
 import { Reveal, SectionHeading, Typewriter, toneStyle, toneVar } from "./shared";
 
 /**
@@ -101,7 +102,10 @@ export const LeadershipCube = memo(function LeadershipCube() {
         activeIdxRef.current = clamped;
         setActiveIndex(clamped);
         setFlashTick((t) => t + 1);
+        updateSceneState({ activeLeadershipIndex: clamped });
         soundEngine.playMechanicalSwitch();
+      } else {
+        updateSceneState({ activeLeadershipIndex: clamped });
       }
       syncCubeTransforms(clamped);
       if (syncScroll) scrollRunwayToIndex(clamped);
@@ -125,6 +129,35 @@ export const LeadershipCube = memo(function LeadershipCube() {
       syncCubeTransforms(activeIndex);
     }
   }, [activeIndex, syncCubeTransforms]);
+
+  // Bidirectional sync with shared sceneState.activeLeadershipIndex and CommandPalette jump event
+  useEffect(() => {
+    if (total === 0) return;
+    const unsubscribe = subscribeSceneState((snapshot, changedKey) => {
+      if (changedKey !== "activeLeadershipIndex") return;
+      const next = Math.max(0, Math.min(maxIdx, snapshot.activeLeadershipIndex));
+      if (next !== activeIdxRef.current) {
+        activeIdxRef.current = next;
+        floatIdxRef.current = next;
+        setActiveIndex(next);
+        setFlashTick((t) => t + 1);
+        syncCubeTransforms(next);
+      }
+    });
+
+    const onFaceJump = (event: Event) => {
+      const detail = (event as CustomEvent<{ index?: unknown }>).detail;
+      if (typeof detail?.index === "number" && Number.isFinite(detail.index)) {
+        goToFace(Math.trunc(detail.index), true);
+      }
+    };
+
+    window.addEventListener("sts:leadership-face", onFaceJump);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("sts:leadership-face", onFaceJump);
+    };
+  }, [goToFace, maxIdx, syncCubeTransforms, total]);
 
   // Active-Theory-style continuous scroll-pinned 3D cube rotation on the unified rAF ticker
   // (zero React re-renders per scroll frame, zero per-scroll getBoundingClientRect(), paused off-screen)
@@ -166,6 +199,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
         activeIdxRef.current = nearest;
         setActiveIndex(nearest);
         setFlashTick((t) => t + 1);
+        updateSceneState({ activeLeadershipIndex: nearest });
       }
     };
 
@@ -425,7 +459,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
           </div>
 
           <Reveal variant="iris-aperture">
-            <div className="leadership-split grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="leadership-split grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
             {/* Left Column (7 cols): Interactive 4-Faced Solid 3D Obsidian Architectural Cube */}
             <div className="flex flex-col items-center lg:col-span-7">
               <div
@@ -465,18 +499,24 @@ export const LeadershipCube = memo(function LeadershipCube() {
                     return (
                       <div
                         key={l.name}
+                        aria-hidden={!isFront}
                         style={{ "--face-yaw": `${idx * 90}deg` } as CSSProperties}
                         className={`monolith-face absolute inset-0 ${isFront ? "is-front" : ""}`}
                       >
                         <article
                           style={toneStyle(l.tone)}
-                          className={`monolith-wall luxury-frame relative grid h-full content-center gap-4 overflow-hidden rounded-2xl p-6 sm:p-7 xl:grid-cols-[1.35fr_1fr] xl:gap-6 ${
+                          className={`monolith-wall luxury-frame relative grid h-full content-center gap-3 overflow-hidden rounded-2xl p-5 sm:p-6 xl:grid-cols-[1.35fr_1fr] xl:gap-5 ${
                             isFront ? "card-spotlight-active luxury-pulse-border" : ""
                           }`}
                         >
+                          {/* Crisp Corner CAD Etch Ticks */}
+                          <span className="monolith-tick monolith-tick-tl pointer-events-none" aria-hidden="true" />
+                          <span className="monolith-tick monolith-tick-tr pointer-events-none" aria-hidden="true" />
+                          <span className="monolith-tick monolith-tick-bl pointer-events-none" aria-hidden="true" />
+                          <span className="monolith-tick monolith-tick-br pointer-events-none" aria-hidden="true" />
                           {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
                           <div className="flex flex-col justify-center">
-                            <p className="mb-2 font-mono text-[10px] tracking-[0.18em] text-faint">
+                            <p className="mb-1.5 font-mono text-[10px] tracking-[0.18em] text-faint">
                               Face {l.no} ·{" "}
                               <span style={{ color: toneVar(l.tone) }}>
                                 <Typewriter
@@ -492,7 +532,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                             <h3
                               key={isFront ? `cube-h-${flashTick}` : "cube-h-idle"}
                               style={{ "--i": 0 } as CSSProperties}
-                              className={`font-serif text-2xl font-semibold text-foreground [text-wrap:balance] sm:text-3xl ${
+                              className={`font-serif text-2xl font-semibold text-foreground [text-wrap:balance] sm:text-[1.75rem] ${
                                 isFront ? "kinetic-pop" : ""
                               }`}
                             >
@@ -501,7 +541,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                             <p
                               key={isFront ? `cube-b-${flashTick}` : "cube-b-idle"}
                               style={{ "--i": 1 } as CSSProperties}
-                              className={`mt-2.5 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm ${
+                              className={`mt-2 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-[13px] ${
                                 isFront ? "kinetic-pop" : ""
                               }`}
                             >
@@ -511,11 +551,11 @@ export const LeadershipCube = memo(function LeadershipCube() {
                           <div
                             key={isFront ? `cube-m-${flashTick}` : "cube-m-idle"}
                             style={{ "--i": 2 } as CSSProperties}
-                            className={`flex flex-col justify-center border-t border-white/[0.08] pt-3.5 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0 xl:text-right ${
+                            className={`flex flex-col justify-center border-t border-white/[0.08] pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0 xl:text-right ${
                               isFront ? "kinetic-pop" : ""
                             }`}
                           >
-                            <p className="font-serif text-[clamp(2.1rem,3.6vw,3.4rem)] font-semibold leading-none tabular-nums text-primary">
+                            <p className="font-serif text-[clamp(2rem,3.3vw,3.1rem)] font-semibold leading-none tabular-nums text-primary">
                               {l.metric}
                             </p>
                             <p className="mt-1.5 text-xs text-faint sm:text-sm">{l.metricLabel}</p>
@@ -526,23 +566,28 @@ export const LeadershipCube = memo(function LeadershipCube() {
                   })}
                 </div>
 
-                {/* Synchronized Tilted 3D Compass Turntable Ring Underneath the Cube */}
-                <div className="turntable-floor pointer-events-none" aria-hidden="true">
+                {/* Synchronized Chamfered Isometric Square Architectural Plinth Pedestal */}
+                <div className="plinth-floor pointer-events-none" aria-hidden="true">
                   <div
                     ref={turntableRef}
-                    className="turntable-ring is-scroll-driven"
+                    className="plinth-pedestal is-scroll-driven"
                     style={{ "--turntable-rot": `${activeIndex * 90}deg` } as CSSProperties}
                   >
-                    <span className="turntable-mark turntable-mark-0">I</span>
-                    <span className="turntable-mark turntable-mark-90">II</span>
-                    <span className="turntable-mark turntable-mark-180">III</span>
-                    <span className="turntable-mark turntable-mark-270">IV</span>
+                    <span className="plinth-crosshair" />
+                    <span className="plinth-corner plinth-corner-tl" />
+                    <span className="plinth-corner plinth-corner-tr" />
+                    <span className="plinth-corner plinth-corner-bl" />
+                    <span className="plinth-corner plinth-corner-br" />
+                    <span className="plinth-mark plinth-mark-0">I</span>
+                    <span className="plinth-mark plinth-mark-90">II</span>
+                    <span className="plinth-mark plinth-mark-180">III</span>
+                    <span className="plinth-mark plinth-mark-270">IV</span>
                   </div>
                 </div>
               </div>
 
               {/* Architectural Cube Turntable Control — Scroll Progress + Clean Next Face Action */}
-              <div className="mt-2 flex w-full max-w-[min(100%,520px)] flex-col items-center gap-2.5">
+              <div className="mt-1 flex w-full max-w-[min(100%,520px)] flex-col items-center gap-1.5">
                 <div className="h-[2px] w-44 overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
                   <div
                     ref={progressBarRef}
@@ -550,7 +595,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                     style={{ transform: `scaleX(${maxIdx > 0 ? activeIndex / maxIdx : 1})` }}
                   />
                 </div>
-                <div className="flex items-center justify-center gap-4">
+                <div className="flex items-center justify-center gap-3.5">
                   <span className="font-mono text-[11px] tabular-nums tracking-[0.2em] text-muted-foreground">
                     <span className="text-primary">0{activeIndex + 1}</span> / 0{total}
                   </span>
@@ -559,7 +604,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                     data-cursor="EXPLORE"
                     data-sound-own="true"
                     onClick={() => spinBy(1, true)}
-                    className="btn-gold-glass ripple magnetic group inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
+                    className="btn-gold-glass ripple magnetic group inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                   >
                     <span>Next Face</span>
                     <ArrowRight
@@ -586,7 +631,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
 
             {/* Right Column (5 cols): Synchronized 4-Card Leadership Dossier */}
             <div className="flex flex-col lg:col-span-5">
-              <div className="mb-3 flex items-center justify-between px-1">
+              <div className="leadership-dossier-header mb-2.5 flex items-center justify-between px-1">
                 <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E2C07D]">
                   Leadership Dossier
                 </span>
@@ -599,7 +644,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                 role="tablist"
                 aria-label="Leadership dossier"
                 aria-orientation="vertical"
-                className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1"
+                className="leadership-dossier-list grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.1] bg-[#06070C]/82 backdrop-blur-md shadow-[0_24px_60px_rgba(0,0,0,0.48)] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-1 lg:divide-y"
               >
                 {leadership.map((item, idx) => {
                   const selected = activeIndex === idx;
@@ -618,31 +663,31 @@ export const LeadershipCube = memo(function LeadershipCube() {
                       data-sound-own="true"
                       onClick={() => goToFace(idx, true)}
                       onKeyDown={(e) => handleDossierKeyDown(e, idx)}
-                      className={`tactile-surface ripple group relative flex flex-col justify-between gap-2 overflow-hidden rounded-xl border px-4 py-3.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-250 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E2C07D] ${
+                      className={`leadership-dossier-card group relative flex flex-col justify-between gap-1.5 overflow-hidden px-3.5 py-3 text-left transition-[background-color,color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E2C07D] ${
                         selected
-                          ? "border-[#E2C07D]/85 bg-gradient-to-br from-[#E2C07D]/16 via-[#14131B] to-[#0B0B10] shadow-[0_14px_30px_-16px_rgba(226,192,125,0.52)]"
-                          : "border-white/[0.08] bg-[#0B0B10]/92 hover:-translate-y-0.5 hover:border-[#E2C07D]/45 hover:bg-[#12121A]"
+                          ? "bg-[#E2C07D]/[0.06]"
+                          : "bg-transparent hover:bg-white/[0.03]"
                       }`}
                     >
                       <span
                         aria-hidden="true"
-                        className={`pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#E2C07D] to-transparent transition-opacity duration-200 ${
-                          selected ? "opacity-100" : "opacity-0 group-hover:opacity-65"
+                        className={`pointer-events-none absolute inset-y-2 left-0 w-[2px] rounded-full bg-gradient-to-b from-[#F5DFA9] via-[#E2C07D] to-[#B89867] transition-opacity duration-200 ${
+                          selected ? "opacity-100" : "opacity-0 group-hover:opacity-45"
                         }`}
                       />
 
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 font-mono text-[10px] tabular-nums uppercase tracking-[0.18em]">
-                            <span className={selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/75"}>{item.no}</span>
+                            <span className={selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/70"}>{item.no}</span>
                             <span className="text-white/20" aria-hidden="true">
                               ·
                             </span>
                             <span className={selected ? "text-[#E2C07D]" : "text-faint"}>{item.role}</span>
                           </div>
                           <p
-                            className={`mt-1 font-serif text-lg font-semibold leading-snug [text-wrap:balance] transition-colors ${
-                              selected ? "text-foreground" : "text-foreground/88 group-hover:text-foreground"
+                            className={`leadership-dossier-title mt-0.5 font-serif text-lg font-semibold leading-snug [text-wrap:balance] transition-colors ${
+                              selected ? "text-foreground" : "text-foreground/82 group-hover:text-foreground"
                             }`}
                           >
                             {item.name}
@@ -651,8 +696,8 @@ export const LeadershipCube = memo(function LeadershipCube() {
 
                         <div className="shrink-0 text-right">
                           <p
-                            className={`font-serif text-xl font-semibold leading-none tabular-nums transition-colors sm:text-2xl ${
-                              selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/85 group-hover:text-[#E2C07D]"
+                            className={`leadership-dossier-metric font-serif text-xl font-semibold leading-none tabular-nums transition-colors sm:text-2xl ${
+                              selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/80 group-hover:text-[#E2C07D]"
                             }`}
                           >
                             {item.metric}
@@ -663,7 +708,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
                         </div>
                       </div>
 
-                      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.body}</p>
+                      <p className="leadership-dossier-body line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.body}</p>
                     </button>
                   );
                 })}

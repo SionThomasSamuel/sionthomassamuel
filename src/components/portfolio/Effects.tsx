@@ -1,10 +1,43 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, ScanLine, Volume2, VolumeX } from "lucide-react";
 import { usePortfolioMotion } from "@/components/experience/MotionProvider";
 import { isLowEndOrAuditEnvironment } from "@/lib/idlePrefetch";
 import { registerRafTask } from "@/lib/rafTicker";
-import { inertialScrollTo, mountInertialScroll, scrollPhysics } from "@/lib/scrollPhysics";
+import { inertialScrollTo, inertialScrollToId, mountInertialScroll, scrollPhysics } from "@/lib/scrollPhysics";
 import { soundEngine, type SoundState } from "@/lib/sound";
+import {
+  CHAPTER_IDS,
+  CHAPTER_INDEX_MAP,
+  sceneState,
+  subscribeSceneState,
+  toggleXrayMode,
+  type ChapterId,
+} from "@/types/sceneState";
+
+const CHAPTER_STAMP_TITLES: Record<ChapterId, string> = {
+  home: "MONOLITH STAGE",
+  about: "MULTI-AGENT PIPELINE",
+  achievements: "FLAGSHIP NETWORK",
+  olympiads: "SIGNAL & MEDALS",
+  chess: "SIXTY-FOUR SQUARES",
+  leadership: "LEADERSHIP CUBE",
+  beyond: "BEYOND ACADEMICS",
+  projects: "INFINITE HORIZON",
+};
+
+const formatChapterCounter = (chapterId: ChapterId): string =>
+  `${String(CHAPTER_INDEX_MAP[chapterId] + 1).padStart(2, "0")} / 08`;
+
+type ExtendedSoundEngine = typeof soundEngine & {
+  playChapterShift?: (chapterIndex?: number) => void;
+  playMicroClick?: (pan?: number) => void;
+  playShockwave?: (pan?: number) => void;
+  playDoubleShockwave?: (pan?: number) => void;
+  playKeyJump?: (chapterIndex: number) => void;
+  playXrayToggle?: (enabled: boolean) => void;
+  subscribeAudioPulse?: (listener: (intensity: number) => void) => () => void;
+};
+const sfx = soundEngine as ExtendedSoundEngine;
 
 /** Every card surface across the site gets the kinetic tilt + spotlight wrapper. */
 export const KINETIC_CARD_SELECTOR =
@@ -22,7 +55,8 @@ function ensureKinetic(el: HTMLElement) {
 
 /**
  * Global pointer, horological precision magnetic cursor reticle, Web Audio cursor foley toggle,
- * cached-rect 3D specular card tilt, click shockwaves, and 1.5px champagne scroll progress hairline.
+ * cached-rect 3D specular card tilt, click shockwaves, 1.5px champagne scroll progress hairline,
+ * whisper chapter stamp flash, instrument keys 1–8, and minimal floating bottom-right micro-HUD.
  * All animation loops run on the single unified rAF ticker with zero idle CPU and zero React re-renders.
  */
 export function Effects() {
@@ -30,6 +64,10 @@ export function Effects() {
   const glow = useRef<HTMLDivElement>(null);
   const topBtnRef = useRef<HTMLAnchorElement>(null);
   const sfxDockRef = useRef<HTMLButtonElement>(null);
+  const hudChapterRef = useRef<HTMLSpanElement>(null);
+  const chapterStampRef = useRef<HTMLDivElement>(null);
+  const chapterStampCodeRef = useRef<HTMLSpanElement>(null);
+  const chapterStampTitleRef = useRef<HTMLSpanElement>(null);
   const cursorDotRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const cursorPillRef = useRef<HTMLDivElement>(null);
@@ -39,17 +77,79 @@ export function Effects() {
     unlocked: false,
     enabled: true,
   });
+  const [xrayMode, setXrayMode] = useState(() => sceneState.xrayMode);
   const { paused, reduced } = usePortfolioMotion();
 
   useEffect(() => {
     setAudioState(soundEngine.getState());
     const unsubscribe = soundEngine.subscribe(setAudioState);
     const detachDelegation = soundEngine.attachGlobalDelegation();
+    let pulseTimer = 0;
+    const unsubscribePulse = sfx.subscribeAudioPulse?.((intensity) => {
+      const btn = sfxDockRef.current;
+      if (!btn || intensity <= 0) return;
+      btn.dataset["pulse"] = "true";
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+      pulseTimer = window.setTimeout(() => {
+        delete btn.dataset["pulse"];
+      }, 240);
+    });
     return () => {
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+      unsubscribePulse?.();
       detachDelegation();
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    setXrayMode(sceneState.xrayMode);
+    if (hudChapterRef.current) {
+      hudChapterRef.current.textContent = formatChapterCounter(sceneState.activeChapter);
+    }
+    let lastChapter = sceneState.activeChapter;
+    let stampTimer = 0;
+    const triggerStamp = (chapterId: ChapterId) => {
+      if (paused || reduced) return;
+      const host = chapterStampRef.current;
+      const codeEl = chapterStampCodeRef.current;
+      const titleEl = chapterStampTitleRef.current;
+      if (!host || !codeEl || !titleEl) return;
+      const num = String(CHAPTER_INDEX_MAP[chapterId] + 1).padStart(2, "0");
+      codeEl.textContent = `${num} // CHAPTER`;
+      titleEl.textContent = CHAPTER_STAMP_TITLES[chapterId];
+      host.dataset["active"] = "false";
+      // Force one animation restart without React re-render
+      void host.offsetWidth;
+      host.dataset["active"] = "true";
+      if (stampTimer) window.clearTimeout(stampTimer);
+      stampTimer = window.setTimeout(() => {
+        host.dataset["active"] = "false";
+      }, 980);
+    };
+
+    const unsubscribe = subscribeSceneState((snapshot, changedKey) => {
+      if (changedKey === "xrayMode") {
+        setXrayMode(snapshot.xrayMode);
+      } else if (
+        changedKey === "activeChapter" &&
+        snapshot.activeChapter !== lastChapter
+      ) {
+        lastChapter = snapshot.activeChapter;
+        if (hudChapterRef.current) {
+          hudChapterRef.current.textContent = formatChapterCounter(snapshot.activeChapter);
+        }
+        triggerStamp(snapshot.activeChapter);
+        if (soundEngine.unlocked && !document.hidden) {
+          sfx.playChapterShift?.(CHAPTER_INDEX_MAP[snapshot.activeChapter]);
+        }
+      }
+    });
+    return () => {
+      if (stampTimer) window.clearTimeout(stampTimer);
+      unsubscribe();
+    };
+  }, [paused, reduced]);
 
   useEffect(() => {
     const isAudit = isLowEndOrAuditEnvironment();
@@ -69,7 +169,6 @@ export function Effects() {
     let pendingPointerEvent: PointerEvent | null = null;
     let scrollDirty = true;
     let topVisible = false;
-    let dockHidden = false;
 
     // Cache element rects between scrolls/resizes so mousemove never triggers repeated layout reads
     let rectCacheVersion = 0;
@@ -209,11 +308,6 @@ export function Effects() {
       if (bar.current) {
         bar.current.style.transform = `scaleX(${p})`;
         bar.current.style.setProperty("--scroll-glow", Math.min(1, scrollPhysics.absSpeed * 1.15).toFixed(3));
-      }
-      const nextDockHidden = sy > cachedMaxScroll - window.innerHeight * 0.85;
-      if (nextDockHidden !== dockHidden && sfxDockRef.current) {
-        dockHidden = nextDockHidden;
-        sfxDockRef.current.dataset["docked"] = nextDockHidden ? "hidden" : "visible";
       }
       const nextTopVisible = sy > 800;
       if (nextTopVisible !== topVisible && topBtnRef.current) {
@@ -568,6 +662,14 @@ export function Effects() {
 
       spawnTapBurst(e.clientX, e.clientY);
 
+      const isInteractive = Boolean(
+        t?.closest("button, a, input, textarea, select, [role='tab'], [data-audio-dock]"),
+      );
+      if (!isInteractive && soundEngine.unlocked && !document.hidden) {
+        const nx = Math.max(-0.65, Math.min(0.65, (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1));
+        sfx.playShockwave?.(nx);
+      }
+
       const el = t?.closest<HTMLElement>(".ripple");
       if (!el) return;
       const r = el.getBoundingClientRect();
@@ -594,12 +696,63 @@ export function Effects() {
       }
     };
 
+    const spawnTripleResonance = (x: number, y: number) => {
+      for (let i = 0; i < 3; i += 1) {
+        const ring = document.createElement("span");
+        ring.className = "triple-resonance-ring";
+        ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        ring.style.animationDelay = `${i * 110}ms`;
+        document.body.appendChild(ring);
+        const removeRing = () => {
+          if (ring.isConnected) ring.remove();
+        };
+        ring.addEventListener("animationend", removeRing, { once: true });
+        window.setTimeout(removeRing, 1100);
+      }
+    };
+
+    const onDblClick = (e: MouseEvent) => {
+      if (reduce) return;
+      const t = e.target as HTMLElement | null;
+      const isInteractive = Boolean(
+        t?.closest("button, a, input, textarea, select, [role='tab'], [data-audio-dock], .chess-board-shell"),
+      );
+      if (isInteractive) return;
+      spawnTripleResonance(e.clientX, e.clientY);
+      if (soundEngine.unlocked && !document.hidden) {
+        const nx = Math.max(-0.65, Math.min(0.65, (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1));
+        sfx.playDoubleShockwave?.(nx);
+      }
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
       if ((e.key === "m" || e.key === "M") && !e.metaKey && !e.ctrlKey && !e.altKey) {
         soundEngine.toggleSfx();
+      } else if ((e.key === "x" || e.key === "X") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const next = toggleXrayMode();
+        if (sfx.playXrayToggle) sfx.playXrayToggle(next);
+        else if (sfx.playMicroClick) sfx.playMicroClick(0);
+        else soundEngine.playMechanicalSwitch();
+      } else if (
+        e.key >= "1" &&
+        e.key <= "8" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
+        const idx = Number(e.key) - 1;
+        const chapterId = CHAPTER_IDS[idx];
+        if (chapterId) {
+          e.preventDefault();
+          soundEngine.unlockFromGesture();
+          if (sfx.playKeyJump) sfx.playKeyJump(idx);
+          else soundEngine.playMechanicalSwitch();
+          inertialScrollToId(chapterId);
+        }
       } else if (!soundEngine.unlocked) {
         soundEngine.unlockFromGesture();
       }
@@ -611,6 +764,7 @@ export function Effects() {
       window.addEventListener("pointermove", onMove, { passive: true });
     }
     window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("dblclick", onDblClick, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("pointercancel", onUp, { passive: true });
     window.addEventListener("keydown", onKeyDown);
@@ -633,6 +787,7 @@ export function Effects() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("dblclick", onDblClick);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("keydown", onKeyDown);
@@ -649,6 +804,22 @@ export function Effects() {
         className="scroll-hairline fixed inset-x-0 top-0 z-[70] h-[1.5px] origin-left scale-x-0"
         aria-hidden="true"
       />
+
+      {/* Cinematic Chapter Title Stamp Flash (tracking collapse + laser underline, zero layout shift) */}
+      <div
+        ref={chapterStampRef}
+        data-active="false"
+        className="chapter-stamp pointer-events-none fixed left-1/2 top-[4.5rem] z-30 flex -translate-x-1/2 flex-col items-center gap-1 select-none"
+        aria-hidden="true"
+      >
+        <span ref={chapterStampCodeRef} className="chapter-stamp-code font-mono text-[9px] uppercase text-primary/90">
+          01 // CHAPTER
+        </span>
+        <span ref={chapterStampTitleRef} className="chapter-stamp-title font-mono text-[11px] font-semibold uppercase text-foreground">
+          MONOLITH STAGE
+        </span>
+        <span className="chapter-stamp-rule" />
+      </div>
 
       {/* Ambient Desktop Cursor Halo */}
       <div
@@ -670,30 +841,71 @@ export function Effects() {
       </div>
       <div ref={cursorDotRef} className="magnetic-cursor-dot" aria-hidden="true" />
 
-      {/* Cursor & Interface SFX Toggle */}
-      <button
-        ref={sfxDockRef}
-        type="button"
-        data-audio-dock
-        data-docked="visible"
-        onClick={() => soundEngine.toggleSfx()}
-        aria-pressed={sfxActive}
-        aria-label={sfxActive ? "Mute cursor sound effects" : "Enable cursor sound effects"}
-        title={sfxActive ? "Sound effects on (click or press M to mute)" : "Sound effects off (click or press M to enable)"}
-        data-cursor={sfxActive ? "MUTE" : "SFX"}
-        className={`sfx-dock group ripple magnetic fixed bottom-[4.5rem] right-4 z-40 inline-flex size-10 cursor-pointer items-center justify-center gap-2 rounded-full border bg-[#08080C]/92 font-mono text-[10px] uppercase tracking-[0.16em] transition-[transform,color,border-color,opacity] duration-300 active:scale-95 sm:bottom-6 sm:left-6 sm:right-auto sm:size-11 ${
-          sfxActive
-            ? "border-primary/40 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_32px_-12px_rgba(0,0,0,0.92),0_0_18px_-6px_rgba(226,192,125,0.45)] hover:border-primary/65"
-            : "border-white/[0.11] text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_32px_-12px_rgba(0,0,0,0.92)] hover:border-white/25 hover:text-foreground"
-        }`}
+      {/* Whisper-Quiet Floating Bottom-Right Micro-HUD (zero full-width bar, zero hero overlap) */}
+      <div
+        role="region"
+        aria-label="Viewport quick controls"
+        className="micro-hud fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-1 rounded-full border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] sm:right-5"
       >
-        {sfxActive ? <Volume2 className="size-3.5" aria-hidden="true" /> : <VolumeX className="size-3.5" aria-hidden="true" />}
-        <span className="sfx-dock-label pointer-events-none absolute left-[calc(100%+0.6rem)] hidden -translate-x-1 whitespace-nowrap rounded-full border border-white/[0.1] bg-[#08080C]/92 px-2.5 py-1 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:block" aria-hidden="true">
-          {sfxActive ? "SFX On · M" : "SFX Off · M"}
+        <span
+          ref={hudChapterRef}
+          aria-hidden="true"
+          className={`px-1.5 tabular-nums whitespace-nowrap ${
+            xrayMode ? "text-[#67E8F9]" : "text-muted-foreground"
+          }`}
+        >
+          01 / 08
         </span>
-      </button>
 
-      {/* Back to Top Floating Button — toggled via ref (zero React re-renders on scroll) */}
+        <span className="h-3 w-px bg-white/[0.12]" aria-hidden="true" />
+
+        <button
+          type="button"
+          data-cursor="X-RAY"
+          data-sound-own="true"
+          aria-pressed={xrayMode}
+          aria-label={xrayMode ? "Disable X-Ray wireframe mode" : "Enable X-Ray wireframe mode"}
+          title="Toggle X-Ray wireframe mode (X)"
+          onClick={() => {
+            const next = toggleXrayMode();
+            if (sfx.playXrayToggle) sfx.playXrayToggle(next);
+            else if (sfx.playMicroClick) sfx.playMicroClick(0);
+            else soundEngine.playMechanicalSwitch();
+          }}
+          className={`micro-hud-btn grid size-7 cursor-pointer place-items-center rounded-full border transition-[color,border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] ${
+            xrayMode
+              ? "border-[#38BDF8]/70 bg-[#061C2A] text-[#67E8F9] shadow-[0_0_14px_-3px_rgba(56,189,248,0.7)]"
+              : "border-transparent bg-transparent text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
+          }`}
+        >
+          <ScanLine className="size-3.5" aria-hidden="true" />
+        </button>
+
+        <button
+          ref={sfxDockRef}
+          type="button"
+          data-audio-dock
+          data-docked="visible"
+          onClick={() => soundEngine.toggleSfx()}
+          aria-pressed={sfxActive}
+          aria-label={sfxActive ? "Mute cursor sound effects" : "Enable cursor sound effects"}
+          title={sfxActive ? "Sound effects on (click or press M to mute)" : "Sound effects off (click or press M to enable)"}
+          data-cursor={sfxActive ? "MUTE" : "SFX"}
+          className={`micro-hud-btn grid size-7 cursor-pointer place-items-center rounded-full border transition-[transform,color,border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/80 ${
+            sfxActive
+              ? "border-primary/40 bg-primary/10 text-primary"
+              : "border-transparent bg-transparent text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
+          }`}
+        >
+          {sfxActive ? (
+            <Volume2 className="size-3.5" aria-hidden="true" />
+          ) : (
+            <VolumeX className="size-3.5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {/* Back to Top Floating Button — floats cleanly above the whisper micro-HUD */}
       <a
         ref={topBtnRef}
         href="#home"
@@ -707,7 +919,7 @@ export function Effects() {
           e.preventDefault();
           inertialScrollTo(0);
         }}
-        className="back-to-top-btn glass-card ripple magnetic fixed bottom-5 right-5 z-40 grid size-11 place-items-center rounded-full text-primary transition-[transform,opacity,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/60 sm:bottom-6 sm:right-6"
+        className="back-to-top-btn glass-card ripple magnetic fixed bottom-[4.25rem] right-4 z-40 grid size-10 place-items-center rounded-full text-primary transition-[transform,opacity,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/60 sm:right-5 sm:size-11"
       >
         <ArrowUp className="size-4" aria-hidden="true" />
       </a>

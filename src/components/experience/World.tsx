@@ -8,6 +8,8 @@ import {
   scheduleAfterIdle,
 } from "@/lib/idlePrefetch";
 import { scrollPhysics } from "@/lib/scrollPhysics";
+import { CHAPTER_INDEX_MAP, sceneState, subscribeSceneState } from "@/types/sceneState";
+import ChapterWorldGroups from "./ChapterWorldGroups";
 import { getGpuProfile, type GpuProfile } from "./gpuTier";
 import { damp } from "./motion";
 import { usePortfolioMotion } from "./MotionProvider";
@@ -17,10 +19,11 @@ import {
   markWorldStageReady,
   type WorldReadyCount,
 } from "./stageLoader";
+import VelocityPostFx, { type ResonancePulseState } from "./VelocityPostFx";
 import {
-  CHAPTER_MOOD_PALETTES,
+  CYAN_OBSIDIAN_PALETTE,
+  resolveChapterMoodPalette,
   tokenColor,
-  type ChapterMoodKey,
   type Input,
   type WorldRuntimeState,
 } from "./worldRuntime";
@@ -32,6 +35,9 @@ const LazyAtmosphereEngineLayer = lazy(loadAtmosphereEngineChunk);
 // Pre-allocated module-scope math helpers (zero GC pressure inside useFrame)
 const _camPos = new THREE.Vector3();
 const _camLook = new THREE.Vector3();
+const _targetPrimary = new THREE.Color();
+const _targetSecondary = new THREE.Color();
+const _targetHighlight = new THREE.Color();
 
 export type Mode = "terrain" | "monogram" | "king" | "medals";
 
@@ -133,12 +139,12 @@ function StudioEnvironmentRig({ isSoftware }: { isSoftware: boolean }) {
         envScene.add(mesh);
       };
 
-      // Architectural 3-point softbox strips: warm champagne overhead key, alabaster fill, cool platinum rim
+      // Architectural 3-point softbox strips: warm champagne overhead key, alabaster fill, cool cyan-platinum rim
       addPanel("#F5DFA9", 3.2, [5, 7, 5], [7, 0.25, 5]);
       addPanel("#FFF8EA", 2.2, [-6, 4, 6], [4.5, 3.2, 0.25]);
-      addPanel("#CBD5E1", 2.4, [-6, -1.5, -7], [6, 2.6, 0.25]);
+      addPanel("#A5E8F5", 2.4, [-6, -1.5, -7], [6, 2.6, 0.25]);
       addPanel("#E2C07D", 1.8, [7, -2.5, -4], [0.25, 4.5, 6]);
-      addPanel("#3B3224", 0.9, [0, -6.5, 0], [12, 0.25, 12]);
+      addPanel("#1C2A32", 0.9, [0, -6.5, 0], [12, 0.25, 12]);
 
       envTarget = pmrem.fromScene(envScene, 0.04);
       scene.environment = envTarget.texture;
@@ -178,22 +184,32 @@ function StudioEnvironmentRig({ isSoftware }: { isSoftware: boolean }) {
 }
 
 /**
- * Lightweight core rig: updates the shared camera spline, pointer inertia,
- * click shockwave, and chapter mood palette once per frame before the 3
- * lazily-loaded stage layers read `runtime.current`.
+ * Lightweight core rig: syncs directly with shared sceneState, updates the curved
+ * camera spline, pointer inertia, click shockwave, X-Ray telemetry blend, and
+ * chapter mood palette once per frame before all stage layers read `runtime.current`.
  */
 function WorldCameraRig({
   input,
   runtime,
+  resonanceRef,
+  rootRef,
   reduce,
+  animated,
 }: {
   input: React.RefObject<Input>;
   runtime: React.RefObject<WorldRuntimeState>;
+  resonanceRef: React.RefObject<ResonancePulseState>;
+  rootRef: React.RefObject<HTMLDivElement | null>;
   reduce: boolean;
+  animated: boolean;
 }) {
   const { camera } = useThree();
   const cursorLightRef = useRef<THREE.PointLight>(null);
+  const camKickRef = useRef({ z: 0, pitch: 0, roll: 0 });
+  const prevResonanceRef = useRef(0);
   const prevScrollYRef = useRef(0);
+  const prevSceneScrollRef = useRef(0);
+  const prevDevRotRef = useRef("");
   const maxScrollRef = useRef(1);
 
   const cameraPath = useMemo(
@@ -240,29 +256,45 @@ function WorldCameraRig({
   }, [camera]);
 
   useFrame(({ size, invalidate }, delta) => {
-    if (reduce) return;
+    if (reduce || (typeof document !== "undefined" && document.hidden)) return;
     const dt = Math.min(delta, 0.05);
     const state = runtime.current;
     state.time += dt;
 
-    // 1. Combine live inertial scrollPhysics with native fallback (zero layout reflow)
+    // 1. Synchronize directly from sceneState, inertial scrollPhysics, and native scrollY fallback
     const curScrollY = window.scrollY;
     const rawDeltaY = curScrollY - prevScrollYRef.current;
+    const domChanged = Math.abs(rawDeltaY) > 0.5;
     prevScrollYRef.current = curScrollY;
     const fallbackVel = THREE.MathUtils.clamp(
       rawDeltaY / Math.max(dt, 0.008) / 2200,
       -1.8,
       1.8,
     );
+
+    const sceneVel = sceneState.scrollVelocity;
+    const physVel = scrollPhysics.normVelocity;
     const targetVel =
-      Math.abs(scrollPhysics.normVelocity) > 0.005
-        ? scrollPhysics.normVelocity
-        : fallbackVel;
+      Math.abs(sceneVel) >= Math.abs(physVel) && Math.abs(sceneVel) > 0.004
+        ? sceneVel
+        : Math.abs(physVel) > 0.004
+          ? physVel
+          : fallbackVel;
+
     state.scrollVel = damp(state.scrollVel, targetVel, dt, 6.8);
     state.absScrollVel = Math.abs(state.scrollVel);
 
-    const targetScroll = THREE.MathUtils.clamp(curScrollY / maxScrollRef.current, 0, 1);
+    const domScroll = THREE.MathUtils.clamp(curScrollY / maxScrollRef.current, 0, 1);
+    const sceneScrollChanged = Math.abs(sceneState.scrollProgress - prevSceneScrollRef.current) > 0.0005;
+    prevSceneScrollRef.current = sceneState.scrollProgress;
+    const targetScroll = !domChanged && sceneScrollChanged ? sceneState.scrollProgress : domScroll;
     state.scrollProgress = damp(state.scrollProgress, targetScroll, dt, 4.8);
+
+    // Sync discrete chapter, leadership cube index, and X-Ray telemetry blend
+    state.activeChapterIndex = CHAPTER_INDEX_MAP[sceneState.activeChapter];
+    state.activeLeadershipIndex = sceneState.activeLeadershipIndex;
+    const targetXray = sceneState.xrayMode ? 1 : 0;
+    state.xrayBlend = damp(state.xrayBlend, targetXray, dt, 6.2);
 
     // 2. Silky damped lerp inertia for pointer position & velocity
     state.smoothPointer.x = damp(state.smoothPointer.x, input.current.x, dt, 4.6);
@@ -279,27 +311,43 @@ function WorldCameraRig({
     );
     state.smoothSpeed = damp(state.smoothSpeed, instantSpeed, dt, 5.2);
 
-    // 3. Smooth decay of click shockwave
+    // 3. Smooth decay of click shockwave + cathedral resonance pulse
     input.current.shock = Math.max(0, input.current.shock - dt * 0.95);
     state.shock = input.current.shock;
     state.shockX = input.current.shockX;
     state.shockY = input.current.shockY;
+
+    const res = resonanceRef.current;
+    if (res.value > prevResonanceRef.current + 0.3) {
+      camKickRef.current.z = 0.62;
+      camKickRef.current.pitch = -res.y * 0.038 + 0.02;
+      camKickRef.current.roll = -res.x * 0.032;
+    }
+    res.value = Math.max(0, res.value - dt * 0.68);
+    prevResonanceRef.current = res.value;
+    camKickRef.current.z = damp(camKickRef.current.z, 0, dt, 6.2);
+    camKickRef.current.pitch = damp(camKickRef.current.pitch, 0, dt, 6.6);
+    camKickRef.current.roll = damp(camKickRef.current.roll, 0, dt, 6.6);
+
     state.aspectScale = THREE.MathUtils.clamp(size.width / 1280, 0.72, 1.28);
 
-    // 4. Smoothly synchronize WebGL lighting & shader palette with active CSS chapter mood
+    // 4. Synchronize WebGL lighting & shader palette with chapter mood + X-Ray Cyan
     const moodAttr =
       typeof document !== "undefined"
-        ? (document.documentElement.dataset["chapterMood"] as ChapterMoodKey | undefined)
+        ? document.documentElement.dataset["chapterMood"]
         : undefined;
-    const targetPalette =
-      (moodAttr && CHAPTER_MOOD_PALETTES[moodAttr]) || CHAPTER_MOOD_PALETTES.champagne;
-    const moodBlend = 1 - Math.exp(-2.6 * dt);
-    state.moodPrimary.lerp(targetPalette.primary, moodBlend);
-    state.moodSecondary.lerp(targetPalette.secondary, moodBlend);
-    state.moodHighlight.lerp(targetPalette.highlight, moodBlend);
+    const basePalette = resolveChapterMoodPalette(moodAttr);
+    _targetPrimary.copy(basePalette.primary).lerp(CYAN_OBSIDIAN_PALETTE.primary, state.xrayBlend * 0.88);
+    _targetSecondary.copy(basePalette.secondary).lerp(CYAN_OBSIDIAN_PALETTE.secondary, state.xrayBlend * 0.88);
+    _targetHighlight.copy(basePalette.highlight).lerp(CYAN_OBSIDIAN_PALETTE.highlight, state.xrayBlend * 0.78);
+
+    const moodBlend = 1 - Math.exp(-2.8 * dt);
+    state.moodPrimary.lerp(_targetPrimary, moodBlend);
+    state.moodSecondary.lerp(_targetSecondary, moodBlend);
+    state.moodHighlight.lerp(_targetHighlight, moodBlend);
     cursorLightRef.current?.color.copy(state.moodPrimary);
 
-    // 5. Curved 3D Spline Camera Flight + Velocity-Driven FOV Warp & Banking
+    // 5. Curved 3D Spline Camera Flight + Velocity-Driven FOV Warp, Banking & Resonance Micro-Kick
     const px = state.smoothPointer.x;
     const py = state.smoothPointer.y;
     const splineT = THREE.MathUtils.clamp(state.scrollProgress * 0.88, 0, 0.88);
@@ -309,7 +357,7 @@ function WorldCameraRig({
 
     const targetCamX = _camPos.x + px * 1.35;
     const targetCamY = _camPos.y - py * 0.9 - state.scrollVel * 0.34;
-    const targetCamZ = _camPos.z - state.absScrollVel * 0.65;
+    const targetCamZ = _camPos.z - state.absScrollVel * 0.65 - camKickRef.current.z;
 
     camera.position.x = damp(camera.position.x, targetCamX, dt, 3.8);
     camera.position.y = damp(camera.position.y, targetCamY, dt, 3.8);
@@ -317,22 +365,22 @@ function WorldCameraRig({
 
     const turnBias = _camLook.x - _camPos.x;
     const targetPitch =
-      (_camLook.y - _camPos.y) * 0.06 - state.scrollVel * 0.022 - py * 0.025;
+      (_camLook.y - _camPos.y) * 0.06 - state.scrollVel * 0.022 - py * 0.025 + camKickRef.current.pitch;
     const targetYaw = -turnBias * 0.045 - px * 0.032;
     const targetRoll =
-      -turnBias * 0.028 - px * 0.026 - state.scrollVel * 0.014;
+      -turnBias * 0.028 - px * 0.026 - state.scrollVel * 0.014 + camKickRef.current.roll;
     camera.rotation.x = damp(camera.rotation.x, targetPitch, dt, 4.0);
     camera.rotation.y = damp(camera.rotation.y, targetYaw, dt, 3.6);
     camera.rotation.z = damp(camera.rotation.z, targetRoll, dt, 3.6);
 
-    const targetFov = 50 + Math.min(state.absScrollVel * 11.5, 12.5);
+    const targetFov = 50 + Math.min(state.absScrollVel * 11.5, 12.5) + camKickRef.current.z * 5.2;
     const perspective = camera as THREE.PerspectiveCamera;
     if (perspective.isPerspectiveCamera && Math.abs(perspective.fov - targetFov) > 0.01) {
       perspective.fov = damp(perspective.fov, targetFov, dt, 4.4);
       perspective.updateProjectionMatrix();
     }
 
-    // 6. Cursor-tracking champagne light
+    // 6. Cursor-tracking accent light
     if (cursorLightRef.current) {
       cursorLightRef.current.position.set(
         camera.position.x + px * 9.5 + 1.2,
@@ -340,45 +388,49 @@ function WorldCameraRig({
         camera.position.z - 3.8,
       );
       cursorLightRef.current.intensity =
-        15 + state.smoothSpeed * 6 + state.shock * 10 + state.absScrollVel * 5;
+        20 + state.smoothSpeed * 8 + state.shock * 14 + res.value * 22 + state.absScrollVel * 7;
     }
 
-    // Demand-mode scheduling: full frame rate while interacting/settling, then 0 FPS idle
-    const now = performance.now();
-    const stillActive =
-      now < input.current.activeUntil ||
-      state.shock > 0.005 ||
-      state.absScrollVel > 0.008 ||
-      state.smoothSpeed > 0.015 ||
-      Math.abs(targetScroll - state.scrollProgress) > 0.002 ||
-      Math.abs(targetCamX - camera.position.x) > 0.005 ||
-      Math.abs(targetCamY - camera.position.y) > 0.005;
-    if (stillActive) invalidate();
+    // 7. Dev-only rotation telemetry attribute (throttled via string comparison)
+    if (import.meta.env.DEV && rootRef.current) {
+      const rotToken = `${camera.rotation.y.toFixed(2)}:${camera.rotation.x.toFixed(2)}:ch${state.activeChapterIndex}:ld${state.activeLeadershipIndex}`;
+      if (rotToken !== prevDevRotRef.current) {
+        prevDevRotRef.current = rotToken;
+        rootRef.current.dataset["rotation"] = rotToken;
+      }
+    }
+
+    // Continuous silky ambient 60fps loop while visible & active; drops to 0 FPS immediately when hidden or reduced
+    if (animated && (typeof document === "undefined" || !document.hidden)) {
+      invalidate();
+    }
   });
 
   return (
     <>
-      <fogExp2 attach="fog" args={["#050507", 0.022]} />
-      <hemisphereLight args={["#F5E5C2", "#0D0C14", 0.84]} />
-      <directionalLight position={[5, 6, 8]} intensity={1.55} color="#FFF8EA" />
-      <directionalLight position={[-7, -2, -10]} intensity={0.72} color="#CBD5E1" />
+      <fogExp2 attach="fog" args={["#050507", 0.019]} />
+      <hemisphereLight args={["#F5E5C2", "#0C1219", 0.96]} />
+      <directionalLight position={[5, 6, 8]} intensity={1.85} color="#FFEAC2" />
+      <directionalLight position={[-7, -2, -10]} intensity={1.15} color="#9CEBFA" />
       <pointLight
         ref={cursorLightRef}
         position={[2, 1, 4.2]}
         color={runtime.current.moodPrimary}
-        intensity={15}
-        distance={36}
+        intensity={20}
+        distance={42}
       />
     </>
   );
 }
 
 /* ============================================================================
-   STAGED 3D WORLD CANVAS ORCHESTRATOR
-   Strictly loads & mounts 3 separate code-split WebGL bundles in order:
-     1. Interactive Topography Map Floor   (world-map chunk)
-     2. Warp Tunnel & Parting Portal Gates (world-warp chunk)
-     3. Atmosphere Engine (Dust + Prisms)  (world-atmosphere chunk)
+   SINGLE-CANVAS 3D WORLD ORCHESTRATOR
+   Strictly mounts ONE WebGL <Canvas> across the entire app:
+     1. Interactive Topography Map Floor     (world-map chunk)
+     2. Warp Tunnel & Parting Portal Gates   (world-warp chunk)
+     3. Atmosphere Engine (Dust + Cages)     (world-atmosphere chunk)
+     + ChapterWorldGroups (Ch 01-08 morphing architectural formations)
+     + VelocityPostFx (zero-dependency full-screen GLSL overlay pass)
    ============================================================================ */
 
 export default function World({
@@ -394,6 +446,8 @@ export default function World({
   const [readyCount, setReadyCount] = useState<WorldReadyCount>(0);
   const [warpAllowed, setWarpAllowed] = useState(false);
   const [atmosphereAllowed, setAtmosphereAllowed] = useState(false);
+  const [xrayActive, setXrayActive] = useState<boolean>(() => sceneState.xrayMode);
+  const [sceneReady, setSceneReady] = useState(false);
 
   const input = useRef<Input>({
     x: 0,
@@ -410,6 +464,8 @@ export default function World({
     activeUntil: typeof performance !== "undefined" ? performance.now() + 1800 : 0,
   });
 
+  const resonanceRef = useRef<ResonancePulseState>({ value: 0, x: 0, y: 0 });
+
   const runtime = useRef<WorldRuntimeState>({
     time: 0,
     scrollProgress: 0,
@@ -425,21 +481,46 @@ export default function World({
     moodPrimary: tokenColor("--champagne", "#E2C07D"),
     moodSecondary: tokenColor("--smoked-bronze", "#B59460"),
     moodHighlight: tokenColor("--foreground", "#FAFAFA"),
+    xrayBlend: sceneState.xrayMode ? 1 : 0,
+    activeChapterIndex: CHAPTER_INDEX_MAP[sceneState.activeChapter],
+    activeLeadershipIndex: sceneState.activeLeadershipIndex,
   });
 
   const { active, reduce } = useActivity(root, true);
   const motion = usePortfolioMotion();
   const stopped = motion.paused || reduce;
   const animated = active && !stopped;
+  const cappedMaxDpr = Math.min(gpuProfile.maxDpr, 1.5);
 
   const wakeCanvas = useCallback((ms = 1400) => {
+    if (typeof document !== "undefined" && document.hidden) return;
     input.current.activeUntil = Math.max(input.current.activeUntil, performance.now() + ms);
     invalidateRef.current?.();
   }, []);
 
+  // Expose DEV-only graphics tier telemetry on root element
+  useEffect(() => {
+    if (import.meta.env.DEV && root.current) {
+      root.current.dataset["graphics"] = `${gpuProfile.tier}:${cappedMaxDpr.toFixed(2)}:p${gpuProfile.particleCount}`;
+    }
+  }, [cappedMaxDpr, gpuProfile.particleCount, gpuProfile.tier]);
+
+  // Subscribe to discrete sceneState changes to wake the canvas & mirror data-xray
+  useEffect(() => {
+    return subscribeSceneState((snapshot, key) => {
+      if (key === "xrayMode") {
+        setXrayActive(snapshot.xrayMode);
+      }
+      if (key !== "sfxEnabled") {
+        wakeCanvas(2000);
+      }
+    });
+  }, [wakeCanvas]);
+
   // Stage 1 -> Stage 2 handoff: only import WarpTunnelLayer after Stage 1 (Map) has painted
   const handleMapReady = useCallback(() => {
     if (root.current) root.current.dataset["sceneReady"] = "true";
+    setSceneReady(true);
     setReadyCount((prev) => markWorldStageReady(prev, "map"));
     wakeCanvas(1200);
   }, [wakeCanvas]);
@@ -496,6 +577,26 @@ export default function World({
       }
       wakeCanvas(2200);
     };
+    const dblClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("button, a, input, textarea, select, [contenteditable='true'], [role='button']")) {
+        return;
+      }
+      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      const ny = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
+      resonanceRef.current.value = 1;
+      resonanceRef.current.x = nx;
+      resonanceRef.current.y = ny;
+      input.current.shock = 1;
+      input.current.shockX = nx;
+      input.current.shockY = ny;
+      if (import.meta.env.DEV && root.current) {
+        root.current.dataset["shock"] = String(
+          Number(root.current.dataset["shock"] ?? 0) + 3,
+        );
+      }
+      wakeCanvas(2600);
+    };
     const onScroll = () => wakeCanvas(2000);
     const moodObserver =
       typeof MutationObserver !== "undefined"
@@ -505,16 +606,23 @@ export default function World({
       attributes: true,
       attributeFilter: ["data-chapter-mood"],
     });
+    const onVisibility = () => {
+      if (!document.hidden) wakeCanvas(1600);
+    };
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerdown", down, { passive: true });
+    window.addEventListener("dblclick", dblClick, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       moodObserver?.disconnect();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", down);
+      window.removeEventListener("dblclick", dblClick);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [stopped, wakeCanvas]);
 
@@ -525,11 +633,13 @@ export default function World({
       ref={root}
       data-rendering={animated ? "animated" : "idle"}
       data-3d-stage={activeStage}
+      data-scene-ready={sceneReady ? "true" : "false"}
+      data-xray={xrayActive ? "true" : "false"}
       className="terrain-surface pointer-events-none"
       aria-hidden="true"
     >
       <Canvas
-        dpr={[1, Math.min(gpuProfile.maxDpr, 2)]}
+        dpr={[1, cappedMaxDpr]}
         frameloop="demand"
         camera={{ position: [0, 0, 8], fov: 50 }}
         gl={{
@@ -545,7 +655,7 @@ export default function World({
           gl.setPixelRatio(
             gpuProfile.isSoftware
               ? 1
-              : Math.min(Math.max(1, window.devicePixelRatio || 1), gpuProfile.maxDpr, 2),
+              : Math.min(Math.max(1, window.devicePixelRatio || 1), gpuProfile.maxDpr, 1.5),
           );
           if (!gpuProfile.isSoftware) {
             try {
@@ -564,7 +674,24 @@ export default function World({
           active={animated}
         />
         <StudioEnvironmentRig isSoftware={gpuProfile.isSoftware} />
-        <WorldCameraRig input={input} runtime={runtime} reduce={stopped} />
+        <WorldCameraRig
+          input={input}
+          runtime={runtime}
+          resonanceRef={resonanceRef}
+          rootRef={root}
+          reduce={stopped}
+          animated={animated}
+        />
+
+        {/* Modular Chapter 01-08 Architectural Formations inside the single Canvas */}
+        <StageErrorBoundary>
+          <ChapterWorldGroups
+            runtime={runtime}
+            resonanceRef={resonanceRef}
+            profile={gpuProfile}
+            reduce={stopped}
+          />
+        </StageErrorBoundary>
 
         {/* Stage 1: Interactive Gold-Meridian Topography Map Floor (loads first) */}
         <StageErrorBoundary>
@@ -592,7 +719,7 @@ export default function World({
           </StageErrorBoundary>
         )}
 
-        {/* Stage 3: Atmosphere Engine — Dust Constellation & Floating Crystal Monoliths (loads only after Stage 2 draws) */}
+        {/* Stage 3: Atmosphere Engine — Dust Constellation & Architectural Polyhedron Cages */}
         {atmosphereAllowed && (
           <StageErrorBoundary>
             <Suspense fallback={null}>
@@ -605,6 +732,15 @@ export default function World({
             </Suspense>
           </StageErrorBoundary>
         )}
+
+        {/* Full-screen zero-dependency GLSL overlay pass (warp streaks, triple-ring resonance, cursor wake, X-Ray HUD) */}
+        <StageErrorBoundary>
+          <VelocityPostFx
+            runtime={runtime}
+            resonanceRef={resonanceRef}
+            reduce={stopped}
+          />
+        </StageErrorBoundary>
       </Canvas>
     </div>
   );

@@ -10,6 +10,7 @@
  */
 
 import { registerRafTask } from "./rafTicker";
+import { writeSceneMotion } from "@/types/sceneState";
 
 export interface ScrollPhysicsState {
   scrollY: number;
@@ -112,6 +113,7 @@ export function mountInertialScroll(opts: { enabled: boolean }): () => void {
     targetY = Math.max(0, Math.min(maxScroll, targetY));
     scrollPhysics.targetY = targetY;
     scrollPhysics.progress = maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
+    writeSceneMotion(scrollPhysics.progress, scrollPhysics.normVelocity);
   };
   measure();
 
@@ -134,6 +136,7 @@ export function mountInertialScroll(opts: { enabled: boolean }): () => void {
     scrollPhysics.absSpeed += (Math.abs(scrollPhysics.normVelocity) - scrollPhysics.absSpeed) * blend;
     if (Math.abs(dy) > 0.2) scrollPhysics.direction = dy > 0 ? 1 : -1;
     scrollPhysics.isWheelDriving = driving;
+    writeSceneMotion(scrollPhysics.progress, scrollPhysics.normVelocity);
   };
 
   const task = registerRafTask(
@@ -157,12 +160,14 @@ export function mountInertialScroll(opts: { enabled: boolean }): () => void {
         scrollPhysics.normVelocity *= decay;
         scrollPhysics.absSpeed *= decay;
         scrollPhysics.isWheelDriving = false;
+        writeSceneMotion(scrollPhysics.progress, scrollPhysics.normVelocity);
       }
 
       if (!animating && scrollPhysics.absSpeed <= 0.004) {
         scrollPhysics.velocityPx = 0;
         scrollPhysics.normVelocity = 0;
         scrollPhysics.absSpeed = 0;
+        writeSceneMotion(scrollPhysics.progress, 0);
         task.sleep();
       }
     },
@@ -229,6 +234,13 @@ export function mountInertialScroll(opts: { enabled: boolean }): () => void {
       const clamped = Math.max(0, Math.min(maxScroll, y));
       if (!opts.enabled) {
         window.scrollTo({ top: clamped, behavior: "auto" });
+        currentY = clamped;
+        targetY = clamped;
+        lastWrittenY = clamped;
+        scrollPhysics.scrollY = clamped;
+        scrollPhysics.targetY = clamped;
+        scrollPhysics.progress = maxScroll > 0 ? Math.max(0, Math.min(1, clamped / maxScroll)) : 0;
+        writeSceneMotion(scrollPhysics.progress, 0);
         return;
       }
       currentY = window.scrollY;
@@ -237,10 +249,15 @@ export function mountInertialScroll(opts: { enabled: boolean }): () => void {
       task.wake();
     },
     syncFromNative: () => {
-      currentY = window.scrollY;
-      targetY = window.scrollY;
-      lastWrittenY = window.scrollY;
+      const sy = window.scrollY;
+      currentY = sy;
+      targetY = sy;
+      lastWrittenY = sy;
       animating = false;
+      scrollPhysics.scrollY = sy;
+      scrollPhysics.targetY = sy;
+      scrollPhysics.progress = maxScroll > 0 ? Math.max(0, Math.min(1, sy / maxScroll)) : 0;
+      writeSceneMotion(scrollPhysics.progress, scrollPhysics.normVelocity);
     },
   };
 

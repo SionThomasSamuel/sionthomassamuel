@@ -4,10 +4,13 @@ import * as THREE from "three";
 
 export type ChapterMoodKey = "champagne" | "platinum" | "bronze" | "copper";
 
-export const CHAPTER_MOOD_PALETTES: Record<
-  ChapterMoodKey,
-  { primary: THREE.Color; secondary: THREE.Color; highlight: THREE.Color }
-> = {
+export interface MoodPalette {
+  primary: THREE.Color;
+  secondary: THREE.Color;
+  highlight: THREE.Color;
+}
+
+export const CHAPTER_MOOD_PALETTES: Record<ChapterMoodKey, MoodPalette> = {
   champagne: {
     primary: new THREE.Color("#E2C07D"),
     secondary: new THREE.Color("#B59460"),
@@ -30,6 +33,25 @@ export const CHAPTER_MOOD_PALETTES: Record<
   },
 };
 
+/** Cyan-obsidian architectural accent & X-Ray telemetry mood palette. */
+export const CYAN_OBSIDIAN_PALETTE: Readonly<MoodPalette> & { obsidian: THREE.Color } = {
+  primary: new THREE.Color("#67E8F9"),
+  secondary: new THREE.Color("#0E5E72"),
+  highlight: new THREE.Color("#ECFEFF"),
+  obsidian: new THREE.Color("#05090E"),
+};
+
+/** Resolves CSS chapter mood attribute including cyan-obsidian without altering ChapterMoodKey. */
+export function resolveChapterMoodPalette(moodKey: string | undefined): MoodPalette {
+  if (moodKey === "cyan-obsidian" || moodKey === "cyan") {
+    return CYAN_OBSIDIAN_PALETTE;
+  }
+  if (moodKey && moodKey in CHAPTER_MOOD_PALETTES) {
+    return CHAPTER_MOOD_PALETTES[moodKey as ChapterMoodKey];
+  }
+  return CHAPTER_MOOD_PALETTES.champagne;
+}
+
 export type Input = {
   x: number;
   y: number;
@@ -46,9 +68,9 @@ export type Input = {
 };
 
 /**
- * Mutable per-frame state shared across the 3 lazily-loaded 3D stage chunks
- * (TerrainMapLayer -> WarpTunnelLayer -> AtmosphereEngineLayer) with zero React re-renders
- * and zero per-frame allocations.
+ * Mutable per-frame state shared across the single-canvas 3D stage layers
+ * (TerrainMapLayer -> WarpTunnelLayer -> AtmosphereEngineLayer + ChapterWorldGroups + VelocityPostFx)
+ * with zero React re-renders and zero per-frame allocations.
  */
 export type WorldRuntimeState = {
   time: number;
@@ -65,6 +87,12 @@ export type WorldRuntimeState = {
   moodPrimary: THREE.Color;
   moodSecondary: THREE.Color;
   moodHighlight: THREE.Color;
+  /** Smoothly damped X-Ray telemetry blend [0..1]. */
+  xrayBlend: number;
+  /** Active chapter index [0..7] matching sceneState.activeChapter. */
+  activeChapterIndex: number;
+  /** Active Section 06 leadership index [0..3] matching sceneState.activeLeadershipIndex. */
+  activeLeadershipIndex: number;
 };
 
 let colorProbeCtx: CanvasRenderingContext2D | null | undefined;

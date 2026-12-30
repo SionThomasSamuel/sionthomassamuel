@@ -15,10 +15,8 @@ import {
   LazyChessSection,
   LazyLeadershipSection,
 } from "@/components/portfolio/LazySections";
-import {
-  buildPortfolioJsonLd,
-  getScrapeableAchievementsGroups,
-} from "@/data/structuredMetadata";
+import { navigation } from "@/data/portfolio";
+import { buildPortfolioJsonLd } from "@/data/structuredMetadata";
 import { scheduleAfterIdle, scheduleIdlePrefetch } from "@/lib/idlePrefetch";
 
 const title = "Sion Thomas Samuel | Developer, ACM Chess Player & Builder";
@@ -27,7 +25,6 @@ const ogImageUrl = "https://sionthomassamuel.vercel.app/og-image.png";
 const description =
   "Portfolio of Sion Thomas Samuel: developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and FIDE Arena Candidate Master (ACM) based in Hyderabad, India.";
 const portfolioJsonLd = buildPortfolioJsonLd({ siteUrl, ogImageUrl, title, description });
-const scrapeableGroups = getScrapeableAchievementsGroups();
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -193,20 +190,21 @@ function Index() {
             <LazyChessSection />
             <LazyLeadershipSection />
             <LazyBelowFoldBottom />
-            {/* Server-rendered semantic achievements index so AI scrapers and crawlers read all 3D & lazy-loaded credentials */}
-            <aside className="sr-only" aria-label="Complete achievements and credentials index">
-              {scrapeableGroups.map((group) => (
-                <div key={group.label}>
-                  <p>{group.label}</p>
-                  <ul>
-                    {group.items.map((entry) => (
-                      <li key={`${group.label}-${entry.name}`}>
-                        {entry.name}. {entry.summary}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+            {/* Concise, non-redundant screen-reader & crawler directory; full structured credentials live in JSON-LD and /llms.txt */}
+            <aside className="sr-only" aria-label="Portfolio section directory">
+              <p>
+                Jump directly to any chapter of Sion Thomas Samuel&apos;s portfolio. Structured
+                credentials are published in JSON-LD and <a href="/llms.txt">llms.txt</a>.
+              </p>
+              <nav aria-label="Section index">
+                <ul>
+                  {navigation.map((item) => (
+                    <li key={item.id}>
+                      <a href={`#${item.id}`}>{item.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             </aside>
           </main>
         </MotionProvider>

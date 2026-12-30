@@ -12,6 +12,9 @@ import { StageReadyBeacon, type WorldRuntimeState } from "./worldRuntime";
    Loaded strictly AFTER Stage 2 (WarpTunnelLayer) draws its first frame.
    ============================================================================ */
 
+const _cyanTelemetry = new THREE.Color("#38E1F5");
+const _cageAccent = new THREE.Color();
+
 const depthDustVertexShader = `
 uniform float uTime;
 uniform float uScroll;
@@ -23,6 +26,7 @@ uniform float uShock;
 uniform vec2 uShockPos;
 uniform float uAspect;
 uniform float uPixelRatio;
+uniform float uXray;
 attribute float aScale;
 attribute float aPhase;
 attribute float aTone;
@@ -44,56 +48,63 @@ void main() {
   p.y += cos(t * 0.78 + p.x * 0.24) * (0.4 + aLayer * 0.2) + uScrollVel * (1.05 + aLayer * 1.65);
   p.z += abs(uScrollVel) * (1.6 + aLayer * 2.2);
 
-  // Project cursor into each particle's depth plane for dramatic mouse reactivity
+  // Project cursor into each particle's depth plane for crisp magnetic force-field reactivity
   float viewDepth = max(8.0 - p.z, 2.8);
   float planeHalfH = viewDepth * 0.466;
   float planeHalfW = planeHalfH * max(uAspect, 0.6);
   vec2 pointerWorld = vec2(uPointer.x * planeHalfW, -uPointer.y * planeHalfH);
 
   vec2 toParticle = p.xy - pointerWorld;
-  float invRadius = 1.0 / max(planeHalfH * 0.78, 2.2);
+  float invRadius = 1.0 / max(planeHalfH * 0.72, 2.0);
   vec2 scaledDist = toParticle * invRadius;
   float dist2 = dot(scaledDist, scaledDist);
-  float influence = exp(-dist2 * 0.92);
-  float innerCore = exp(-dist2 * 2.6);
+  float influence = exp(-dist2 * 1.08);
+  float innerCore = exp(-dist2 * 3.1);
 
-  // Orbital vortex swirl + magnetic parting + comet wake + forward Z-surge
+  // Sharper force-field vortex swirl + magnetic parting + comet wake + Z-surge
   vec2 dir = normalize(toParticle + vec2(0.0001));
   vec2 tangent = vec2(-dir.y, dir.x);
-  float swirlStrength = (1.35 + uSpeed * 3.1) * (0.7 + aLayer * 0.85);
-  p.xy += tangent * (influence * swirlStrength * 2.15);
-  p.xy += dir * (influence * (0.95 + uSpeed * 1.55) - innerCore * 0.42);
-  p.xy += uPointerVel * (influence * 5.2);
-  p.z += influence * (3.6 + uSpeed * 3.2);
+  float swirlStrength = (2.35 + uSpeed * 4.5) * (0.85 + aLayer * 0.96);
+  p.xy += tangent * (influence * swirlStrength * 2.65);
+  p.xy += dir * (influence * (1.45 + uSpeed * 2.1) - innerCore * 0.72);
+  p.xy += uPointerVel * (influence * 6.8);
+  p.z += influence * (4.8 + uSpeed * 4.0);
 
-  // Explosive expanding golden click shockwave ripple across all 8 pages
+  // Explosive expanding click shockwave impulse ripple across all 8 chapters
   vec2 shockWorld = vec2(uShockPos.x * planeHalfW, -uShockPos.y * planeHalfH);
   vec2 toShock = p.xy - shockWorld;
-  float shockDist = length(toShock) / max(planeHalfH * 0.62, 1.8);
-  float shockDelta = (shockDist - (1.0 - uShock) * 4.4) * 2.85;
+  float shockDist = length(toShock) / max(planeHalfH * 0.55, 1.55);
+  float shockDelta = (shockDist - (1.0 - uShock) * 5.2) * 3.15;
   float shockRing = exp(-shockDelta * shockDelta) * uShock;
   vec2 shockDir = normalize(toShock + vec2(0.0001));
-  p.xy += shockDir * (shockRing * 2.65);
-  p.z += shockRing * 4.5;
+  p.xy += shockDir * (shockRing * 3.9);
+  p.z += shockRing * 5.8;
 
   // Full-viewport cursor parallax shift across depth layers
-  p.x += uPointer.x * (1.85 + aLayer * 1.35);
-  p.y -= uPointer.y * (1.35 + aLayer * 0.95);
+  p.x += uPointer.x * (2.15 + aLayer * 1.45);
+  p.y -= uPointer.y * (1.55 + aLayer * 1.05);
 
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-  gl_Position = projectionMatrix * mvPosition;
+  vec4 clipPos = projectionMatrix * mvPosition;
+  gl_Position = clipPos;
+  vec2 ndc = clipPos.xy / max(clipPos.w, 0.0001);
+
+  // Carve velvety editorial negative space behind Hero's left reading column in Ch 01
+  float heroPhase = 1.0 - smoothstep(0.05, 0.16, uScroll);
+  float leftZone = (1.0 - smoothstep(-0.85, 0.25, ndc.x)) * smoothstep(-0.55, 0.25, ndc.y);
+  float heroCalm = 1.0 - heroPhase * leftZone * (0.72 + uXray * 0.14);
 
   float depth = -mvPosition.z;
-  float energy = clamp(influence * (1.05 + uSpeed * 1.15) + shockRing * 1.65 + abs(uScrollVel) * 0.52, 0.0, 2.0);
-  float sizeBase = (27.5 * aScale * uPixelRatio) / max(depth, 1.5);
-  gl_PointSize = clamp(sizeBase * (1.0 + energy * 1.1), 1.4, 15.5);
+  float energy = clamp(influence * (1.45 + uSpeed * 1.35) + shockRing * 2.25 + abs(uScrollVel) * 0.65 + uXray * 0.36, 0.0, 2.5);
+  float sizeBase = (24.0 * aScale * uPixelRatio) / max(depth, 1.5);
+  gl_PointSize = clamp(sizeBase * (1.0 + energy * 0.9) * (0.55 + heroCalm * 0.45), 1.2, 13.5);
 
-  float nearFade = smoothstep(1.1, 4.8, depth);
-  float farFade = 1.0 - smoothstep(28.0, 49.0, depth);
-  float shimmer = 0.62 + 0.38 * sin(uTime * 1.65 + aPhase * 3.8);
+  float nearFade = smoothstep(1.0, 4.4, depth);
+  float farFade = 1.0 - smoothstep(28.0, 50.0, depth);
+  float shimmer = 0.65 + 0.35 * sin(uTime * 1.7 + aPhase * 3.8);
   vTone = aTone;
   vEnergy = energy;
-  vAlpha = nearFade * farFade * shimmer * clamp(0.48 + aLayer * 0.24 + energy * 0.72, 0.0, 1.0);
+  vAlpha = nearFade * farFade * shimmer * clamp(0.36 + aLayer * 0.16 + energy * 0.48, 0.0, 0.85) * heroCalm;
 }
 `;
 
@@ -101,6 +112,8 @@ const depthDustFragmentShader = `
 uniform vec3 uChampagne;
 uniform vec3 uBronze;
 uniform vec3 uAlabaster;
+uniform vec3 uCyan;
+uniform float uXray;
 varying float vTone;
 varying float vAlpha;
 varying float vEnergy;
@@ -111,12 +124,13 @@ void main() {
   if (d2 > 0.25) discard;
   float d = sqrt(d2);
   float core = smoothstep(0.48, 0.015, d);
-  float halo = pow(core, 2.25);
-  float hotCore = smoothstep(0.18, 0.0, d);
-  float starCross = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 6.5) + exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 6.5);
-  float spark = halo + hotCore * 0.32 + starCross * clamp(vEnergy * 0.36, 0.0, 0.48);
-  vec3 base = mix(uBronze, uChampagne, vTone);
-  vec3 energized = mix(base, uAlabaster, clamp(vEnergy * 0.64 + hotCore * 0.48, 0.0, 0.98));
+  float halo = pow(max(core, 0.0001), 2.0);
+  float hotCore = smoothstep(0.22, 0.0, d);
+  float starCross = exp(-abs(uv.x) * 22.0) * exp(-abs(uv.y) * 5.8) + exp(-abs(uv.y) * 22.0) * exp(-abs(uv.x) * 5.8);
+  float spark = halo + hotCore * 0.44 + starCross * clamp(vEnergy * 0.46, 0.0, 0.64);
+  vec3 warmBase = mix(uBronze, uChampagne, vTone);
+  vec3 base = mix(warmBase, uCyan, clamp(uXray * 0.92 + step(0.72, vTone) * 0.28 * (1.0 - uXray), 0.0, 0.96));
+  vec3 energized = mix(base, uAlabaster, clamp(vEnergy * 0.64 + hotCore * 0.52, 0.0, 0.98));
   gl_FragColor = vec4(energized, clamp(spark * vAlpha, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -129,136 +143,137 @@ type PrismSpec = {
   baseZ: number;
   scale: number;
   shape: "octa" | "ico";
-  bronzeCollar: boolean;
+  bronzeCage: boolean;
   speedX: number;
   speedY: number;
   speedZ: number;
   phase: number;
-  collarTiltX: number;
-  collarTiltY: number;
-  hasOuterFilament: boolean;
+  cageTiltX: number;
+  cageTiltY: number;
+  hasOuterCage: boolean;
 };
 
+// Framed aggressively along RIGHT flank, LOWER horizon, and FAR edges so Hero's left reading plane stays museum-clean
 const PRISM_SPECS: readonly PrismSpec[] = [
   {
-    baseX: -8.2,
-    baseY: 2.8,
-    baseZ: -5.5,
-    scale: 1.05,
+    baseX: 8.8,
+    baseY: 3.1,
+    baseZ: -5.8,
+    scale: 1.18,
     shape: "octa",
-    bronzeCollar: false,
+    bronzeCage: false,
     speedX: 0.16,
     speedY: 0.22,
     speedZ: 0.08,
     phase: 0.4,
-    collarTiltX: 0.92,
-    collarTiltY: 0.35,
-    hasOuterFilament: true,
+    cageTiltX: 0.92,
+    cageTiltY: 0.35,
+    hasOuterCage: true,
   },
   {
-    baseX: 8.6,
-    baseY: -3.0,
-    baseZ: -4.2,
-    scale: 1.3,
+    baseX: 9.2,
+    baseY: -3.2,
+    baseZ: -4.4,
+    scale: 1.36,
     shape: "octa",
-    bronzeCollar: false,
+    bronzeCage: false,
     speedX: -0.14,
     speedY: 0.19,
     speedZ: -0.07,
     phase: 1.7,
-    collarTiltX: 1.12,
-    collarTiltY: -0.42,
-    hasOuterFilament: true,
+    cageTiltX: 1.12,
+    cageTiltY: -0.42,
+    hasOuterCage: true,
   },
   {
-    baseX: -6.9,
-    baseY: -3.4,
-    baseZ: -11.8,
-    scale: 0.94,
+    baseX: -6.4,
+    baseY: -5.2,
+    baseZ: -12.6,
+    scale: 0.92,
     shape: "ico",
-    bronzeCollar: true,
+    bronzeCage: true,
     speedX: 0.19,
     speedY: -0.15,
     speedZ: 0.11,
     phase: 2.9,
-    collarTiltX: 0.78,
-    collarTiltY: 0.58,
-    hasOuterFilament: false,
+    cageTiltX: 0.78,
+    cageTiltY: 0.58,
+    hasOuterCage: false,
   },
   {
-    baseX: 9.4,
-    baseY: 3.9,
+    baseX: 10.2,
+    baseY: 4.1,
     baseZ: -15.6,
-    scale: 1.18,
+    scale: 1.24,
     shape: "octa",
-    bronzeCollar: false,
+    bronzeCage: false,
     speedX: -0.12,
     speedY: -0.21,
     speedZ: 0.09,
     phase: 4.1,
-    collarTiltX: 1.24,
-    collarTiltY: 0.22,
-    hasOuterFilament: true,
+    cageTiltX: 1.24,
+    cageTiltY: 0.22,
+    hasOuterCage: true,
   },
   {
-    baseX: -9.8,
-    baseY: 0.9,
-    baseZ: -21.4,
-    scale: 1.24,
+    baseX: -11.4,
+    baseY: -3.8,
+    baseZ: -21.8,
+    scale: 1.16,
     shape: "octa",
-    bronzeCollar: false,
+    bronzeCage: false,
     speedX: 0.13,
     speedY: 0.17,
     speedZ: -0.1,
     phase: 5.2,
-    collarTiltX: 0.85,
-    collarTiltY: -0.5,
-    hasOuterFilament: false,
+    cageTiltX: 0.85,
+    cageTiltY: -0.5,
+    hasOuterCage: false,
   },
   {
-    baseX: 7.8,
-    baseY: -1.4,
+    baseX: 8.2,
+    baseY: -1.8,
     baseZ: -27.5,
-    scale: 0.98,
+    scale: 1.06,
     shape: "ico",
-    bronzeCollar: true,
+    bronzeCage: true,
     speedX: -0.18,
     speedY: 0.14,
     speedZ: 0.12,
     phase: 0.95,
-    collarTiltX: 1.05,
-    collarTiltY: 0.44,
-    hasOuterFilament: false,
+    cageTiltX: 1.05,
+    cageTiltY: 0.44,
+    hasOuterCage: false,
   },
   {
-    baseX: -8.3,
-    baseY: -4.1,
+    baseX: -9.8,
+    baseY: -4.8,
     baseZ: -33.2,
     scale: 1.14,
     shape: "octa",
-    bronzeCollar: false,
+    bronzeCage: false,
     speedX: 0.15,
     speedY: -0.2,
     speedZ: 0.07,
     phase: 3.45,
-    collarTiltX: 1.18,
-    collarTiltY: -0.32,
-    hasOuterFilament: true,
+    cageTiltX: 1.18,
+    cageTiltY: -0.32,
+    hasOuterCage: true,
   },
   {
-    baseX: 9.0,
-    baseY: 3.1,
+    baseX: 9.4,
+    baseY: 3.3,
     baseZ: -38.8,
-    scale: 1.08,
+    scale: 1.12,
     shape: "ico",
-    bronzeCollar: true,
+    bronzeCage: true,
     speedX: -0.16,
     speedY: -0.13,
     speedZ: -0.09,
     phase: 2.15,
-    collarTiltX: 0.72,
-    collarTiltY: 0.62,
-    hasOuterFilament: false,
+    cageTiltX: 0.72,
+    cageTiltY: 0.62,
+    hasOuterCage: false,
   },
 ] as const;
 
@@ -277,7 +292,7 @@ export default function AtmosphereEngineLayer({
   const dustPointsRef = useRef<THREE.Points>(null);
   const prismRefs = useRef<Array<THREE.Group | null>>([]);
   const coreRefs = useRef<Array<THREE.Group | null>>([]);
-  const collarRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const cageRefs = useRef<Array<THREE.LineSegments | null>>([]);
 
   const dustGeometry = useMemo(() => {
     const count = profile.particleCount;
@@ -330,16 +345,17 @@ export default function AtmosphereEngineLayer({
             ? window.innerWidth / Math.max(window.innerHeight, 1)
             : 1.6,
       },
-      uPixelRatio: { value: profile.terrainDpr },
+      uPixelRatio: { value: Math.min(profile.terrainDpr, 1.5) },
+      uXray: { value: 0 },
       uChampagne: { value: runtime.current.moodPrimary.clone() },
       uBronze: { value: runtime.current.moodSecondary.clone() },
       uAlabaster: { value: runtime.current.moodHighlight.clone() },
+      uCyan: { value: new THREE.Color("#38E1F5") },
     }),
     [profile.terrainDpr, runtime],
   );
 
   const prismAssets = useMemo(() => {
-    const segs = profile.prismCollarSegments;
     const primary = runtime.current.moodPrimary.clone();
     const secondary = runtime.current.moodSecondary.clone();
 
@@ -348,8 +364,14 @@ export default function AtmosphereEngineLayer({
     const innerCrystalGeo = new THREE.OctahedronGeometry(0.42, 0);
     const octaEdgesGeo = new THREE.EdgesGeometry(octaGeo);
     const icoEdgesGeo = new THREE.EdgesGeometry(icoGeo);
-    const collarGeo = new THREE.TorusGeometry(1.42, 0.018, 10, segs);
-    const outerFilamentGeo = new THREE.TorusGeometry(1.74, 0.007, 8, segs);
+
+    // Chamfered architectural wireframe polyhedral shells (strictly zero circular TorusGeometry rings)
+    const cageSourceInner = new THREE.OctahedronGeometry(1.38, 0);
+    const cageSourceOuter = new THREE.DodecahedronGeometry(1.62, 0);
+    const innerCageEdgesGeo = new THREE.EdgesGeometry(cageSourceInner);
+    const outerCageEdgesGeo = new THREE.EdgesGeometry(cageSourceOuter);
+    cageSourceInner.dispose();
+    cageSourceOuter.dispose();
 
     const obsidianFacetMat = new THREE.MeshPhysicalMaterial({
       color: "#0A0A0F",
@@ -386,33 +408,28 @@ export default function AtmosphereEngineLayer({
       depthWrite: false,
     });
 
-    const goldCollarMat = new THREE.MeshPhysicalMaterial({
-      color: primary.clone(),
-      metalness: 0.95,
-      roughness: 0.16,
-      anisotropy: profile.isSoftware ? 0 : 0.8,
-      anisotropyRotation: Math.PI / 6,
-      envMapIntensity: 1.5,
-      emissive: "#5a4315",
-      emissiveIntensity: 0.24,
-    });
-
-    const bronzeCollarMat = new THREE.MeshPhysicalMaterial({
-      color: secondary,
-      metalness: 0.92,
-      roughness: 0.22,
-      anisotropy: profile.isSoftware ? 0 : 0.8,
-      anisotropyRotation: Math.PI / 3,
-      envMapIntensity: 1.4,
-      emissive: "#3c2b0d",
-      emissiveIntensity: 0.2,
-    });
-
-    const filamentMat = new THREE.MeshBasicMaterial({
+    const primaryCageMat = new THREE.LineBasicMaterial({
       color: primary.clone(),
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.42,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const bronzeCageMat = new THREE.LineBasicMaterial({
+      color: secondary.clone(),
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const outerCageMat = new THREE.LineBasicMaterial({
+      color: primary.clone(),
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
 
     return {
@@ -421,16 +438,16 @@ export default function AtmosphereEngineLayer({
       innerCrystalGeo,
       octaEdgesGeo,
       icoEdgesGeo,
-      collarGeo,
-      outerFilamentGeo,
+      innerCageEdgesGeo,
+      outerCageEdgesGeo,
       obsidianFacetMat,
       innerCrystalMat,
       goldEdgeMat,
-      goldCollarMat,
-      bronzeCollarMat,
-      filamentMat,
+      primaryCageMat,
+      bronzeCageMat,
+      outerCageMat,
     };
-  }, [profile.isSoftware, profile.prismCollarSegments, runtime]);
+  }, [profile.isSoftware, runtime]);
 
   useEffect(() => {
     invalidate();
@@ -441,19 +458,19 @@ export default function AtmosphereEngineLayer({
       prismAssets.innerCrystalGeo.dispose();
       prismAssets.octaEdgesGeo.dispose();
       prismAssets.icoEdgesGeo.dispose();
-      prismAssets.collarGeo.dispose();
-      prismAssets.outerFilamentGeo.dispose();
+      prismAssets.innerCageEdgesGeo.dispose();
+      prismAssets.outerCageEdgesGeo.dispose();
       prismAssets.obsidianFacetMat.dispose();
       prismAssets.innerCrystalMat.dispose();
       prismAssets.goldEdgeMat.dispose();
-      prismAssets.goldCollarMat.dispose();
-      prismAssets.bronzeCollarMat.dispose();
-      prismAssets.filamentMat.dispose();
+      prismAssets.primaryCageMat.dispose();
+      prismAssets.bronzeCageMat.dispose();
+      prismAssets.outerCageMat.dispose();
     };
   }, [dustGeometry, prismAssets, invalidate]);
 
   useFrame(({ gl, size }, delta) => {
-    if (reduce) return;
+    if (reduce || (typeof document !== "undefined" && document.hidden)) return;
     const dt = Math.min(delta, 0.05);
     const state = runtime.current;
     const {
@@ -463,6 +480,7 @@ export default function AtmosphereEngineLayer({
       absScrollVel,
       shock,
       aspectScale,
+      xrayBlend,
     } = state;
     const px = state.smoothPointer.x;
     const py = state.smoothPointer.y;
@@ -477,18 +495,27 @@ export default function AtmosphereEngineLayer({
     dustUniforms.uShock.value = shock;
     dustUniforms.uShockPos.value.set(state.shockX, state.shockY);
     dustUniforms.uAspect.value = size.width / Math.max(size.height, 1);
-    dustUniforms.uPixelRatio.value = Math.min(gl.getPixelRatio(), profile.maxDpr);
+    dustUniforms.uPixelRatio.value = Math.min(gl.getPixelRatio(), profile.maxDpr, 1.5);
+    dustUniforms.uXray.value = xrayBlend;
     dustUniforms.uChampagne.value.copy(state.moodPrimary);
     dustUniforms.uBronze.value.copy(state.moodSecondary);
     dustUniforms.uAlabaster.value.copy(state.moodHighlight);
 
-    prismAssets.goldEdgeMat.color.copy(state.moodPrimary);
-    prismAssets.goldCollarMat.color.copy(state.moodPrimary);
-    prismAssets.bronzeCollarMat.color.copy(state.moodSecondary);
-    prismAssets.innerCrystalMat.color.copy(state.moodPrimary);
-    prismAssets.innerCrystalMat.emissive.copy(state.moodPrimary);
+    _cageAccent.copy(state.moodPrimary).lerp(_cyanTelemetry, xrayBlend * 0.94);
+    prismAssets.goldEdgeMat.color.copy(_cageAccent);
+    prismAssets.goldEdgeMat.opacity = 0.44 + xrayBlend * 0.34;
+    prismAssets.primaryCageMat.color.copy(_cageAccent);
+    prismAssets.primaryCageMat.opacity = 0.28 + xrayBlend * 0.36 + shock * 0.14;
+    prismAssets.bronzeCageMat.color.copy(state.moodSecondary).lerp(_cyanTelemetry, xrayBlend * 0.85);
+    prismAssets.bronzeCageMat.opacity = 0.24 + xrayBlend * 0.34;
+    prismAssets.outerCageMat.color.copy(_cageAccent);
+    prismAssets.outerCageMat.opacity = 0.16 + xrayBlend * 0.32 + Math.min(absScrollVel * 0.12, 0.18);
+
+    prismAssets.obsidianFacetMat.opacity = THREE.MathUtils.lerp(0.58, 0.14, xrayBlend);
+    prismAssets.innerCrystalMat.color.copy(_cageAccent);
+    prismAssets.innerCrystalMat.emissive.copy(_cageAccent);
     prismAssets.innerCrystalMat.emissiveIntensity =
-      0.42 + Math.min(absScrollVel * 0.22, 0.28) + shock * 0.2;
+      0.38 + Math.min(absScrollVel * 0.22, 0.28) + shock * 0.26 + xrayBlend * 0.34;
 
     if (dustPointsRef.current) {
       dustPointsRef.current.position.set(
@@ -498,7 +525,7 @@ export default function AtmosphereEngineLayer({
       );
     }
 
-    // 2. Animate composite floating obsidian & champagne-crystal monoliths across the corridor
+    // 2. Animate composite floating obsidian & architectural wireframe monoliths across the corridor
     const zSpan = 46;
     const scrollZ = scrollProgress * 22;
 
@@ -539,7 +566,7 @@ export default function AtmosphereEngineLayer({
         (0.85 + 0.15 * aspectScale) *
         nearClip *
         farClip *
-        (1 + shock * 0.1);
+        (1 + shock * 0.12);
       group.scale.setScalar(Math.max(0.001, s));
 
       const core = coreRefs.current[i];
@@ -549,13 +576,13 @@ export default function AtmosphereEngineLayer({
         core.rotation.z = t * spec.speedZ;
       }
 
-      const collar = collarRefs.current[i];
-      if (collar) {
-        collar.rotation.x =
-          spec.collarTiltX + Math.sin(t * 0.32 + spec.phase) * 0.16 - py * 0.35;
-        collar.rotation.y =
-          spec.collarTiltY + t * 0.18 + px * 0.42 - scrollProgress * 1.6;
-        collar.rotation.z = t * -0.12 + spec.phase;
+      const cage = cageRefs.current[i];
+      if (cage) {
+        cage.rotation.x =
+          spec.cageTiltX + Math.sin(t * 0.28 + spec.phase) * 0.18 - py * 0.35;
+        cage.rotation.y =
+          spec.cageTiltY - t * 0.14 + px * 0.42 - scrollProgress * 1.4;
+        cage.rotation.z = t * 0.1 + spec.phase;
       }
     }
   });
@@ -576,7 +603,7 @@ export default function AtmosphereEngineLayer({
         />
       </points>
 
-      {/* Composite Multi-Part Floating Obsidian & Glowing-Crystal Monoliths */}
+      {/* Composite Multi-Part Floating Obsidian & Chamfered Architectural Polyhedron Monoliths */}
       {PRISM_SPECS.map((spec, idx) => (
         <group
           key={idx}
@@ -608,22 +635,22 @@ export default function AtmosphereEngineLayer({
             />
           </group>
 
-          <mesh
+          <lineSegments
             ref={(el) => {
-              collarRefs.current[idx] = el;
+              cageRefs.current[idx] = el;
             }}
-            geometry={prismAssets.collarGeo}
+            geometry={prismAssets.innerCageEdgesGeo}
             material={
-              spec.bronzeCollar ? prismAssets.bronzeCollarMat : prismAssets.goldCollarMat
+              spec.bronzeCage ? prismAssets.bronzeCageMat : prismAssets.primaryCageMat
             }
-            rotation={[spec.collarTiltX, spec.collarTiltY, 0]}
+            rotation={[spec.cageTiltX, spec.cageTiltY, 0]}
           />
 
-          {spec.hasOuterFilament && (
-            <mesh
-              geometry={prismAssets.outerFilamentGeo}
-              material={prismAssets.filamentMat}
-              rotation={[spec.collarTiltX + 0.45, -spec.collarTiltY, 0.3]}
+          {spec.hasOuterCage && (
+            <lineSegments
+              geometry={prismAssets.outerCageEdgesGeo}
+              material={prismAssets.outerCageMat}
+              rotation={[spec.cageTiltX + 0.48, -spec.cageTiltY, 0.34]}
             />
           )}
         </group>

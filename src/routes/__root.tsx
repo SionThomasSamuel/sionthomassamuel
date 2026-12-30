@@ -5,7 +5,7 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 
@@ -95,6 +95,27 @@ function NotFound() {
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap";
 
+function GoogleFontsActivator() {
+  useEffect(() => {
+    const link = document.getElementById("google-fonts-stylesheet") as HTMLLinkElement | null;
+    if (!link) return;
+    const activate = () => {
+      if (link.media !== "all") {
+        link.media = "all";
+      }
+    };
+    if (link.sheet) {
+      activate();
+      return;
+    }
+    link.addEventListener("load", activate, { once: true });
+    return () => {
+      link.removeEventListener("load", activate);
+    };
+  }, []);
+  return null;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="bg-background" style={{ backgroundColor: "#050507" }} suppressHydrationWarning>
@@ -106,9 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
           rel="stylesheet"
           href={GOOGLE_FONTS_HREF}
           media="print"
-          onLoad={(e) => {
-            e.currentTarget.media = "all";
-          }}
+          suppressHydrationWarning
         />
         <noscript>
           <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
@@ -127,6 +146,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <GoogleFontsActivator />
       <Outlet />
     </QueryClientProvider>
   );

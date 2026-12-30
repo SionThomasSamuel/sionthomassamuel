@@ -1,5 +1,6 @@
 import { navigation } from "@/data/portfolio";
 import { registerRafTask, type RafTaskHandle } from "@/lib/rafTicker";
+import { CHAPTER_INDEX_MAP, isChapterId, updateSceneState } from "@/types/sceneState";
 
 type ChapterListener = (chapterId: string) => void;
 
@@ -14,7 +15,7 @@ const CHAPTER_IDS = navigation.map((item) => item.id);
 const DEFAULT_CHAPTER: string = CHAPTER_IDS[0] ?? "home";
 
 const listeners = new Set<ChapterListener>();
-const observedElements = new WeakSet<HTMLElement>();
+let observedElements = new WeakSet<HTMLElement>();
 
 let activeChapter: string = DEFAULT_CHAPTER;
 let cachedMetrics: SectionMetric[] = [];
@@ -34,7 +35,8 @@ function measureSections() {
   const next: SectionMetric[] = [];
 
   for (let i = 0; i < CHAPTER_IDS.length; i += 1) {
-    const id = CHAPTER_IDS[i]!;
+    const id = CHAPTER_IDS[i];
+    if (!id) continue;
     const el = document.getElementById(id);
     if (!el) continue;
 
@@ -61,6 +63,9 @@ function measureSections() {
 function notify(nextChapter: string) {
   if (nextChapter === activeChapter) return;
   activeChapter = nextChapter;
+  if (isChapterId(nextChapter)) {
+    updateSceneState({ activeChapter: nextChapter });
+  }
   listeners.forEach((fn) => fn(activeChapter));
 }
 
@@ -70,13 +75,14 @@ function evaluateActiveChapter() {
   const scrollY = window.scrollY || 0;
   const hasDisconnected = cachedMetrics.some((m) => !m.el.isConnected);
   const missingLazySections = cachedMetrics.length < CHAPTER_IDS.length;
+  const lastChapterId = CHAPTER_IDS[CHAPTER_IDS.length - 1];
 
   // Re-measure asynchronously when layout changed, new lazy sections mounted,
   // or in synthetic test environments where scrollY stays 0 across mocked scroll events.
   if (
     metricsDirty ||
     hasDisconnected ||
-    (missingLazySections && document.getElementById(CHAPTER_IDS[CHAPTER_IDS.length - 1] ?? "") !== null) ||
+    (missingLazySections && lastChapterId !== undefined && document.getElementById(lastChapterId) !== null) ||
     (scrollY === 0 && lastObservedScrollY === 0)
   ) {
     measureSections();
@@ -87,7 +93,8 @@ function evaluateActiveChapter() {
   let current = DEFAULT_CHAPTER;
 
   for (let i = 0; i < cachedMetrics.length; i += 1) {
-    const m = cachedMetrics[i]!;
+    const m = cachedMetrics[i];
+    if (!m) continue;
     const viewportTop = m.docTop - scrollY;
     if (viewportTop <= probeY) {
       current = m.id;
@@ -147,6 +154,9 @@ function mount() {
 
   measureSections();
   evaluateActiveChapter();
+  if (isChapterId(activeChapter)) {
+    updateSceneState({ activeChapter });
+  }
 
   window.addEventListener("scroll", handleScroll, { passive: true });
   window.addEventListener("resize", handleResize, { passive: true });
@@ -161,6 +171,7 @@ function unmount() {
   io = null;
   ro?.disconnect();
   ro = null;
+  observedElements = new WeakSet<HTMLElement>();
   cachedMetrics = [];
   metricsDirty = true;
   lastObservedScrollY = -1;
@@ -171,6 +182,10 @@ function unmount() {
 
 export function getActiveChapter(): string {
   return activeChapter;
+}
+
+export function getActiveChapterIndex(): number {
+  return isChapterId(activeChapter) ? CHAPTER_INDEX_MAP[activeChapter] : 0;
 }
 
 export function setActiveChapterImmediate(chapterId: string) {

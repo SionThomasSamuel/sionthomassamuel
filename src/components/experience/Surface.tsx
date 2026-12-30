@@ -19,6 +19,27 @@ class GraphicsBoundary extends Component<{ children: ReactNode; fallback: ReactN
   }
 }
 
+function hasExplicitWebGLOptIn(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('webgl') === '1';
+  } catch {
+    return window.location.search.includes('webgl=1');
+  }
+}
+
+function probeRawWebGLContext(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
 function SupportedWorld({ mode, focus = 0, fallback }: { mode: Mode; focus?: number; fallback?: ReactNode }) {
   const isBackground = mode === 'terrain';
   const [supported, setSupported] = useState(false);
@@ -29,9 +50,15 @@ function SupportedWorld({ mode, focus = 0, fallback }: { mode: Mode; focus?: num
   const readyToMount = isBackground ? terrainReady : entered && nearViewport;
 
   // Defer WebGL probing & Three.js dynamic import until readyToMount (after idle for terrain,
-  // or when scrolled near for below-the-fold artifacts). Never runs in headless audit or <=2-core CPUs.
+  // or when scrolled near for below-the-fold artifacts). Never runs in headless audit or <=2-core CPUs
+  // unless explicitly opted in via `?webgl=1` for live shader inspection/screenshots.
   useEffect(() => {
     if (reduced || !readyToMount) return;
+    const optIn = hasExplicitWebGLOptIn();
+    if (optIn) {
+      setSupported(probeRawWebGLContext());
+      return;
+    }
     if (isLowEndOrAuditEnvironment()) {
       setSupported(false);
       return;

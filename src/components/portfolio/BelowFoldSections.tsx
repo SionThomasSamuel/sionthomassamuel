@@ -27,6 +27,17 @@ import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
 import { manuscriptAuthorNotes } from "@/data/manuscriptNotes";
 import { soundEngine } from "@/lib/sound";
+
+type ExtendedSoundEngine = typeof soundEngine & {
+  playHarmonicHover?: (pan?: number) => void;
+  playMicroClick?: (pan?: number) => void;
+};
+const sfx = soundEngine as ExtendedSoundEngine;
+
+const panFromPointer = (clientX: number): number => {
+  if (typeof window === "undefined" || window.innerWidth <= 0) return 0;
+  return Math.max(-0.65, Math.min(0.65, (clientX / window.innerWidth) * 2 - 1));
+};
 import {
   achievements,
   beyondActivities,
@@ -219,6 +230,9 @@ export const Olympiads = memo(function Olympiads() {
                   tabIndex={selected ? 0 : -1}
                   data-cursor="SWITCH"
                   data-sound-own="true"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") sfx.playHarmonicHover?.(panFromPointer(e.clientX));
+                  }}
                   onClick={() => {
                     if (tab.id !== activeFilter) soundEngine.playMechanicalSwitch();
                     setActiveFilter(tab.id);
@@ -1086,7 +1100,14 @@ export const Beyond = memo(function Beyond() {
                 <button
                   type="button"
                   aria-label="Previous Beyond Academics card"
-                  onClick={() => goToCard(deckIndex - 1)}
+                  data-sound-own="true"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") sfx.playHarmonicHover?.(panFromPointer(e.clientX));
+                  }}
+                  onClick={(e) => {
+                    sfx.playMicroClick?.(panFromPointer(e.clientX));
+                    goToCard(deckIndex - 1);
+                  }}
                   className="btn-gold-glass ripple magnetic grid size-11 place-items-center rounded-full active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
@@ -1106,7 +1127,14 @@ export const Beyond = memo(function Beyond() {
                         tabIndex={selected ? 0 : -1}
                         aria-selected={selected}
                         aria-label={item.title}
-                        onClick={() => goToCard(idx)}
+                        data-sound-own="true"
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === "mouse") sfx.playHarmonicHover?.(panFromPointer(e.clientX));
+                        }}
+                        onClick={(e) => {
+                          sfx.playMicroClick?.(panFromPointer(e.clientX));
+                          goToCard(idx);
+                        }}
                         onKeyDown={(e) => handleDeckTabKeyDown(e, idx)}
                         className="group inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-1 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:min-w-8"
                       >
@@ -1126,7 +1154,14 @@ export const Beyond = memo(function Beyond() {
                 <button
                   type="button"
                   aria-label="Next Beyond Academics card"
-                  onClick={() => goToCard(deckIndex + 1)}
+                  data-sound-own="true"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") sfx.playHarmonicHover?.(panFromPointer(e.clientX));
+                  }}
+                  onClick={(e) => {
+                    sfx.playMicroClick?.(panFromPointer(e.clientX));
+                    goToCard(deckIndex + 1);
+                  }}
                   className="btn-gold-glass ripple magnetic grid size-11 place-items-center rounded-full active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
                 >
                   <ChevronRight className="size-4" aria-hidden="true" />

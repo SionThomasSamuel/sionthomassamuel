@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { getActiveChapter, subscribeActiveChapter } from "@/lib/chapterTracker";
 import { isLowEndOrAuditEnvironment } from "@/lib/idlePrefetch";
 import { usePortfolioMotion } from "./MotionProvider";
 
@@ -22,12 +23,13 @@ export function resolveChapterMood(chapterId: string): ChapterMood {
 }
 
 /**
- * Secondary atmosphere: parallax hairline grid, editorial chapter light sweeps,
- * and zero-rerender GPU-composited ambient lighting temperature cross-fades across
- * chapters 01–08 with zero idle CPU cost.
+ * Museum-grade secondary atmosphere: whisper-soft volumetric studio key gradient,
+ * subtle parallax hairline grid, soft horizon fade, and left readability vignette
+ * complementing the live 3D Louvre Ribbon Sculpture across chapters 01–08.
  */
 export function AtmosphereLayers() {
   const gridRef = useRef<HTMLDivElement>(null);
+  const horizonRef = useRef<HTMLDivElement>(null);
   const sweepRef = useRef<HTMLDivElement>(null);
   const { paused, reduced } = usePortfolioMotion();
 
@@ -35,77 +37,17 @@ export function AtmosphereLayers() {
     const isAudit = isLowEndOrAuditEnvironment();
     const calm = paused || reduced || isAudit;
 
-    // Chapter transitions: GPU-composited ambient lighting mood cross-fade + champagne light sweep
-    // Caches section document offsets via ResizeObserver so continuous scrolling incurs zero layout reads.
-    type CachedChapter = { id: string; el: HTMLElement; docTop: number };
-    const observedSections = new WeakSet<HTMLElement>();
-    let cachedChapters: CachedChapter[] = [];
-    let chaptersDirty = true;
-    let lastMoodScrollY = -1;
-    let currentChapter = "home";
-    let currentMood: ChapterMood = "champagne";
-    let moodRaf = 0;
-    let sweepRaf = 0;
-
     const rootEl = document.documentElement;
+    let currentChapter = getActiveChapter();
+    let currentMood: ChapterMood = resolveChapterMood(currentChapter);
+    let sweepRaf = 0;
+    let parallaxRaf = 0;
+
     rootEl.dataset["chapterMood"] = currentMood;
 
-    let io: IntersectionObserver | null = null;
-    let ro: ResizeObserver | null = null;
-
-    const measureChapters = () => {
-      const scrollY = window.scrollY || 0;
-      const next: CachedChapter[] = [];
-      for (const id of CHAPTERS) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        if (!observedSections.has(el)) {
-          observedSections.add(el);
-          io?.observe(el);
-          ro?.observe(el);
-        }
-        const rect = el.getBoundingClientRect();
-        if (rect.height === 0 && rect.width === 0) continue;
-        next.push({ id, el, docTop: rect.top + scrollY });
-      }
-      cachedChapters = next;
-      chaptersDirty = false;
-    };
-
-    const syncChapterMood = () => {
-      moodRaf = 0;
-      const scrollY = window.scrollY || 0;
-      if (!calm && gridRef.current) {
-        gridRef.current.style.transform = `translate3d(0, ${(-(scrollY * 0.08) % 80).toFixed(2)}px, 0)`;
-      }
-
-      const missingTail =
-        cachedChapters.length < CHAPTERS.length &&
-        document.getElementById(CHAPTERS[CHAPTERS.length - 1]!) !== null;
-
-      if (
-        chaptersDirty ||
-        missingTail ||
-        cachedChapters.some((c) => !c.el.isConnected) ||
-        (scrollY === 0 && lastMoodScrollY === 0)
-      ) {
-        measureChapters();
-      }
-      lastMoodScrollY = scrollY;
-
-      const vh = window.innerHeight || 800;
-      const probeY = vh * 0.44;
-      let activeId: string = CHAPTERS[0];
-
-      for (let i = 0; i < cachedChapters.length; i += 1) {
-        const entry = cachedChapters[i]!;
-        if (entry.docTop - scrollY <= probeY) {
-          activeId = entry.id;
-        }
-      }
-
-      if (activeId !== currentChapter) {
-        currentChapter = activeId;
+    const unsubscribeChapter = subscribeActiveChapter((nextChapter) => {
+      if (nextChapter !== currentChapter) {
+        currentChapter = nextChapter;
         const sweep = sweepRef.current;
         if (sweep && !calm) {
           // Restart sweep animation without forcing a synchronous offsetWidth layout reflow
@@ -118,58 +60,66 @@ export function AtmosphereLayers() {
         }
       }
 
-      const nextMood = resolveChapterMood(activeId);
+      const nextMood = resolveChapterMood(nextChapter);
       if (nextMood !== currentMood) {
         currentMood = nextMood;
         rootEl.dataset["chapterMood"] = nextMood;
       }
+    });
+
+    const applyParallax = () => {
+      parallaxRaf = 0;
+      if (calm) return;
+      const scrollY = window.scrollY || 0;
+      if (gridRef.current) {
+        gridRef.current.style.transform = `translate3d(0, ${(-(scrollY * 0.06) % 80).toFixed(2)}px, 0)`;
+      }
+      if (horizonRef.current) {
+        const horizonOffset = Math.min(20, scrollY * 0.012);
+        horizonRef.current.style.transform = `translate3d(0, ${horizonOffset.toFixed(2)}px, 0)`;
+      }
     };
 
-    const scheduleMoodSync = () => {
-      if (!moodRaf) moodRaf = window.requestAnimationFrame(syncChapterMood);
+    const scheduleParallax = () => {
+      if (calm || parallaxRaf) return;
+      parallaxRaf = window.requestAnimationFrame(applyParallax);
     };
 
-    const invalidateAndSync = () => {
-      chaptersDirty = true;
-      scheduleMoodSync();
-    };
-
-    io =
-      typeof IntersectionObserver !== "undefined" && !isAudit
-        ? new IntersectionObserver(() => invalidateAndSync(), {
-            rootMargin: "-40% 0px -45% 0px",
-          })
-        : null;
-
-    ro =
-      typeof ResizeObserver !== "undefined" && !isAudit
-        ? new ResizeObserver(() => invalidateAndSync())
-        : null;
-    if (ro && document.body) {
-      ro.observe(document.body);
+    if (!calm) {
+      applyParallax();
+      window.addEventListener("scroll", scheduleParallax, { passive: true });
     }
 
-    measureChapters();
-    syncChapterMood();
-    window.addEventListener("scroll", scheduleMoodSync, { passive: true });
-    window.addEventListener("resize", invalidateAndSync, { passive: true });
-
     return () => {
-      io?.disconnect();
-      ro?.disconnect();
-      window.cancelAnimationFrame(moodRaf);
-      window.cancelAnimationFrame(sweepRaf);
-      window.removeEventListener("scroll", scheduleMoodSync);
-      window.removeEventListener("resize", invalidateAndSync);
+      unsubscribeChapter();
+      if (parallaxRaf) window.cancelAnimationFrame(parallaxRaf);
+      if (sweepRaf) window.cancelAnimationFrame(sweepRaf);
+      if (!calm) {
+        window.removeEventListener("scroll", scheduleParallax);
+      }
       delete rootEl.dataset["chapterMood"];
     };
   }, [paused, reduced]);
 
   return (
     <div className="atmo-layers" aria-hidden="true">
-      <div className="atmo-grid-wrap">
+      {/* Ultra-subtle museum studio key gradient favoring the right 3D sculpture */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 68% 58% at 78% 28%, rgba(226, 192, 125, 0.09) 0%, rgba(181, 148, 96, 0.03) 42%, rgba(5, 5, 7, 0) 76%)",
+        }}
+      />
+      <div className="atmo-grid-wrap opacity-55">
         <div ref={gridRef} className="atmo-grid" />
       </div>
+      {/* Whisper bottom horizon fade */}
+      <div
+        ref={horizonRef}
+        className="atmo-horizon-floor pointer-events-none opacity-45"
+      />
+      <div className="atmo-vignette-stage pointer-events-none" />
       <div ref={sweepRef} className="atmo-sweep" />
     </div>
   );

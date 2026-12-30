@@ -78,7 +78,7 @@ export function getGpuProfile(): GpuProfile {
       maxDpr: 1.5,
       terrainDpr: 1.25,
       antialias: true,
-      particleCount: 1000,
+      particleCount: 780,
       prismCollarSegments: 32,
       latheSegments: 32,
     };
@@ -98,8 +98,8 @@ export function getGpuProfile(): GpuProfile {
     tier = 'medium';
   }
 
-  // Full native Retina sharpness on all hardware GPUs (Lighthouse/audit browsers skip WebGL above).
-  const targetDpr = isSoftware ? 1 : deviceDpr;
+  // Hard-cap DPR at 1.5 across all hardware GPUs for crisp Retina rendering within mobile thermal budget.
+  const targetDpr = isSoftware ? 1 : Math.min(deviceDpr, 1.5);
   const maxDpr = targetDpr;
   const terrainDpr = targetDpr;
   const antialias = !isSoftware;
@@ -112,7 +112,7 @@ export function getGpuProfile(): GpuProfile {
     maxDpr,
     terrainDpr,
     antialias,
-    particleCount: tier === 'high' ? 1500 : tier === 'medium' ? 1000 : 550,
+    particleCount: tier === 'high' ? 1400 : tier === 'medium' ? 780 : 360,
     prismCollarSegments: tier === 'high' ? 36 : tier === 'medium' ? 28 : 20,
     latheSegments: tier === 'high' ? 40 : tier === 'medium' ? 32 : 24,
   };

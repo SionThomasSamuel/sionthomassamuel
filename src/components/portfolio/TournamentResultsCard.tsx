@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type CSSProperties } from "react";
+import { memo, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
 import {
   chessComAwardsUrl,
@@ -19,6 +19,8 @@ export const TournamentResultsCard = memo(function TournamentResultsCard({
 }: TournamentResultsCardProps) {
   const [activeFilter, setActiveFilter] = useState<TournamentFilterId>("all");
   const [activeTournament, setActiveTournament] = useState(0);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listId = useId();
 
   const filteredResults = useMemo(
     () => chessResults.filter((entry) => matchesTournamentFilter(entry, activeFilter)),
@@ -48,6 +50,30 @@ export const TournamentResultsCard = memo(function TournamentResultsCard({
     setActiveTournament(0);
   };
 
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const currentIdx = tournamentFilters.findIndex((tab) => tab.id === activeFilter);
+    if (currentIdx === -1) return;
+
+    let nextIdx = -1;
+    if (event.key === "ArrowRight") {
+      nextIdx = (currentIdx + 1) % tournamentFilters.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (currentIdx - 1 + tournamentFilters.length) % tournamentFilters.length;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = tournamentFilters.length - 1;
+    }
+
+    if (nextIdx === -1) return;
+    const nextTab = tournamentFilters[nextIdx];
+    if (!nextTab) return;
+
+    event.preventDefault();
+    handleFilterChange(nextTab.id);
+    tabRefs.current[nextIdx]?.focus();
+  };
+
   return (
     <div
       data-tilt-max="3"
@@ -63,7 +89,10 @@ export const TournamentResultsCard = memo(function TournamentResultsCard({
               "Tournament results"
             )}
           </h3>
-          <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
+          <span
+            aria-hidden="true"
+            className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint"
+          >
             {filteredResults.length > 0
               ? `${String(safeIndex + 1).padStart(2, "0")} / ${String(filteredResults.length).padStart(2, "0")}`
               : "00 / 00"}{" "}
@@ -75,16 +104,22 @@ export const TournamentResultsCard = memo(function TournamentResultsCard({
         <div
           role="tablist"
           aria-label="Filter tournament results"
+          onKeyDown={handleTabKeyDown}
           className="mb-3.5 flex shrink-0 flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-[#070709]/80 p-1"
         >
-          {tournamentFilters.map((tab) => {
+          {tournamentFilters.map((tab, tabIdx) => {
             const isActive = activeFilter === tab.id;
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tabIdx] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                aria-controls={listId}
+                tabIndex={isActive ? 0 : -1}
                 onClick={() => handleFilterChange(tab.id)}
                 className={`inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
                   isActive
@@ -105,6 +140,7 @@ export const TournamentResultsCard = memo(function TournamentResultsCard({
         </div>
 
         <ul
+          id={listId}
           aria-label="Tournament results list"
           tabIndex={0}
           className="tournament-scroll min-h-0 max-h-[340px] flex-1 divide-y divide-white/[0.08] overflow-y-auto overscroll-contain border-y border-white/[0.08] pr-1.5 lg:max-h-none"

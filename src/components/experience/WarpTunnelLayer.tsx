@@ -10,6 +10,8 @@ import { StageReadyBeacon, type WorldRuntimeState } from "./worldRuntime";
    ============================================================================ */
 
 const _warpDummy = new THREE.Object3D();
+const _cyanColor = new THREE.Color("#38E1F5");
+const _blendedAccent = new THREE.Color();
 const GATE_COUNT = 6;
 const GATE_SPAN = 54;
 
@@ -67,8 +69,9 @@ export default function WarpTunnelLayer({
       blending: THREE.AdditiveBlending,
     });
 
-    // Architectural kinetic portal gate beams (rectangular monolith columns + luminous chamfer trims)
+    // Architectural kinetic portal gate beams (rectangular monolith columns + luminous chamfer trims + wireframe edges)
     const gatePillarGeo = new THREE.BoxGeometry(0.36, 9.2, 0.56);
+    const gatePillarEdgesGeo = new THREE.EdgesGeometry(gatePillarGeo);
     const gateTrimGeo = new THREE.BoxGeometry(0.032, 9.24, 0.032);
     const gateFinGeo = new THREE.BoxGeometry(1.65, 0.045, 0.24);
 
@@ -100,14 +103,24 @@ export default function WarpTunnelLayer({
       depthWrite: false,
     });
 
+    const gateWireMat = new THREE.LineBasicMaterial({
+      color: baseColor.clone(),
+      transparent: true,
+      opacity: 0.18,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
     return {
       warpGeometry,
       warpMaterial,
       gatePillarGeo,
+      gatePillarEdgesGeo,
       gateTrimGeo,
       gateFinGeo,
       gateObsidianMat,
       gateGoldTrimMat,
+      gateWireMat,
     };
   }, [profile.isSoftware, runtime]);
 
@@ -117,24 +130,37 @@ export default function WarpTunnelLayer({
       assets.warpGeometry.dispose();
       assets.warpMaterial.dispose();
       assets.gatePillarGeo.dispose();
+      assets.gatePillarEdgesGeo.dispose();
       assets.gateTrimGeo.dispose();
       assets.gateFinGeo.dispose();
       assets.gateObsidianMat.dispose();
       assets.gateGoldTrimMat.dispose();
+      assets.gateWireMat.dispose();
     };
   }, [assets, invalidate]);
 
   useFrame(() => {
-    if (reduce) return;
+    if (reduce || (typeof document !== "undefined" && document.hidden)) return;
     const state = runtime.current;
-    const { scrollProgress, scrollVel, absScrollVel, shock, aspectScale, time: t } = state;
+    const { scrollProgress, scrollVel, absScrollVel, shock, aspectScale, time: t, xrayBlend } = state;
 
-    assets.warpMaterial.color.copy(state.moodPrimary);
-    assets.gateGoldTrimMat.color.copy(state.moodPrimary);
-    assets.gateGoldTrimMat.emissive.copy(state.moodPrimary);
+    // Smoothly taper tunnel presence in Ch 05-08 so focal terrain, leadership cube, and horizon monoliths stay crisp
+    const focalTaper = 1 - THREE.MathUtils.smoothstep(scrollProgress, 0.46, 0.66) * 0.68;
+
+    _blendedAccent.copy(state.moodPrimary).lerp(_cyanColor, xrayBlend * 0.92);
+    assets.warpMaterial.color.copy(_blendedAccent);
+    assets.gateGoldTrimMat.color.copy(_blendedAccent);
+    assets.gateGoldTrimMat.emissive.copy(_blendedAccent);
     assets.gateGoldTrimMat.emissiveIntensity =
-      0.36 + Math.min(absScrollVel * 0.32, 0.36) + shock * 0.2;
-    assets.gateGoldTrimMat.opacity = 0.56 + Math.min(absScrollVel * 0.24, 0.28) + shock * 0.12;
+      (0.32 + Math.min(absScrollVel * 0.28, 0.34) + shock * 0.22 + xrayBlend * 0.32) * focalTaper;
+    assets.gateGoldTrimMat.opacity =
+      (0.38 + Math.min(absScrollVel * 0.18, 0.2) + shock * 0.1) * focalTaper;
+    assets.gateObsidianMat.opacity = THREE.MathUtils.lerp(0.46 * focalTaper, 0.08 * focalTaper, xrayBlend);
+
+    assets.gateWireMat.color.copy(_blendedAccent);
+    assets.gateWireMat.opacity =
+      (0.14 + xrayBlend * 0.46 + Math.min(absScrollVel * 0.12, 0.18)) *
+      Math.max(focalTaper, xrayBlend * 0.52);
 
     // 1. Scroll-Driven Kinetic Obsidian Portal Gates (parting smoothly open as you pass through)
     for (let i = 0; i < GATE_COUNT; i++) {
@@ -152,7 +178,7 @@ export default function WarpTunnelLayer({
       gate.position.set(swayX, -0.3 + Math.cos(t * 0.35 + i) * 0.22, worldZ);
 
       const approach = 1 - THREE.MathUtils.smoothstep(Math.abs(wrappedRel + 3.5), 1.5, 18.0);
-      const halfSpan = (6.8 + approach * (3.6 + absScrollVel * 1.4)) * aspectScale;
+      const halfSpan = (7.4 + approach * (3.8 + absScrollVel * 1.4)) * aspectScale;
       const flareAngle = approach * 0.28 + scrollVel * 0.06;
 
       const leftPillar = gateLeftRefs.current[i];
@@ -174,12 +200,14 @@ export default function WarpTunnelLayer({
       gate.scale.setScalar(gateScale);
     }
 
-    // 2. Hyper-Speed Scroll-Velocity Warp Filaments (InstancedMesh, zero per-frame allocation)
+    // 2. Hyper-Speed Scroll-Velocity Warp Filaments (whisper ambient, punchy only on fast scroll)
     const warpMesh = warpMeshRef.current;
     if (warpMesh) {
       const warpSpan = 52;
-      const streakLen = 0.28 + Math.min(absScrollVel * 6.8, 8.2) + shock * 2.2;
-      assets.warpMaterial.opacity = 0.16 + Math.min(absScrollVel * 0.44, 0.58) + shock * 0.22;
+      const streakLen = 0.34 + Math.min(absScrollVel * 7.2, 9.2) + shock * 2.2;
+      assets.warpMaterial.opacity =
+        (0.11 + Math.min(absScrollVel * 0.42, 0.48) + shock * 0.16) *
+        Math.max(focalTaper, Math.min(absScrollVel * 0.45, 0.45));
 
       for (let i = 0; i < warpSeeds.length; i++) {
         const seed = warpSeeds[i]!;
@@ -238,6 +266,7 @@ export default function WarpTunnelLayer({
             position={[-7.2, 0, 0]}
           >
             <mesh geometry={assets.gatePillarGeo} material={assets.gateObsidianMat} />
+            <lineSegments geometry={assets.gatePillarEdgesGeo} material={assets.gateWireMat} />
             <mesh
               geometry={assets.gateTrimGeo}
               material={assets.gateGoldTrimMat}
@@ -262,6 +291,7 @@ export default function WarpTunnelLayer({
             position={[7.2, 0, 0]}
           >
             <mesh geometry={assets.gatePillarGeo} material={assets.gateObsidianMat} />
+            <lineSegments geometry={assets.gatePillarEdgesGeo} material={assets.gateWireMat} />
             <mesh
               geometry={assets.gateTrimGeo}
               material={assets.gateGoldTrimMat}
